@@ -76,6 +76,22 @@
   --color-no-foreground: var(--no-foreground);
 }
 
+/* Al imprimir solo sale la cotización (Vista previa PDF). */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .imprimible,
+  .imprimible * {
+    visibility: visible;
+  }
+  .imprimible {
+    position: fixed;
+    inset: 0;
+    border: 0;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
