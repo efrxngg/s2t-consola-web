@@ -78,17 +78,19 @@ function PasoVerificacion() {
   });
   const [unidadId, setUnidadId] = useState<number | null>(null);
   const [choferId, setChoferId] = useState<number | null>(null);
+  const [auxiliarId, setAuxiliarId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (ev.data?.asignacion) {
       setUnidadId((x) => x ?? ev.data.asignacion?.unidadId ?? null);
       setChoferId((x) => x ?? ev.data.asignacion?.choferId ?? null);
+      setAuxiliarId((x) => x ?? ev.data.asignacion?.auxiliarId ?? null);
     }
   }, [ev.data]);
 
   const asignar = useMutation({
-    mutationFn: () => api.put(`/expedientes/${exp.id}/asignacion`, { unidadId, choferId }),
+    mutationFn: () => api.put(`/expedientes/${exp.id}/asignacion`, { unidadId, choferId, auxiliarId }),
     onSuccess: () => setError(null),
     onError: (e) => setError(mensajeDeError(e)),
   });
@@ -112,8 +114,12 @@ function PasoVerificacion() {
   const unidad = unidades.find((u) => u.unidadId === unidadId);
   const chofer = choferes.find((c) => c.choferId === choferId);
   const guardada = ev.data.asignacion;
-  const seleccionGuardada = guardada?.unidadId === unidadId && guardada?.choferId === choferId;
-  const ok = unidad?.resultado === "CUMPLE" && chofer?.resultado === "CUMPLE";
+  const auxiliar = choferes.find((c) => c.choferId === auxiliarId);
+  const seleccionGuardada =
+    guardada?.unidadId === unidadId && guardada?.choferId === choferId && (guardada?.auxiliarId ?? null) === auxiliarId;
+  // R28: si la regla exige auxiliar, también debe estar Apto; uno elegido sin exigencia también cuenta.
+  const auxiliarOk = auxiliar ? auxiliar.resultado === "CUMPLE" : !req.requiereAuxiliar;
+  const ok = unidad?.resultado === "CUMPLE" && chofer?.resultado === "CUMPLE" && auxiliarOk;
 
   return (
     <div className="flex flex-col gap-6">
@@ -129,6 +135,9 @@ function PasoVerificacion() {
           <Dato etiqueta="Ruta">{req.internacional ? "Internacional · habilitación CAN" : "Nacional"}</Dato>
           <Dato etiqueta="Fecha de cargue">{fecha(req.fechaCargue)}</Dato>
           <Dato etiqueta="Licencia mínima">{req.licenciaMinima ?? "Sin regla"}</Dato>
+          <Dato etiqueta="Conductor auxiliar">
+            {req.requiereAuxiliar ? `Obligatorio (más de ${req.auxiliarDesdeHoras} h de tránsito)` : "No se exige"}
+          </Dato>
         </dl>
       </section>
 
@@ -232,7 +241,10 @@ function PasoVerificacion() {
           </thead>
           <tbody>
             {choferes.map((c: ChoferEvaluado) => (
-              <tr key={c.choferId} className={cn(c.choferId === choferId && "bg-info/40")}>
+              <tr
+                key={c.choferId}
+                className={cn((c.choferId === choferId || c.choferId === auxiliarId) && "bg-info/40")}
+              >
                 <Td>
                   <span className="font-medium">{c.nombre}</span>
                   <div className="font-mono text-xs text-muted-foreground">{c.documento}</div>
@@ -252,13 +264,30 @@ function PasoVerificacion() {
                   <ResultadoVerificacion resultado={c.resultado} chofer />
                 </Td>
                 <Td>
-                  <Seleccion
-                    activo={c.choferId === choferId}
-                    posible={c.seleccionable}
-                    editable={editable}
-                    nombre={c.nombre}
-                    onClick={() => setChoferId(c.choferId)}
-                  />
+                  <div className="flex flex-col items-start gap-1.5">
+                    <Seleccion
+                      activo={c.choferId === choferId}
+                      posible={c.seleccionable}
+                      editable={editable}
+                      nombre={c.nombre}
+                      onClick={() => {
+                        setChoferId(c.choferId);
+                        if (auxiliarId === c.choferId) setAuxiliarId(null);
+                      }}
+                    />
+                    {c.seleccionable && c.choferId !== choferId && (editable || c.choferId === auxiliarId) && (
+                      <Button
+                        size="sm"
+                        variant={c.choferId === auxiliarId ? "default" : "ghost"}
+                        aria-pressed={c.choferId === auxiliarId}
+                        aria-label={`${c.choferId === auxiliarId ? "Quitar como auxiliar" : "Elegir como auxiliar"} a ${c.nombre}`}
+                        disabled={!editable}
+                        onClick={() => setAuxiliarId(c.choferId === auxiliarId ? null : c.choferId)}
+                      >
+                        {c.choferId === auxiliarId ? "Auxiliar" : "Como auxiliar"}
+                      </Button>
+                    )}
+                  </div>
                 </Td>
               </tr>
             ))}
@@ -282,6 +311,8 @@ function PasoVerificacion() {
             </h3>
             <p className="text-sm">
               <Mono>{unidad.placaTracto}</Mono> con {chofer.nombre}
+              {auxiliar && ` y ${auxiliar.nombre} como auxiliar`}
+              {req.requiereAuxiliar && !auxiliar && " (falta el conductor auxiliar que exige la regla)"}
               {ok
                 ? " cumplen lo que necesita la carga."
                 : ": hay datos sin confirmar. La solicitud no se puede aprobar todavía; complete los datos en Parametrización."}

@@ -31,6 +31,7 @@ function Resumen({ exp }: { exp: Expediente }) {
           {a ? (
             <>
               <Mono>{a.unidad.placaTracto}</Mono> · {a.chofer.nombre}
+              {a.auxiliar && ` · auxiliar ${a.auxiliar.nombre}`}
             </>
           ) : (
             "—"
@@ -113,6 +114,8 @@ function PasoAprobacion() {
   const cotizada = exp.estado === "COTIZADO";
   const unidadOk = exp.asignacion?.resultadoUnidad === "CUMPLE";
   const choferOk = exp.asignacion?.resultadoChofer === "CUMPLE";
+  const requiereAuxiliar = exp.asignacion?.detalle.requisitos.requiereAuxiliar ?? false;
+  const auxiliarOk = exp.asignacion?.auxiliarId ? exp.asignacion.resultadoAuxiliar === "CUMPLE" : !requiereAuxiliar;
   const esCreador = exp.creadoPor?.id === sesion?.usuario.id;
 
   return (
@@ -136,9 +139,16 @@ function PasoAprobacion() {
             </Condicion>
             <Condicion ok={unidadOk}>Unidad verificada: Cumple</Condicion>
             <Condicion ok={choferOk}>Chofer verificado: Apto</Condicion>
+            {(requiereAuxiliar || exp.asignacion?.auxiliarId) && (
+              <Condicion ok={auxiliarOk}>
+                Conductor auxiliar verificado: Apto
+                {requiereAuxiliar &&
+                  ` (obligatorio desde ${exp.asignacion?.detalle.requisitos.auxiliarDesdeHoras} h de tránsito)`}
+              </Condicion>
+            )}
             <Condicion ok={!esCreador}>Quien aprueba no es quien creó la solicitud ({exp.creadoPor?.nombre})</Condicion>
           </ul>
-          {!(unidadOk && choferOk) && (
+          {!(unidadOk && choferOk && auxiliarOk) && (
             <p className="mt-3 text-sm">
               <Link
                 to="/expedientes/$id/verificacion"

@@ -3,7 +3,7 @@
 export type Estado = "SOLICITADO" | "COTIZADO" | "APROBADO" | "RECHAZADO";
 export type Servicio = "NACIONAL" | "INTERNACIONAL";
 export type Resultado = "CUMPLE" | "POR_CONFIRMAR" | "NO_CUMPLE";
-export type UsuarioRef = { id: number; nombre: string } | null;
+export type UsuarioRef = { id: number; nombre: string; cargo?: string } | null;
 
 export type Sesion = {
   usuario: { id: number; nombre: string; cargo: string; correo: string };
@@ -154,6 +154,9 @@ export type Requisitos = {
   internacional: boolean;
   fechaCargue: string;
   licenciaMinima: string | null;
+  /** Horas de tránsito desde las que la regla exige conductor auxiliar (R28). */
+  auxiliarDesdeHoras: number | null;
+  requiereAuxiliar: boolean;
 };
 
 export type Asignacion = {
@@ -161,7 +164,9 @@ export type Asignacion = {
   choferId: number;
   resultadoUnidad: Resultado;
   resultadoChofer: Resultado;
-  detalle: { requisitos: Requisitos; unidad: UnidadEvaluada; chofer: ChoferEvaluado };
+  auxiliarId: number | null;
+  resultadoAuxiliar: Resultado | null;
+  detalle: { requisitos: Requisitos; unidad: UnidadEvaluada; chofer: ChoferEvaluado; auxiliar?: ChoferEvaluado | null };
   verificadoPor: UsuarioRef;
   verificadoEn: string;
 };
@@ -199,7 +204,14 @@ export type Verificacion = {
   requisitos: Requisitos;
   unidades: UnidadEvaluada[];
   choferes: ChoferEvaluado[];
-  asignacion: { unidadId: number; choferId: number; resultadoUnidad: Resultado; resultadoChofer: Resultado } | null;
+  asignacion: {
+    unidadId: number;
+    choferId: number;
+    auxiliarId: number | null;
+    resultadoUnidad: Resultado;
+    resultadoChofer: Resultado;
+    resultadoAuxiliar: Resultado | null;
+  } | null;
 };
 
 export type FilaTablero = {
