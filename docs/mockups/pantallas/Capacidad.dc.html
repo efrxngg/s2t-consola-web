@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Verificar transportista</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5F8B}a:hover{color:#14202B}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{text-align:left;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#4F5B66;font-weight:600;padding:12px 14px;border-bottom:1px solid #C9D1D9;white-space:nowrap}
+.t td{padding:14px;border-bottom:1px solid #E1E6EB;vertical-align:middle}
+.t .c{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:13px;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height: 1400px; background: #EEF1F4; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #14202B">
+
+<header style="background: #14202B; color: #FFFFFF; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; min-height: 64px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #FFFFFF; text-decoration: none; padding: 12px 0">
+<span style="width: 14px; height: 14px; background: #E8A317; display: inline-block"></span>
+<span style="font-weight: 700; letter-spacing: 0.04em; font-size: 16px">SCRUM2TRANS</span>
+<span style="font-size: 13px; color: #A9B6C2">Transporte</span>
+</a>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 0 24px; flex: 1 1 auto">
+<a href="Main.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Tablero</a>
+<a href="Solicitud.dc.html" style="color: #FFFFFF; font-weight: 600; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid #E8A317">Solicitudes</a>
+<a href="Expediente.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Expedientes</a>
+<a href="CPIC_MCI.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Doc. internacionales</a>
+<a href="Liquidacion.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Liquidaciones</a>
+<a href="Parametrizacion.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Parametrización</a>
+</nav>
+<span style="font-size: 13px; color: #A9B6C2">Coordinador logístico</span>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 28px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Expediente <span class="mono">EXP-2026-0001</span> · Cotización <span class="mono">COT-TB2026-001</span></span>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">¿Se tiene transportista para esta carga?</h1>
+</div>
+
+<nav aria-label="Pasos de la solicitud" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px">
+<a href="Solicitud.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #14202B; color: #FFFFFF; text-decoration: none; font-size: 14px"><span class="mono">1</span>Solicitud de cotización</a>
+<a href="Cotizacion.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #14202B; color: #FFFFFF; text-decoration: none; font-size: 14px"><span class="mono">2</span>Cotización</a>
+<a href="Capacidad.dc.html" aria-current="step" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #E8A317; color: #14202B; text-decoration: none; font-size: 14px; font-weight: 600"><span class="mono">3</span>Verificar transportista</a>
+<a href="Aprobacion.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #FFFFFF; color: #14202B; border: 1px solid #C9D1D9; text-decoration: none; font-size: 14px"><span class="mono">4</span>Aprobación y documentos</a>
+</nav>
+
+<section aria-label="Requisitos de la carga" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: #C9D1D9; border: 1px solid #C9D1D9">
+<div style="background: #FFFFFF; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Tonelaje</span><span class="mono" style="font-size: 20px">2,74 t</span></div>
+<div style="background: #FFFFFF; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Volumen</span><span class="mono" style="font-size: 20px">42 m³</span></div>
+<div style="background: #FFFFFF; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Tipo de carga</span><span style="font-size: 16px">Pegamentos · frágil</span></div>
+<div style="background: #FFFFFF; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Carrocería</span><span style="font-size: 16px">Furgón cerrado</span></div>
+<div style="background: #FFFFFF; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Ruta</span><span style="font-size: 16px">Internacional EC – CO</span></div>
+<div style="background: #FFFFFF; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Fecha de cargue</span><span class="mono" style="font-size: 20px">15/05/2026</span></div>
+</section>
+
+<section aria-labelledby="veh-h" style="background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 4px">
+<h2 id="veh-h" style="margin: 0; font-size: 18px; font-weight: 600">Vehículos</h2>
+<span style="font-size: 14px; color: #4F5B66">Características de cada unidad frente a lo que pide la carga</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Unidad</th><th>Flota</th><th>Capacidad</th><th>Volumen</th><th>Carrocería</th><th>Habilitación CAN</th><th>Documentos</th><th>Resultado</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Selección</span></th></tr></thead>
+<tbody>
+<sc-for list="{{vehiculos}}" as="v" hint-placeholder-count="3">
+<tr>
+<td><span class="mono" style="font-weight: 500">{{v.unidad}}</span><div style="font-size: 12px; color: #4F5B66; margin-top: 4px">{{v.desc}}</div></td>
+<td style="font-size: 13px">{{v.flota}}</td>
+<td class="c">{{v.cap}}</td><td class="c">{{v.vol}}</td><td class="c">{{v.carr}}</td><td class="c">{{v.hab}}</td><td class="c">{{v.docs}}</td>
+<td>
+<sc-if value="{{v.kOk}}" hint-placeholder-val="{{ true }}"><span style="padding: 4px 10px; background: #14202B; color: #FFFFFF; font-size: 12px; font-weight: 600; white-space: nowrap">{{v.result}}</span></sc-if>
+<sc-if value="{{v.kWait}}" hint-placeholder-val="{{ false }}"><span style="padding: 4px 10px; background: #E8A317; color: #14202B; font-size: 12px; font-weight: 600; white-space: nowrap">{{v.result}}</span></sc-if>
+<sc-if value="{{v.kNo}}" hint-placeholder-val="{{ false }}"><span style="padding: 4px 10px; border: 1px dashed #4F5B66; color: #4F5B66; font-size: 12px; font-weight: 600; white-space: nowrap">{{v.result}}</span></sc-if>
+</td>
+<td style="text-align: right">
+<sc-if value="{{v.isSel}}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{v.pick}}" style="min-height: 40px; padding: 0 14px; background: #1F4E73; color: #FFFFFF; border: 1px solid #1F4E73; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">Seleccionado</button></sc-if>
+<sc-if value="{{v.canSel}}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{v.pick}}" style="min-height: 40px; padding: 0 14px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap">Seleccionar</button></sc-if>
+<sc-if value="{{v.blocked}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #4F5B66; white-space: nowrap">No disponible</span></sc-if>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<section aria-labelledby="cho-h" style="background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 4px">
+<h2 id="cho-h" style="margin: 0; font-size: 18px; font-weight: 600">Choferes</h2>
+<span style="font-size: 14px; color: #4F5B66">Licencia, capacitación y disponibilidad para la fecha de cargue</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Chofer</th><th>Flota</th><th>Licencia</th><th>Vigencia</th><th>Capacitación BASC</th><th>Disponible</th><th>Resultado</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Selección</span></th></tr></thead>
+<tbody>
+<sc-for list="{{choferes}}" as="d" hint-placeholder-count="2">
+<tr>
+<td style="font-weight: 500">{{d.nombre}}</td>
+<td style="font-size: 13px">{{d.flota}}</td>
+<td class="c">{{d.lic}}</td><td class="c">{{d.vig}}</td><td class="c">{{d.basc}}</td><td class="c">{{d.disp}}</td>
+<td>
+<sc-if value="{{d.kOk}}" hint-placeholder-val="{{ true }}"><span style="padding: 4px 10px; background: #14202B; color: #FFFFFF; font-size: 12px; font-weight: 600; white-space: nowrap">{{d.result}}</span></sc-if>
+<sc-if value="{{d.kWait}}" hint-placeholder-val="{{ false }}"><span style="padding: 4px 10px; background: #E8A317; color: #14202B; font-size: 12px; font-weight: 600; white-space: nowrap">{{d.result}}</span></sc-if>
+</td>
+<td style="text-align: right">
+<sc-if value="{{d.isSel}}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{d.pick}}" style="min-height: 40px; padding: 0 14px; background: #1F4E73; color: #FFFFFF; border: 1px solid #1F4E73; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">Seleccionado</button></sc-if>
+<sc-if value="{{d.canSel}}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{d.pick}}" style="min-height: 40px; padding: 0 14px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap">Seleccionar</button></sc-if>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<sc-if value="{{okAll}}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="res-ok" style="background: #14202B; color: #FFFFFF; padding: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 id="res-ok" style="margin: 0; font-size: 20px; font-weight: 600">Sí se tiene transportista</h2>
+<span style="font-size: 14px; color: #C9D3DC"><span class="mono" style="color: #FFFFFF">{{vehSel}}</span> con {{drvSel}} cumplen lo que necesita la carga.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="Cotizacion.dc.html" style="min-height: 44px; padding: 0 18px; display: flex; align-items: center; color: #FFFFFF; border: 1px solid #6B7884; text-decoration: none; font-size: 14px">Volver a la cotización</a>
+<a href="Aprobacion.dc.html" style="min-height: 44px; padding: 0 18px; display: flex; align-items: center; background: #E8A317; color: #14202B; text-decoration: none; font-size: 14px; font-weight: 600">Aprobar solicitud y generar documentos</a>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{notAll}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="res-wait" style="background: #FFF4D6; border: 1px solid #E8A317; padding: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 id="res-wait" style="margin: 0; font-size: 20px; font-weight: 600">Falta confirmar el transportista</h2>
+<span style="font-size: 14px"><span class="mono">{{vehSel}}</span> con {{drvSel}}: hay datos sin confirmar. La solicitud no se puede aprobar todavía.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button type="button" style="min-height: 44px; padding: 0 18px; background: #FFFFFF; color: #14202B; border: 1px solid #14202B; font: inherit; font-size: 14px; cursor: pointer">No se puede atender</button>
+<button type="button" style="min-height: 44px; padding: 0 18px; background: #14202B; color: #FFFFFF; border: 1px solid #14202B; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Pedir confirmación al transportista</button>
+</div>
+</section>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { veh: 'abc', drv: 'carlos' };
+  }
+  renderVals() {
+    const s = this.state || {};
+    const vs = [
+      { id: 'abc', unidad: 'ABC-1234 + RTA-5678', desc: 'Volvo FH · furgón cerrado · GPS activo', flota: 'Propia', cap: 'Sí', vol: 'Sí', carr: 'Sí', hab: 'Vigente', docs: 'Vigentes', result: 'Cumple', kind: 'ok', sel: true },
+      { id: 'pbq', unidad: 'PBQ8977', desc: '[marca y carrocería]', flota: 'Propia', cap: 'Sin dato', vol: 'Sin dato', carr: 'Sin dato', hab: 'No registrada', docs: 'Sin dato', result: 'Solo nacional', kind: 'no', sel: false },
+      { id: 'hby', unidad: 'HBY0506 + CR0208', desc: 'Kenworth 1998 · Rempoz 1993', flota: 'Tercero · Provizcaino S.A.', cap: 'Sí', vol: 'Sí', carr: 'Sin dato', hab: 'CHEC-264124', docs: 'Sin dato', result: 'Por confirmar', kind: 'wait', sel: true }
+    ];
+    const ds = [
+      { id: 'carlos', nombre: 'Carlos Rodríguez Gómez', flota: 'Propia', lic: 'E-1234567', vig: 'Vigente', basc: 'Sí', disp: 'Sí', result: 'Apto', kind: 'ok' },
+      { id: 'miguel', nombre: 'Miguel Ángel Rivera Guapulema', flota: 'Tercero · Provizcaino S.A.', lic: '0400791281', vig: 'Sin dato', basc: 'Sin dato', disp: 'Sin dato', result: 'Por confirmar', kind: 'wait' }
+    ];
+    const vehiculos = vs.map((v) => Object.assign({}, v, {
+      kOk: v.kind === 'ok', kWait: v.kind === 'wait', kNo: v.kind === 'no',
+      isSel: v.sel && s.veh === v.id, canSel: v.sel && s.veh !== v.id, blocked: !v.sel,
+      pick: () => this.setState({ veh: v.id })
+    }));
+    const choferes = ds.map((d) => Object.assign({}, d, {
+      kOk: d.kind === 'ok', kWait: d.kind === 'wait',
+      isSel: s.drv === d.id, canSel: s.drv !== d.id,
+      pick: () => this.setState({ drv: d.id })
+    }));
+    const v = vs.find((x) => x.id === s.veh) || vs[0];
+    const d = ds.find((x) => x.id === s.drv) || ds[0];
+    const ok = v.kind === 'ok' && d.kind === 'ok';
+    return { vehiculos: vehiculos, choferes: choferes, okAll: ok, notAll: !ok, vehSel: v.unidad, drvSel: d.nombre };
+  }
+}
+</script>
+</body>
+</html>

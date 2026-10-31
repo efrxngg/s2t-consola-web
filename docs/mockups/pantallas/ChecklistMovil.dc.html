@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Check list de conductor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5F8B}a:hover{color:#14202B}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #EEF1F4; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #14202B; overflow: hidden">
+
+<header style="background: #14202B; color: #FFFFFF; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="width: 10px; height: 10px; background: #E8A317; display: inline-block"></span>
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em">SCRUM2TRANS WEB</span>
+<span class="mono" style="margin-left: auto; font-size: 12px; color: #A9B6C2">SEG-FOR-002</span>
+</div>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Check list de conductor</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: #C9D3DC">
+<span>Carlos Rodríguez Gómez</span><span class="mono">ABC-1234</span><span class="mono">EXP-2026-0001</span>
+</div>
+</header>
+
+<nav aria-label="Secciones" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 14px 20px; background: #FFFFFF; border-bottom: 1px solid #C9D1D9">
+<span class="mono" style="height: 32px; display: flex; align-items: center; justify-content: center; background: #14202B; color: #FFFFFF; font-size: 12px">1</span>
+<span class="mono" style="height: 32px; display: flex; align-items: center; justify-content: center; background: #14202B; color: #FFFFFF; font-size: 12px">2</span>
+<span class="mono" style="height: 32px; display: flex; align-items: center; justify-content: center; background: #14202B; color: #FFFFFF; font-size: 12px">3</span>
+<span class="mono" aria-current="step" style="height: 32px; display: flex; align-items: center; justify-content: center; background: #E8A317; color: #14202B; font-size: 12px; font-weight: 600">4</span>
+<span class="mono" style="height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid #9AA6B2; box-sizing: border-box; color: #4F5B66; font-size: 12px">5</span>
+<span class="mono" style="height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid #9AA6B2; box-sizing: border-box; color: #4F5B66; font-size: 12px">6</span>
+<span class="mono" style="height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid #9AA6B2; box-sizing: border-box; color: #4F5B66; font-size: 12px">7</span>
+</nav>
+
+<div style="flex: 1 1 auto; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Sección 4 de 7</span>
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Condición física y aptitud para el viaje</h2>
+</div>
+
+<sc-for list="{{items}}" as="it" hint-placeholder-count="6">
+<div style="background: #FFFFFF; border: 1px solid #C9D1D9; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 15px">{{it.label}}</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-if value="{{it.yes}}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{it.setYes}}" style="min-height: 44px; background: #14202B; color: #FFFFFF; border: 1px solid #14202B; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Cumple</button>
+</sc-if>
+<sc-if value="{{it.notYes}}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{it.setYes}}" style="min-height: 44px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 14px; cursor: pointer">Cumple</button>
+</sc-if>
+<sc-if value="{{it.no}}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{it.setNo}}" style="min-height: 44px; background: #E8A317; color: #14202B; border: 1px solid #C98A0C; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">No cumple</button>
+</sc-if>
+<sc-if value="{{it.notNo}}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{it.setNo}}" style="min-height: 44px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 14px; cursor: pointer">No cumple</button>
+</sc-if>
+</div>
+</div>
+</sc-for>
+
+<div style="background: #FFFFFF; border: 1px solid #C9D1D9; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600">Control preventivo</h3>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #4F5B66">Inicio de jornada<input type="time" style="min-height: 44px; padding: 0 10px; border: 1px solid #9AA6B2; font: inherit; font-size: 15px; color: #14202B; background: #FFFFFF"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #4F5B66">Horas de descanso<input type="number" min="0" placeholder="0" style="min-height: 44px; padding: 0 10px; border: 1px solid #9AA6B2; font: inherit; font-size: 15px; color: #14202B; background: #FFFFFF"></label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #4F5B66">Resultado de la prueba de alcohol<input type="text" placeholder="[resultado]" style="min-height: 44px; padding: 0 10px; border: 1px solid #9AA6B2; font: inherit; font-size: 15px; color: #14202B; background: #FFFFFF"></label>
+</div>
+</div>
+
+<footer style="background: #FFFFFF; border-top: 1px solid #C9D1D9; padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{anyNo}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #FFF4D6; border: 1px solid #E8A317; padding: 10px 12px; font-size: 13px; display: flex; gap: 8px; align-items: flex-start">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14202B" stroke-width="2" aria-hidden="true" style="flex: 0 0 auto; margin-top: 1px"><path d="M12 3l10 18H2L12 3z"></path><path d="M12 10v5"></path><path d="M12 18v.5"></path></svg>
+<span>Con un «No cumple» el conductor queda <strong>No apto</strong> y el viaje no se puede despachar.</span>
+</div>
+</sc-if>
+<div style="display: flex; align-items: center; gap: 12px">
+<span class="mono" style="font-size: 13px; color: #4F5B66">{{answered}} / 6</span>
+<button type="button" style="flex: 1 1 auto; min-height: 48px; background: #14202B; color: #FFFFFF; border: 0; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Guardar y continuar</button>
+</div>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { answers: { 0: 'yes', 1: 'yes', 2: 'yes' } };
+  }
+  renderVals() {
+    const labels = [
+      'Se presenta en condiciones adecuadas',
+      'No presenta signos de fatiga',
+      'No presenta signos de enfermedad',
+      'No presenta signos de consumo de alcohol',
+      'No presenta signos de consumo de drogas',
+      'Descanso previo suficiente'
+    ];
+    const a = (this.state && this.state.answers) || {};
+    const set = (i, v) => () => this.setState({ answers: Object.assign({}, a, { [i]: v }) });
+    const items = labels.map((label, i) => ({
+      label: label,
+      yes: a[i] === 'yes', notYes: a[i] !== 'yes',
+      no: a[i] === 'no', notNo: a[i] !== 'no',
+      setYes: set(i, 'yes'), setNo: set(i, 'no')
+    }));
+    const vals = Object.keys(a).map((k) => a[k]);
+    return {
+      items: items,
+      anyNo: vals.indexOf('no') !== -1,
+      answered: vals.length
+    };
+  }
+}
+</script>
+</body>
+</html>

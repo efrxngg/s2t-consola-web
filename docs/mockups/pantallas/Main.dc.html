@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tablero de viajes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5F8B}a:hover{color:#14202B}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{text-align:left;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#4F5B66;font-weight:600;padding:12px 16px;border-bottom:1px solid #C9D1D9;white-space:nowrap}
+.t td{padding:16px;border-bottom:1px solid #E1E6EB;vertical-align:top}
+</style>
+</helmet>
+<div style="min-height: 1040px; background: #EEF1F4; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #14202B">
+
+<header style="background: #14202B; color: #FFFFFF; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; min-height: 64px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #FFFFFF; text-decoration: none; padding: 12px 0">
+<span style="width: 14px; height: 14px; background: #E8A317; display: inline-block"></span>
+<span style="font-weight: 700; letter-spacing: 0.04em; font-size: 16px">SCRUM2TRANS</span>
+<span style="font-size: 13px; color: #A9B6C2">Transporte</span>
+</a>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 0 24px; flex: 1 1 auto">
+<a href="Main.dc.html" style="color: #FFFFFF; font-weight: 600; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid #E8A317">Tablero</a>
+<a href="Solicitud.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Solicitudes</a>
+<a href="Expediente.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Expedientes</a>
+<a href="CPIC_MCI.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Doc. internacionales</a>
+<a href="Liquidacion.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Liquidaciones</a>
+<a href="Parametrizacion.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Parametrización</a>
+</nav>
+<span style="font-size: 13px; color: #A9B6C2">Coordinador logístico</span>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Operaciones · 30/10/2026</span>
+<h1 style="margin: 0; font-size: 32px; font-weight: 700">Tablero de viajes</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button type="button" style="min-height: 44px; padding: 0 20px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Exportar a Excel</button>
+<a href="Solicitud.dc.html" style="min-height: 44px; padding: 0 20px; display: flex; align-items: center; background: #E8A317; color: #14202B; border: 1px solid #C98A0C; text-decoration: none; font-size: 14px; font-weight: 600">Nueva solicitud</a>
+</div>
+</div>
+
+<section aria-label="Viajes por estado" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 1px; background: #C9D1D9; border: 1px solid #C9D1D9">
+<div style="background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #4F5B66">Solicitado</span><span class="mono" style="font-size: 28px; font-weight: 500">0</span></div>
+<div style="background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #4F5B66">Cotizado</span><span class="mono" style="font-size: 28px; font-weight: 500">0</span></div>
+<div style="background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #4F5B66">Programado</span><span class="mono" style="font-size: 28px; font-weight: 500">0</span></div>
+<div style="background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #4F5B66">En tránsito</span><span class="mono" style="font-size: 28px; font-weight: 500">0</span></div>
+<div style="background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #4F5B66">Entregado</span><span class="mono" style="font-size: 28px; font-weight: 500">1</span></div>
+<div style="background: #FFF4D6; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5C4300">Por liquidar</span><span class="mono" style="font-size: 28px; font-weight: 500">1</span></div>
+<div style="background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #4F5B66">Facturado</span><span class="mono" style="font-size: 28px; font-weight: 500">1</span></div>
+<div style="background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #4F5B66">Cobrado</span><span class="mono" style="font-size: 28px; font-weight: 500">0</span></div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+
+<section aria-labelledby="exp-h" style="flex: 999 1 640px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 20px 12px">
+<h2 id="exp-h" style="margin: 0; font-size: 18px; font-weight: 600">Expedientes</h2>
+<label style="display: flex; align-items: center; gap: 8px; border: 1px solid #9AA6B2; padding: 0 12px; min-height: 40px; font-size: 14px; color: #4F5B66">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar expediente</span>
+<input type="search" placeholder="Expediente, placa, cliente…" style="border: 0; outline: 0; font: inherit; font-size: 14px; width: 220px; background: transparent; color: #14202B">
+</label>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Expediente</th><th>Referencia</th><th>Cliente</th><th>Ruta</th><th>Unidad</th><th>Estado</th></tr></thead>
+<tbody>
+<tr>
+<td><a href="Expediente.dc.html" class="mono" style="font-weight: 500">EXP-2026-0001</a><div style="font-size: 12px; color: #4F5B66; margin-top: 4px">Cargue 15/05/2026</div></td>
+<td><span class="mono" style="font-size: 13px">TRS-TB 2026-1305</span><div style="font-size: 12px; color: #4F5B66; margin-top: 4px">CPI 026705</div></td>
+<td>Importaciones Herrapartes S.A.S</td>
+<td>Manta → Cali<div style="font-size: 12px; color: #4F5B66; margin-top: 4px">Internacional · EC–CO</div></td>
+<td class="mono" style="font-size: 13px">ABC-1234</td>
+<td><span style="display: inline-block; padding: 4px 10px; background: #14202B; color: #FFFFFF; font-size: 12px; font-weight: 600">Facturado</span></td>
+</tr>
+<tr>
+<td><a href="CPIC_MCI.dc.html" class="mono" style="font-weight: 500">EXP-2026-0002</a><div style="font-size: 12px; color: #4F5B66; margin-top: 4px">Embarque 25/05/2026</div></td>
+<td><span class="mono" style="font-size: 13px">CPIC 026746</span><div style="font-size: 12px; color: #4F5B66; margin-top: 4px">3 MCI · transportista tercero</div></td>
+<td>Novopan del Ecuador S.A.</td>
+<td>Quito → Ipiales<div style="font-size: 12px; color: #4F5B66; margin-top: 4px">Internacional · EC–CO</div></td>
+<td class="mono" style="font-size: 13px">HBY0506<br>IAI0656<br>POR0614</td>
+<td><span style="display: inline-block; padding: 4px 10px; background: #E8A317; color: #14202B; font-size: 12px; font-weight: 600">Por liquidar</span></td>
+</tr>
+<tr>
+<td><a href="EntregaMovil.dc.html" class="mono" style="font-weight: 500">EXP-2026-0003</a><div style="font-size: 12px; color: #4F5B66; margin-top: 4px">Traslado 14/08/2026</div></td>
+<td><span class="mono" style="font-size: 13px">Guía 001-002-000000006</span></td>
+<td>Landco Constructors S.A</td>
+<td>Tulcán → Guayaquil<div style="font-size: 12px; color: #4F5B66; margin-top: 4px">Nacional</div></td>
+<td class="mono" style="font-size: 13px">PBQ8977</td>
+<td><span style="display: inline-block; padding: 4px 10px; background: #DCE8F2; color: #1F4E73; font-size: 12px; font-weight: 600">Entregado</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+
+<section aria-labelledby="att-h" style="background: #FFFFFF; border: 1px solid #C9D1D9; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<h2 id="att-h" style="margin: 0; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B07A00" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2L12 3z"></path><path d="M12 10v5"></path><path d="M12 18v.5"></path></svg>
+Requiere atención</h2>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; border-bottom: 1px solid #E1E6EB">
+<span class="mono" style="font-size: 13px; font-weight: 500">Orden TRS-TB 2026-1305</span>
+<span style="font-size: 14px">La orden no coincide con lo facturado: 150 vs 138 cajas y 4.500 vs 2.743,39 kg.</span>
+<a href="Expediente.dc.html" style="font-size: 14px; font-weight: 500">Revisar diferencias</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; border-bottom: 1px solid #E1E6EB">
+<span class="mono" style="font-size: 13px; font-weight: 500">CPIC 026746</span>
+<span style="font-size: 14px">Los 3 MCI no tienen precintos aduaneros registrados (casillero 27).</span>
+<a href="CPIC_MCI.dc.html" style="font-size: 14px; font-weight: 500">Completar MCI</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span class="mono" style="font-size: 13px; font-weight: 500">Factura 001-002-000000834</span>
+<span style="font-size: 14px">Siguiente paso: registrar el cobro de USD 2.047,09 (etapa 23).</span>
+<a href="Liquidacion.dc.html" style="font-size: 14px; font-weight: 500">Ver liquidación</a>
+</div>
+</section>
+
+<section aria-labelledby="ven-h" style="background: #FFFFFF; border: 1px solid #C9D1D9; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="ven-h" style="margin: 0; font-size: 18px; font-weight: 600">Documentos por vencer</h2>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding-bottom: 12px; border-bottom: 1px solid #E1E6EB">
+<span>Licencia · Miguel Ángel Rivera Guapulema</span><span class="mono" style="font-size: 13px; color: #4F5B66; white-space: nowrap">[fecha]</span>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding-bottom: 12px; border-bottom: 1px solid #E1E6EB">
+<span>Habilitación CHEC-264124 · HBY0506</span><span class="mono" style="font-size: 13px; color: #4F5B66; white-space: nowrap">[fecha]</span>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding-bottom: 12px; border-bottom: 1px solid #E1E6EB">
+<span>Póliza de seguro · ABC-1234</span><span class="mono" style="font-size: 13px; color: #4F5B66; white-space: nowrap">[fecha]</span>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px">
+<span>Matrícula · RTA-5678</span><span class="mono" style="font-size: 13px; color: #4F5B66; white-space: nowrap">[fecha]</span>
+</div>
+</section>
+
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

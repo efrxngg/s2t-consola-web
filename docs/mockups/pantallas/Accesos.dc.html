@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Usuarios, roles y permisos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5F8B}a:hover{color:#14202B}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{text-align:left;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#4F5B66;font-weight:600;padding:12px 16px;border-bottom:1px solid #C9D1D9;white-space:nowrap}
+.t td{padding:12px 16px;border-bottom:1px solid #E1E6EB;vertical-align:middle}
+.cb{width:20px;height:20px;margin:0}
+.chip{display:inline-block;padding:3px 8px;background:#DCE8F2;color:#1F4E73;font-size:12px;font-weight:600;margin:2px 4px 2px 0;white-space:nowrap}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#4F5B66}
+.fl input{min-height:44px;padding:0 12px;border:1px solid #9AA6B2;font:inherit;font-size:15px;color:#14202B;background:#FFFFFF;box-sizing:border-box;width:100%}
+.ck{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;color:#14202B}
+.h3{margin:0;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#4F5B66;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 1800px; background: #EEF1F4; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #14202B">
+
+<header style="background: #14202B; color: #FFFFFF; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; min-height: 64px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #FFFFFF; text-decoration: none; padding: 12px 0">
+<span style="width: 14px; height: 14px; background: #E8A317; display: inline-block"></span>
+<span style="font-weight: 700; letter-spacing: 0.04em; font-size: 16px">SCRUM2TRANS</span>
+<span style="font-size: 13px; color: #A9B6C2">Transporte</span>
+</a>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 0 24px; flex: 1 1 auto">
+<a href="Main.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Tablero</a>
+<a href="Solicitud.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Solicitudes</a>
+<a href="Expediente.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Expedientes</a>
+<a href="CPIC_MCI.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Doc. internacionales</a>
+<a href="Liquidacion.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Liquidaciones</a>
+<a href="Parametrizacion.dc.html" style="color: #FFFFFF; font-weight: 600; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid #E8A317">Parametrización</a>
+</nav>
+<span style="font-size: 13px; color: #A9B6C2">Gerencia</span>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 28px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+<nav aria-label="Ruta de navegación" style="font-size: 13px; color: #4F5B66"><a href="Parametrizacion.dc.html">Parametrización</a> / Usuarios, roles y permisos</nav>
+
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 820px">
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">Usuarios, roles y permisos</h1>
+<span style="font-size: 14px; color: #4F5B66">Los permisos se agrupan en roles y los roles se asignan a los usuarios. Lo que una persona puede hacer es la suma de los permisos de sus roles.</span>
+</div>
+
+<div role="tablist" aria-label="Seguridad" style="display: flex; flex-wrap: wrap; border-bottom: 1px solid #C9D1D9">
+<sc-for list="{{tabs}}" as="tb" hint-placeholder-count="4">
+<sc-if value="{{tb.on}}" hint-placeholder-val="{{ false }}">
+<button type="button" role="tab" aria-selected="true" onClick="{{tb.pick}}" style="min-height: 48px; padding: 0 22px; background: #FFFFFF; color: #14202B; border: 1px solid #C9D1D9; border-bottom: 3px solid #E8A317; margin-bottom: -1px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{tb.label}}</button>
+</sc-if>
+<sc-if value="{{tb.off}}" hint-placeholder-val="{{ true }}">
+<button type="button" role="tab" aria-selected="false" onClick="{{tb.pick}}" style="min-height: 48px; padding: 0 22px; background: transparent; color: #4F5B66; border: 1px solid transparent; border-bottom: 3px solid transparent; font: inherit; font-size: 15px; cursor: pointer">{{tb.label}}</button>
+</sc-if>
+</sc-for>
+</div>
+
+<sc-if value="{{isUsu}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-labelledby="us-h" style="flex: 999 1 680px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 20px 8px">
+<h2 id="us-h" style="margin: 0; font-size: 18px; font-weight: 600">Usuarios</h2>
+<span style="font-size: 13px; color: #4F5B66">Un usuario desactivado no se borra: queda en la auditoría</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Usuario</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Último acceso</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Acciones</span></th></tr></thead>
+<tbody>
+<sc-for list="{{usuarios}}" as="u" hint-placeholder-count="4">
+<tr>
+<td><span style="font-weight: 500">{{u.nombre}}</span><div style="font-size: 12px; color: #4F5B66; margin-top: 3px">{{u.cargo}}</div></td>
+<td style="color: #4F5B66">{{u.correo}}</td>
+<td><sc-for list="{{u.roles}}" as="rn" hint-placeholder-count="1"><span class="chip">{{rn.nombre}}</span></sc-for></td>
+<td><span style="padding: 4px 10px; background: #14202B; color: #FFFFFF; font-size: 12px; font-weight: 600">{{u.estado}}</span></td>
+<td class="mono" style="font-size: 13px; color: #4F5B66">{{u.acceso}}</td>
+<td style="text-align: right"><button type="button" style="min-height: 40px; padding: 0 14px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 13px; cursor: pointer">Editar</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+<aside aria-labelledby="nu-h" style="flex: 1 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="nu-h" style="margin: 0; font-size: 17px; font-weight: 600">Nuevo usuario</h2>
+<label class="fl">Nombre completo<input type="text" placeholder="[nombre]"></label>
+<label class="fl">Cédula<input type="text" placeholder="[cédula]"></label>
+<label class="fl">Correo<input type="email" placeholder="[usuario]@transbolivariana.ec"></label>
+<label class="fl">Cargo<input type="text" placeholder="[cargo]"></label>
+<fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px">
+<legend style="font-size: 13px; color: #4F5B66; margin-bottom: 4px">Roles</legend>
+<label class="ck"><input type="checkbox" class="cb"> Comercial</label>
+<label class="ck"><input type="checkbox" class="cb"> Operaciones</label>
+<label class="ck"><input type="checkbox" class="cb"> Gerencia</label>
+</fieldset>
+<span style="font-size: 13px; color: #4F5B66">Se envía una invitación al correo para que cree su contraseña.</span>
+<button type="button" style="min-height: 44px; background: #E8A317; color: #14202B; border: 1px solid #C98A0C; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Crear usuario</button>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{isRol}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-labelledby="rl-h" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 id="rl-h" style="margin: 0 0 4px; font-size: 18px; font-weight: 600">Roles</h2>
+<sc-for list="{{rolesList}}" as="r" hint-placeholder-count="3">
+<sc-if value="{{r.on}}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{r.pick}}" style="text-align: left; padding: 14px 16px; background: #14202B; color: #FFFFFF; border: 1px solid #14202B; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 16px; font-weight: 600">{{r.nombre}}</span>
+<span style="font-size: 13px; color: #C9D3DC">{{r.desc}}</span>
+<span class="mono" style="font-size: 12px; color: #E8A317">{{r.resumen}}</span>
+</button>
+</sc-if>
+<sc-if value="{{r.off}}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{r.pick}}" style="text-align: left; padding: 14px 16px; background: #FFFFFF; color: #14202B; border: 1px solid #C9D1D9; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 16px; font-weight: 600">{{r.nombre}}</span>
+<span style="font-size: 13px; color: #4F5B66">{{r.desc}}</span>
+<span class="mono" style="font-size: 12px; color: #4F5B66">{{r.resumen}}</span>
+</button>
+</sc-if>
+</sc-for>
+<button type="button" style="min-height: 44px; background: #FFFFFF; color: #14202B; border: 1px dashed #9AA6B2; font: inherit; font-size: 14px; cursor: pointer">Nuevo rol</button>
+</section>
+<section aria-labelledby="rd-h" style="flex: 999 1 640px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="rd-h" style="margin: 0; font-size: 20px; font-weight: 600">Permisos del rol {{rol.nombre}}</h2>
+<span style="font-size: 14px; color: #4F5B66">Usuarios con este rol: {{rol.usuarios}}</span>
+</div>
+<button type="button" style="min-height: 44px; padding: 0 18px; background: #E8A317; color: #14202B; border: 1px solid #C98A0C; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Guardar rol</button>
+</div>
+<sc-for list="{{rol.groups}}" as="g" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 0">
+<h3 class="h3" style="margin-bottom: 6px">{{g.modulo}}</h3>
+<sc-for list="{{g.perms}}" as="p" hint-placeholder-count="3">
+<label style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #E1E6EB; cursor: pointer">
+<input type="checkbox" class="cb" checked="{{p.on}}" onChange="{{p.toggle}}">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">{{p.accion}}</span><span style="font-size: 12px; color: #4F5B66">{{p.desc}}</span></span>
+<span class="mono" style="font-size: 12px; color: #4F5B66">{{p.id}}</span>
+</label>
+</sc-for>
+</div>
+</sc-for>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isPer}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="pc-h" style="background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 4px">
+<h2 id="pc-h" style="margin: 0; font-size: 18px; font-weight: 600">Catálogo de permisos</h2>
+<span style="font-size: 14px; color: #4F5B66">Los permisos los define el sistema, uno por acción en cada pantalla. Se asignan a roles, nunca directo a una persona.</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Código</th><th>Módulo</th><th>Acción</th><th>Descripción</th><th>Roles que lo tienen</th></tr></thead>
+<tbody>
+<sc-for list="{{permisos}}" as="p" hint-placeholder-count="8">
+<tr>
+<td class="mono" style="font-size: 13px">{{p.id}}</td>
+<td>{{p.modulo}}</td>
+<td style="font-weight: 500">{{p.accion}}</td>
+<td style="color: #4F5B66">{{p.desc}}</td>
+<td><sc-for list="{{p.roles}}" as="rn" hint-placeholder-count="1"><span class="chip">{{rn.nombre}}</span></sc-for></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isAsig}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<section aria-labelledby="mx-h" style="background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 4px">
+<h2 id="mx-h" style="margin: 0; font-size: 18px; font-weight: 600">Usuario · rol</h2>
+<span style="font-size: 14px; color: #4F5B66">Marca los roles de cada usuario y revisa sus permisos efectivos</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Usuario</th><th style="text-align: center">Comercial</th><th style="text-align: center">Operaciones</th><th style="text-align: center">Gerencia</th><th style="text-align: right">Permisos efectivos</th></tr></thead>
+<tbody>
+<sc-for list="{{matriz}}" as="m" hint-placeholder-count="4">
+<tr>
+<td><span style="font-weight: 500">{{m.nombre}}</span><div style="font-size: 12px; color: #4F5B66; margin-top: 3px">{{m.cargo}}</div></td>
+<td style="text-align: center"><input type="checkbox" class="cb" checked="{{m.com}}" onChange="{{m.togCom}}" aria-label="{{m.ariaCom}}"></td>
+<td style="text-align: center"><input type="checkbox" class="cb" checked="{{m.ope}}" onChange="{{m.togOpe}}" aria-label="{{m.ariaOpe}}"></td>
+<td style="text-align: center"><input type="checkbox" class="cb" checked="{{m.ger}}" onChange="{{m.togGer}}" aria-label="{{m.ariaGer}}"></td>
+<td style="text-align: right">
+<sc-if value="{{m.sel}}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{m.ver}}" style="min-height: 40px; padding: 0 14px; background: #1F4E73; color: #FFFFFF; border: 1px solid #1F4E73; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">Viendo · {{m.nPerms}}</button></sc-if>
+<sc-if value="{{m.noSel}}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{m.ver}}" style="min-height: 40px; padding: 0 14px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap">Ver · {{m.nPerms}}</button></sc-if>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-labelledby="ef-h" style="flex: 999 1 640px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="ef-h" style="margin: 0; font-size: 18px; font-weight: 600">Permisos efectivos de {{sel.nombre}}</h2>
+<span style="font-size: 14px; color: #4F5B66">Roles: {{sel.rolesTxt}} · {{sel.nPerms}} permisos en total</span>
+</div>
+<sc-for list="{{sel.groups}}" as="g" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 0">
+<h3 class="h3" style="margin-bottom: 6px">{{g.modulo}}</h3>
+<sc-for list="{{g.perms}}" as="p" hint-placeholder-count="2">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 9px 0; border-top: 1px solid #E1E6EB">
+<span style="flex: 1 1 200px; font-size: 14px; font-weight: 500">{{p.accion}}</span>
+<span class="mono" style="font-size: 12px; color: #4F5B66">{{p.id}}</span>
+<span style="font-size: 12px; color: #4F5B66">viene de <strong style="color: #14202B">{{p.origen}}</strong></span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</section>
+
+<aside aria-labelledby="va-h" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<h2 id="va-h" style="margin: 0; font-size: 17px; font-weight: 600">Validaciones</h2>
+<sc-if value="{{sel.conflicto}}" hint-placeholder-val="{{ true }}">
+<div role="status" style="background: #FFF4D6; border: 1px solid #E8A317; padding: 16px; font-size: 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">Puede crear y aprobar solicitudes</span>
+<span>Por la regla de separación de funciones, el sistema no le dejará aprobar una solicitud que él mismo creó.</span>
+</div>
+</sc-if>
+<sc-if value="{{sel.sinRoles}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #FFF4D6; border: 1px solid #E8A317; padding: 16px; font-size: 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">Sin roles asignados</span>
+<span>No podrá entrar al sistema hasta que tenga al menos un rol.</span>
+</div>
+</sc-if>
+<sc-if value="{{sel.limpio}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #DCE8F2; padding: 16px; font-size: 14px; color: #1F4E73; display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">Sin conflictos</span>
+<span>Sus roles no le permiten aprobar lo que él mismo elabora.</span>
+</div>
+</sc-if>
+<div style="background: #FFFFFF; border: 1px solid #C9D1D9; padding: 16px; font-size: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-weight: 600">Reglas fijas</span>
+<span>Nadie aprueba una solicitud que creó.</span>
+<span>Solo Gerencia cambia tarifas y administra usuarios.</span>
+<span>Cada cambio de rol queda en la auditoría con usuario y fecha.</span>
+</div>
+<button type="button" style="min-height: 44px; background: #E8A317; color: #14202B; border: 1px solid #C98A0C; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Guardar asignaciones</button>
+</aside>
+</div>
+</div>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      tab: 'asig',
+      rolSel: 'com',
+      userSel: 'u4',
+      rolePerms: {
+        com: ['tablero.ver_propio', 'solicitud.ver', 'solicitud.crear', 'solicitud.editar', 'cotizacion.ver', 'cotizacion.crear', 'cotizacion.ajustar', 'cotizacion.enviar', 'transportista.ver', 'param.rutas.ver', 'param.tarifas.ver', 'param.operacion.ver'],
+        ope: ['tablero.ver_todo', 'solicitud.ver', 'solicitud.aprobar', 'cotizacion.ver', 'transportista.ver', 'transportista.verificar', 'param.rutas.ver', 'param.rutas.editar', 'param.tarifas.ver', 'param.operacion.ver', 'param.operacion.editar'],
+        ger: ['tablero.ver_todo', 'solicitud.ver', 'solicitud.aprobar', 'cotizacion.ver', 'transportista.ver', 'param.rutas.ver', 'param.rutas.editar', 'param.tarifas.ver', 'param.tarifas.editar', 'param.operacion.ver', 'seguridad.usuarios', 'seguridad.roles']
+      },
+      userRoles: { u1: ['ger'], u2: ['com'], u3: ['ope'], u4: ['com', 'ope'] }
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const P = [
+      ['tablero.ver_propio', 'Tablero', 'Ver solo lo propio', 'Solicitudes que el usuario creó'],
+      ['tablero.ver_todo', 'Tablero', 'Ver todo', 'Todas las solicitudes y alertas'],
+      ['solicitud.ver', 'Solicitud', 'Ver', 'Consultar solicitudes'],
+      ['solicitud.crear', 'Solicitud', 'Crear', 'Registrar una solicitud de cotización'],
+      ['solicitud.editar', 'Solicitud', 'Editar', 'Modificar una solicitud no aprobada'],
+      ['solicitud.aprobar', 'Solicitud', 'Aprobar o rechazar', 'Después de verificar el transportista'],
+      ['cotizacion.ver', 'Cotización', 'Ver', 'Consultar cotizaciones'],
+      ['cotizacion.crear', 'Cotización', 'Crear', 'Armar la cotización con ruta y tipo de vehículo'],
+      ['cotizacion.ajustar', 'Cotización', 'Ajustar valor', 'Cambiar el valor propuesto en una cotización puntual'],
+      ['cotizacion.enviar', 'Cotización', 'Enviar', 'Enviar al cliente y registrar su aceptación'],
+      ['transportista.ver', 'Verificar transportista', 'Ver', 'Consultar el resultado de la verificación'],
+      ['transportista.verificar', 'Verificar transportista', 'Ejecutar', 'Elegir vehículo y chofer para la carga'],
+      ['param.rutas.ver', 'Parametrización', 'Ver rutas', 'Rutas autorizadas'],
+      ['param.rutas.editar', 'Parametrización', 'Editar rutas', 'Crear, editar o desactivar rutas'],
+      ['param.tarifas.ver', 'Parametrización', 'Ver tarifas', 'Tarifas por ruta y tipo de vehículo'],
+      ['param.tarifas.editar', 'Parametrización', 'Editar tarifas', 'Cambiar la tarifa autorizada'],
+      ['param.operacion.ver', 'Parametrización', 'Ver paradas, vehículos y choferes', 'Consultar parámetros operativos'],
+      ['param.operacion.editar', 'Parametrización', 'Editar paradas, vehículos y choferes', 'Cambiar parámetros operativos'],
+      ['seguridad.usuarios', 'Usuarios y roles', 'Administrar usuarios', 'Crear, editar y desactivar usuarios'],
+      ['seguridad.roles', 'Usuarios y roles', 'Administrar roles y permisos', 'Crear roles y asignar permisos']
+    ];
+    const ROLES = [
+      { id: 'com', nombre: 'Comercial', desc: 'Registra solicitudes y arma cotizaciones' },
+      { id: 'ope', nombre: 'Operaciones', desc: 'Verifica transportista, aprueba solicitudes y mantiene la parametrización operativa' },
+      { id: 'ger', nombre: 'Gerencia', desc: 'Aprueba tarifas y administra usuarios y roles' }
+    ];
+    const USERS = [
+      { id: 'u1', nombre: 'Ing. Johann Benítez', cargo: 'Subgerente', correo: '[correo]', estado: 'Activo', acceso: '[fecha]' },
+      { id: 'u2', nombre: '[Nombre del comercial]', cargo: 'Comercial', correo: '[correo]', estado: 'Activo', acceso: '[fecha]' },
+      { id: 'u3', nombre: '[Nombre del coordinador]', cargo: 'Coordinador logístico', correo: '[correo]', estado: 'Activo', acceso: '[fecha]' },
+      { id: 'u4', nombre: '[Nombre]', cargo: 'Asistente de operaciones', correo: '[correo]', estado: 'Activo', acceso: '[fecha]' }
+    ];
+    const MODS = ['Tablero', 'Solicitud', 'Cotización', 'Verificar transportista', 'Parametrización', 'Usuarios y roles'];
+    const rp = s.rolePerms;
+    const ur = s.userRoles;
+    const rName = (id) => (ROLES.find((r) => r.id === id) || {}).nombre;
+    const group = (items) => MODS.map((m) => ({ modulo: m, perms: items.filter((x) => x.modulo === m) })).filter((g) => g.perms.length > 0);
+    const togglePerm = (rid, pid) => () => {
+      const cur = rp[rid] || [];
+      const next = cur.indexOf(pid) >= 0 ? cur.filter((x) => x !== pid) : cur.concat([pid]);
+      this.setState({ rolePerms: Object.assign({}, rp, { [rid]: next }) });
+    };
+    const toggleRole = (uid, rid) => () => {
+      const cur = ur[uid] || [];
+      const next = cur.indexOf(rid) >= 0 ? cur.filter((x) => x !== rid) : cur.concat([rid]);
+      this.setState({ userRoles: Object.assign({}, ur, { [uid]: next }) });
+    };
+    const effective = (uid) => {
+      const roles = ur[uid] || [];
+      return P.filter((p) => roles.some((r) => (rp[r] || []).indexOf(p[0]) >= 0)).map((p) => ({
+        id: p[0], modulo: p[1], accion: p[2],
+        origen: roles.filter((r) => (rp[r] || []).indexOf(p[0]) >= 0).map(rName).join(' · ')
+      }));
+    };
+    const defs = [['usu', 'Usuarios'], ['rol', 'Roles'], ['per', 'Permisos'], ['asig', 'Asignación usuario · rol · permiso']];
+    const rs = ROLES.find((r) => r.id === s.rolSel) || ROLES[0];
+    const us = USERS.find((u) => u.id === s.userSel) || USERS[0];
+    const eff = effective(us.id);
+    const has = (pid) => eff.some((e) => e.id === pid);
+    const usRoles = ur[us.id] || [];
+    return {
+      tabs: defs.map((d) => ({ label: d[1], on: s.tab === d[0], off: s.tab !== d[0], pick: () => this.setState({ tab: d[0] }) })),
+      isUsu: s.tab === 'usu', isRol: s.tab === 'rol', isPer: s.tab === 'per', isAsig: s.tab === 'asig',
+      usuarios: USERS.map((u) => Object.assign({}, u, { roles: (ur[u.id] || []).map((r) => ({ nombre: rName(r) })) })),
+      rolesList: ROLES.map((r) => ({
+        nombre: r.nombre, desc: r.desc, on: r.id === rs.id, off: r.id !== rs.id,
+        resumen: USERS.filter((u) => (ur[u.id] || []).indexOf(r.id) >= 0).length + ' usuarios · ' + (rp[r.id] || []).length + ' permisos',
+        pick: () => this.setState({ rolSel: r.id })
+      })),
+      rol: {
+        nombre: rs.nombre,
+        usuarios: USERS.filter((u) => (ur[u.id] || []).indexOf(rs.id) >= 0).map((u) => u.nombre).join(', ') || 'ninguno',
+        groups: group(P.map((p) => ({ id: p[0], modulo: p[1], accion: p[2], desc: p[3], on: (rp[rs.id] || []).indexOf(p[0]) >= 0, toggle: togglePerm(rs.id, p[0]) })))
+      },
+      permisos: P.map((p) => ({ id: p[0], modulo: p[1], accion: p[2], desc: p[3], roles: ROLES.filter((r) => (rp[r.id] || []).indexOf(p[0]) >= 0).map((r) => ({ nombre: r.nombre })) })),
+      matriz: USERS.map((u) => {
+        const roles = ur[u.id] || [];
+        return {
+          nombre: u.nombre, cargo: u.cargo,
+          com: roles.indexOf('com') >= 0, ope: roles.indexOf('ope') >= 0, ger: roles.indexOf('ger') >= 0,
+          togCom: toggleRole(u.id, 'com'), togOpe: toggleRole(u.id, 'ope'), togGer: toggleRole(u.id, 'ger'),
+          ariaCom: 'Comercial para ' + u.nombre, ariaOpe: 'Operaciones para ' + u.nombre, ariaGer: 'Gerencia para ' + u.nombre,
+          sel: u.id === us.id, noSel: u.id !== us.id, nPerms: effective(u.id).length,
+          ver: () => this.setState({ userSel: u.id })
+        };
+      }),
+      sel: {
+        nombre: us.nombre,
+        rolesTxt: usRoles.map(rName).join(' + ') || 'ninguno',
+        nPerms: eff.length,
+        groups: group(eff),
+        conflicto: has('solicitud.crear') && has('solicitud.aprobar'),
+        sinRoles: usRoles.length === 0,
+        limpio: usRoles.length > 0 && !(has('solicitud.crear') && has('solicitud.aprobar'))
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

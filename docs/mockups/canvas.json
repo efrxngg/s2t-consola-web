@@ -1,0 +1,207 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Accesos.dc.html": {
+      "expand": "fill",
+      "h": 1800,
+      "is_interactive": true,
+      "title": "Parametrización · Usuarios, roles y permisos",
+      "w": 1440,
+      "x": 5000,
+      "y": 0
+    },
+    "Aprobacion.dc.html": {
+      "expand": "fill",
+      "h": 1150,
+      "is_interactive": true,
+      "title": "4 · Aprobación y documentos",
+      "w": 1440,
+      "x": 4560,
+      "y": -2120
+    },
+    "CPIC_MCI.dc.html": {
+      "expand": "fill",
+      "h": 1150,
+      "is_interactive": true,
+      "title": "CPIC y reparto en MCI",
+      "w": 1440,
+      "x": 0,
+      "y": 2920
+    },
+    "Capacidad.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "3 · Verificar transportista",
+      "w": 1440,
+      "x": 3040,
+      "y": -2120
+    },
+    "ChecklistMovil.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Check list de conductor (móvil)",
+      "w": 390,
+      "x": 0,
+      "y": 4690
+    },
+    "Cotizacion.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "is_interactive": true,
+      "title": "2 · Cotización",
+      "w": 1440,
+      "x": 1520,
+      "y": -2120
+    },
+    "EntregaMovil.dc.html": {
+      "h": 844,
+      "title": "Evidencia de entrega (móvil)",
+      "w": 390,
+      "x": 470,
+      "y": 4690
+    },
+    "Expediente.dc.html": {
+      "expand": "fill",
+      "h": 2500,
+      "is_interactive": true,
+      "title": "Expediente del viaje",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Liquidacion.dc.html": {
+      "expand": "fill",
+      "h": 1350,
+      "is_interactive": true,
+      "title": "Liquidación del viaje",
+      "w": 1440,
+      "x": 1520,
+      "y": 2920
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "title": "Tablero de viajes",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Parametrizacion.dc.html": {
+      "expand": "fill",
+      "h": 2000,
+      "is_interactive": true,
+      "title": "Parametrización",
+      "w": 1440,
+      "x": 3480,
+      "y": 0
+    },
+    "Solicitud.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "1 · Solicitud de cotización",
+      "w": 1440,
+      "x": 0,
+      "y": -2120
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-10-30T15:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "t0",
+    "n0",
+    "t1",
+    "t2",
+    "t3",
+    "n1",
+    "n2",
+    "n3"
+  ],
+  "notes": {
+    "n0": {
+      "fill": "orange",
+      "text": "Según el diagrama: cliente → solicitud de cotización → cotización → con el tonelaje y el tipo de carga se verifica si se tiene transportista (vehículos y choferes) → si se cumple, la solicitud se aprueba y se generan los documentos (guía de remisión, carta de porte, …).",
+      "w": 360,
+      "x": 6080,
+      "y": -2120
+    },
+    "n1": {
+      "fill": "orange",
+      "text": "El expediente nace en la etapa 1 (solicitud) con número propio. La orden de cargue, la CPIC, los MCI y la factura se asocian a él después.",
+      "w": 360,
+      "x": 3040,
+      "y": 0
+    },
+    "n2": {
+      "fill": "orange",
+      "text": "Liquidación: la utilidad se calcula con el costo total de ambos tramos (USD 404,23). El Excel original sumaba las cuentas por pagar del tramo ecuatoriano y mostraba 422,23.",
+      "w": 360,
+      "x": 3040,
+      "y": 2920
+    },
+    "n3": {
+      "fill": "orange",
+      "text": "Un «No cumple» en el check list deja al conductor como No apto y bloquea el despacho del viaje.",
+      "w": 360,
+      "x": 940,
+      "y": 4690
+    },
+    "t0": {
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "Flujo inicial · Solicitud de cotización",
+      "w": 240,
+      "x": 0,
+      "y": -2420
+    },
+    "t1": {
+      "kind": "title1",
+      "maxW": 6440,
+      "text": "Escritorio · Operación del viaje",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t2": {
+      "kind": "title1",
+      "maxW": 2960,
+      "text": "Escritorio · Documentos y cierre",
+      "w": 240,
+      "x": 0,
+      "y": 2620
+    },
+    "t3": {
+      "kind": "title1",
+      "maxW": 1300,
+      "text": "Web móvil · Conductores",
+      "w": 240,
+      "x": 0,
+      "y": 4390
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Expediente.dc.html",
+    "CPIC_MCI.dc.html",
+    "Liquidacion.dc.html",
+    "ChecklistMovil.dc.html",
+    "EntregaMovil.dc.html",
+    "Solicitud.dc.html",
+    "Cotizacion.dc.html",
+    "Capacidad.dc.html",
+    "Aprobacion.dc.html",
+    "Parametrizacion.dc.html",
+    "Accesos.dc.html"
+  ],
+  "pages": [],
+  "title": "SCRUM2TRANS – Módulo de Transporte"
+}

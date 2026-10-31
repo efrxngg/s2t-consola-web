@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Solicitud de cotización</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5F8B}a:hover{color:#14202B}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#4F5B66}
+.fl input,.fl textarea{min-height:44px;padding:0 12px;border:1px solid #9AA6B2;font:inherit;font-size:15px;color:#14202B;background:#FFFFFF;box-sizing:border-box}
+.fl textarea{padding:10px 12px;min-height:72px;resize:vertical}
+</style>
+</helmet>
+<div style="min-height: 1300px; background: #EEF1F4; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #14202B">
+
+<header style="background: #14202B; color: #FFFFFF; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; min-height: 64px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #FFFFFF; text-decoration: none; padding: 12px 0">
+<span style="width: 14px; height: 14px; background: #E8A317; display: inline-block"></span>
+<span style="font-weight: 700; letter-spacing: 0.04em; font-size: 16px">SCRUM2TRANS</span>
+<span style="font-size: 13px; color: #A9B6C2">Transporte</span>
+</a>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 0 24px; flex: 1 1 auto">
+<a href="Main.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Tablero</a>
+<a href="Solicitud.dc.html" style="color: #FFFFFF; font-weight: 600; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid #E8A317">Solicitudes</a>
+<a href="Expediente.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Expedientes</a>
+<a href="CPIC_MCI.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Doc. internacionales</a>
+<a href="Liquidacion.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Liquidaciones</a>
+<a href="Parametrizacion.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Parametrización</a>
+</nav>
+<span style="font-size: 13px; color: #A9B6C2">Comercial</span>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 28px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Nueva solicitud</span>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">Solicitud de cotización</h1>
+<span style="font-size: 14px; color: #4F5B66">Al guardar se abre el expediente <span class="mono" style="color: #14202B">EXP-2026-0001</span> en estado Solicitado.</span>
+</div>
+</div>
+
+<nav aria-label="Pasos de la solicitud" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px">
+<a href="Solicitud.dc.html" aria-current="step" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #E8A317; color: #14202B; text-decoration: none; font-size: 14px; font-weight: 600"><span class="mono">1</span>Solicitud de cotización</a>
+<a href="Cotizacion.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #FFFFFF; color: #14202B; border: 1px solid #C9D1D9; text-decoration: none; font-size: 14px"><span class="mono">2</span>Cotización</a>
+<a href="Capacidad.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #FFFFFF; color: #14202B; border: 1px solid #C9D1D9; text-decoration: none; font-size: 14px"><span class="mono">3</span>Verificar transportista</a>
+<a href="Aprobacion.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #FFFFFF; color: #14202B; border: 1px solid #C9D1D9; text-decoration: none; font-size: 14px"><span class="mono">4</span>Aprobación y documentos</a>
+</nav>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+<section aria-labelledby="cli-h" style="background: #FFFFFF; border: 1px solid #C9D1D9; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h2 id="cli-h" style="margin: 0; font-size: 18px; font-weight: 600">Cliente</h2>
+<div role="group" aria-label="Tipo de cliente" style="display: flex; border: 1px solid #9AA6B2">
+<sc-if value="{{registrado}}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="true" onClick="{{setRegistrado}}" style="min-height: 40px; padding: 0 14px; background: #14202B; color: #FFFFFF; border: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Registrado</button>
+<button type="button" aria-pressed="false" onClick="{{setNuevo}}" style="min-height: 40px; padding: 0 14px; background: #FFFFFF; color: #14202B; border: 0; font: inherit; font-size: 13px; cursor: pointer">Nuevo</button>
+</sc-if>
+<sc-if value="{{nuevo}}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="false" onClick="{{setRegistrado}}" style="min-height: 40px; padding: 0 14px; background: #FFFFFF; color: #14202B; border: 0; font: inherit; font-size: 13px; cursor: pointer">Registrado</button>
+<button type="button" aria-pressed="true" onClick="{{setNuevo}}" style="min-height: 40px; padding: 0 14px; background: #14202B; color: #FFFFFF; border: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Nuevo</button>
+</sc-if>
+</div>
+</div>
+<sc-if value="{{registrado}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<label class="fl">Buscar cliente<input type="search" value="Importaciones Herrapartes S.A.S"></label>
+<div style="background: #F6F8FA; border: 1px solid #E1E6EB; padding: 14px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 24px; font-size: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #4F5B66">NIT</span><span class="mono">9005984082</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #4F5B66">Dirección</span><span>Carrera 3 Norte # 40N-48, Barrio Popular</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #4F5B66">Teléfono</span><span class="mono">3016806091</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #4F5B66">Correo</span><span>ventas@herrapartes.com</span></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{nuevo}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
+<label class="fl">Razón social<input type="text" placeholder="[razón social]"></label>
+<label class="fl">RUC / Cédula / NIT<input type="text" placeholder="[identificación]"></label>
+<label class="fl">Contacto<input type="text" placeholder="[nombre del contacto]"></label>
+<label class="fl">Teléfono<input type="tel" placeholder="[teléfono]"></label>
+<label class="fl">Correo electrónico<input type="email" placeholder="[correo]"></label>
+</div>
+<div style="background: #DCE8F2; padding: 12px 14px; font-size: 13px; color: #1F4E73">El cliente nuevo queda como prospecto. Sus 9 documentos (RUC, cédula del representante, certificaciones BASC/OEA/ISO, certificación bancaria, IESS, servicio básico, nombramiento, nómina de accionistas, formulario de calificación) se piden en el registro de cliente.</div>
+</sc-if>
+</section>
+
+<section aria-labelledby="car-h" style="background: #FFFFFF; border: 1px solid #C9D1D9; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h2 id="car-h" style="margin: 0; font-size: 18px; font-weight: 600">Servicio y carga</h2>
+<div role="group" aria-label="Tipo de servicio" style="display: flex; border: 1px solid #9AA6B2">
+<sc-if value="{{nacional}}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{setNacional}}" style="min-height: 40px; padding: 0 14px; background: #14202B; color: #FFFFFF; border: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Nacional</button>
+<button type="button" aria-pressed="false" onClick="{{setInternacional}}" style="min-height: 40px; padding: 0 14px; background: #FFFFFF; color: #14202B; border: 0; font: inherit; font-size: 13px; cursor: pointer">Internacional</button>
+</sc-if>
+<sc-if value="{{internacional}}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{setNacional}}" style="min-height: 40px; padding: 0 14px; background: #FFFFFF; color: #14202B; border: 0; font: inherit; font-size: 13px; cursor: pointer">Nacional</button>
+<button type="button" aria-pressed="true" onClick="{{setInternacional}}" style="min-height: 40px; padding: 0 14px; background: #14202B; color: #FFFFFF; border: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Internacional</button>
+</sc-if>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
+<label class="fl">Origen<input type="text" value="Manta, Ecuador"></label>
+<label class="fl">Destino<input type="text" value="Cali, Colombia"></label>
+<label class="fl">Exportador / remitente<input type="text" value="PTKDEL Ecuador S.A"></label>
+<label class="fl">Fecha estimada de cargue<input type="text" value="15/05/2026"></label>
+</div>
+<label class="fl">Dirección de cargue<input type="text" value="Av. 113, calle Oliva Miranda y calle 48, Multibodegas, ofic. 3, 6, 7 y 8, Barrio Centenario"></label>
+<div style="background: #FFF4D6; border: 1px solid #E8A317; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #5C4300; font-weight: 600">Con estos datos se verifica si se tiene transportista</span>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px">
+<label class="fl" style="color: #5C4300">Tipo de carga<input type="text" value="Pegamentos varios"></label>
+<label class="fl" style="color: #5C4300">Tonelaje (peso bruto)<input type="text" value="2.743,39 kg"></label>
+<label class="fl" style="color: #5C4300">Volumen<input type="text" value="42 m³"></label>
+<label class="fl" style="color: #5C4300">Bultos<input type="text" value="138 cajas"></label>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
+<label class="fl">Valor de la mercancía<input type="text" value="USD 49.905,14"></label>
+<div style="display: flex; flex-direction: column; gap: 10px; justify-content: flex-end">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 22px; font-size: 14px"><input type="checkbox" style="width: 20px; height: 20px; margin: 0"> Carga peligrosa</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 22px; font-size: 14px"><input type="checkbox" style="width: 20px; height: 20px; margin: 0"> Requiere custodia</label>
+</div>
+</div>
+<label class="fl">Condiciones especiales<textarea>Mercancía frágil. No apilar más de 3 niveles.</textarea></label>
+</section>
+
+<section aria-labelledby="adj-h" style="background: #FFFFFF; border: 1px solid #C9D1D9; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="adj-h" style="margin: 0; font-size: 18px; font-weight: 600">Respaldo de la solicitud</h2>
+<div role="radiogroup" aria-label="Canal" style="display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px">
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="radio" name="canal" checked style="width: 18px; height: 18px; margin: 0"> Correo</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="radio" name="canal" style="width: 18px; height: 18px; margin: 0"> Teléfono</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="radio" name="canal" style="width: 18px; height: 18px; margin: 0"> WhatsApp</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="radio" name="canal" style="width: 18px; height: 18px; margin: 0"> Portal web</label>
+</div>
+<button type="button" style="min-height: 88px; background: #F6F8FA; border: 2px dashed #9AA6B2; font: inherit; font-size: 14px; color: #14202B; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14202B" stroke-width="1.8" aria-hidden="true"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 20h16"></path></svg>
+Adjuntar el correo del cliente (PDF o .eml)
+</button>
+</section>
+
+</div>
+
+<aside aria-labelledby="sig-h" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section style="background: #FFFFFF; border: 1px solid #C9D1D9; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="sig-h" style="margin: 0; font-size: 17px; font-weight: 600">Qué sigue</h2>
+<div style="display: flex; gap: 12px; font-size: 14px"><span class="mono" style="flex: 0 0 auto; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; background: #14202B; color: #FFFFFF; font-size: 12px">2</span><span>Se arma la cotización con el servicio, la carga y los valores.</span></div>
+<div style="display: flex; gap: 12px; font-size: 14px"><span class="mono" style="flex: 0 0 auto; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; background: #14202B; color: #FFFFFF; font-size: 12px">3</span><span>Con el tonelaje y el tipo de carga se revisa si hay vehículo y chofer que cumplan.</span></div>
+<div style="display: flex; gap: 12px; font-size: 14px"><span class="mono" style="flex: 0 0 auto; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; background: #14202B; color: #FFFFFF; font-size: 12px">4</span><span>Si se cumple, la solicitud se aprueba y empieza la generación de documentos.</span></div>
+</section>
+<sc-if value="{{internacional}}" hint-placeholder-val="{{ true }}">
+<section style="background: #DCE8F2; padding: 16px 18px; font-size: 14px; color: #1F4E73; display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">Ruta internacional</span>
+<span>Se pedirá habilitación CAN para el vehículo y se generarán Carta de Porte (CPIC) y Manifiesto (MCI). La DTAI solo aplica si la ruta cruza tres países.</span>
+</section>
+</sc-if>
+<sc-if value="{{nacional}}" hint-placeholder-val="{{ false }}">
+<section style="background: #DCE8F2; padding: 16px 18px; font-size: 14px; color: #1F4E73; display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">Ruta nacional</span>
+<span>El documento principal será la guía de remisión electrónica del SRI.</span>
+</section>
+</sc-if>
+</aside>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding-top: 8px; border-top: 1px solid #C9D1D9">
+<a href="Main.dc.html" style="min-height: 44px; padding: 0 20px; display: flex; align-items: center; color: #14202B; text-decoration: none; font-size: 14px">Cancelar</a>
+<button type="button" style="min-height: 44px; padding: 0 20px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 14px; cursor: pointer">Guardar borrador</button>
+<a href="Cotizacion.dc.html" style="min-height: 44px; padding: 0 20px; display: flex; align-items: center; background: #E8A317; color: #14202B; border: 1px solid #C98A0C; text-decoration: none; font-size: 14px; font-weight: 600">Guardar y cotizar</a>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { cliente: 'registrado', servicio: 'internacional' };
+  }
+  renderVals() {
+    const s = this.state || {};
+    return {
+      registrado: s.cliente === 'registrado',
+      nuevo: s.cliente === 'nuevo',
+      nacional: s.servicio === 'nacional',
+      internacional: s.servicio === 'internacional',
+      setRegistrado: () => this.setState({ cliente: 'registrado' }),
+      setNuevo: () => this.setState({ cliente: 'nuevo' }),
+      setNacional: () => this.setState({ servicio: 'nacional' }),
+      setInternacional: () => this.setState({ servicio: 'internacional' })
+    };
+  }
+}
+</script>
+</body>
+</html>

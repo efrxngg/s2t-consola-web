@@ -1,0 +1,13 @@
+# s2t-consola-web
+
+Consola del personal interno (React 19 + Vite + TanStack Router/Query + Tailwind 4 + componentes estilo shadcn). El PRD está en `docs/prd-mvp.md`.
+
+Los mockups de referencia están en `docs/mockups/` (ver su README.md).
+
+- Solo habla con s2t-consola-bff por `/api` (proxy de Vite). Cliente en `src/api/cliente.ts`, tipos en `src/api/tipos.ts`.
+- Seguridad simulada: el usuario y el rol elegidos en `/ingreso` viajan en `X-User` y `X-Role`. No agregar contraseñas, JWT ni sesiones.
+- Los botones se muestran según `useSesion().puede(...)` o las `acciones` que arma el BFF; el BFF y la API vuelven a validar.
+- Los montos los calcula el back; aquí solo se formatean con `src/lib/formato.ts` (USD con dos decimales, fechas DD/MM/AAAA, hora de Ecuador). Lo que se escribe se normaliza con `aDecimal`.
+- Valibot solo para formularios; las respuestas del BFF no se revalidan.
+- Una pantalla por archivo en `src/routes` (rutas por archivos); componentes reutilizables en `src/components`, los de shadcn en `src/components/ui`.
+- Commits con Conventional Commits; versión en `package.json` y etiqueta `vX.Y.Z`.

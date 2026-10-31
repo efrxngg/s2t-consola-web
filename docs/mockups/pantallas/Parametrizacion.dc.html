@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Parametrización</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5F8B}a:hover{color:#14202B}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#4F5B66}
+.fl input,.fl select{min-height:44px;padding:0 12px;border:1px solid #9AA6B2;font:inherit;font-size:15px;color:#14202B;background:#FFFFFF;box-sizing:border-box;width:100%}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:#14202B}
+.ck input{width:20px;height:20px;margin:0}
+.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{text-align:left;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#4F5B66;font-weight:600;padding:12px 16px;border-bottom:1px solid #C9D1D9;white-space:nowrap}
+.t td{padding:12px 16px;border-bottom:1px solid #E1E6EB;vertical-align:middle}
+.t input{min-height:40px;padding:0 10px;border:1px solid #9AA6B2;font:inherit;font-size:14px;color:#14202B;background:#FFFFFF;width:120px;box-sizing:border-box}
+.h3{margin:0;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#4F5B66;font-weight:600}
+.t input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:0}
+.ok{display:inline-block;padding:4px 10px;background:#14202B;color:#FFFFFF;font-size:12px;font-weight:600;white-space:nowrap}
+.rv{display:inline-block;padding:4px 10px;background:#E8A317;color:#14202B;font-size:12px;font-weight:600;white-space:nowrap}
+.ph{color:#4F5B66}
+</style>
+</helmet>
+<div style="min-height: 2000px; background: #EEF1F4; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #14202B">
+
+<header style="background: #14202B; color: #FFFFFF; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; min-height: 64px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #FFFFFF; text-decoration: none; padding: 12px 0">
+<span style="width: 14px; height: 14px; background: #E8A317; display: inline-block"></span>
+<span style="font-weight: 700; letter-spacing: 0.04em; font-size: 16px">SCRUM2TRANS</span>
+<span style="font-size: 13px; color: #A9B6C2">Transporte</span>
+</a>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 0 24px; flex: 1 1 auto">
+<a href="Main.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Tablero</a>
+<a href="Solicitud.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Solicitudes</a>
+<a href="Expediente.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Expedientes</a>
+<a href="CPIC_MCI.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Doc. internacionales</a>
+<a href="Liquidacion.dc.html" style="color: #C9D3DC; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid transparent">Liquidaciones</a>
+<a href="Parametrizacion.dc.html" style="color: #FFFFFF; font-weight: 600; text-decoration: none; font-size: 14px; padding: 21px 0 18px; border-bottom: 3px solid #E8A317">Parametrización</a>
+</nav>
+<span style="font-size: 13px; color: #A9B6C2">Jefe de operaciones</span>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 28px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 760px">
+<span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #4F5B66; font-weight: 600">Configuración de operaciones</span>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">Parametrización</h1>
+<span style="font-size: 14px; color: #4F5B66">Rutas autorizadas, paradas (alimentación, descanso y combustible) y características del transportista (vehículos y choferes). Con esto se verifica si se puede atender una carga, se arma la hoja de ruta y se calculan los anticipos.</span>
+</div>
+<button type="button" style="min-height: 44px; padding: 0 20px; background: #E8A317; color: #14202B; border: 1px solid #C98A0C; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Guardar cambios</button>
+</div>
+
+<div role="tablist" aria-label="Parámetros" style="display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid #C9D1D9">
+<sc-for list="{{tabs}}" as="tb" hint-placeholder-count="3">
+<sc-if value="{{tb.on}}" hint-placeholder-val="{{ false }}">
+<button type="button" role="tab" aria-selected="true" onClick="{{tb.pick}}" style="min-height: 48px; padding: 0 22px; background: #FFFFFF; color: #14202B; border: 1px solid #C9D1D9; border-bottom: 3px solid #E8A317; margin-bottom: -1px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{tb.label}}</button>
+</sc-if>
+<sc-if value="{{tb.off}}" hint-placeholder-val="{{ true }}">
+<button type="button" role="tab" aria-selected="false" onClick="{{tb.pick}}" style="min-height: 48px; padding: 0 22px; background: transparent; color: #4F5B66; border: 1px solid transparent; border-bottom: 3px solid transparent; font: inherit; font-size: 15px; cursor: pointer">{{tb.label}}</button>
+</sc-if>
+</sc-for>
+<a href="Accesos.dc.html" style="margin-left: auto; min-height: 48px; padding: 0 18px; display: flex; align-items: center; color: #1F5F8B; font-size: 15px; font-weight: 600; text-decoration: none">Usuarios, roles y permisos →</a>
+</div>
+
+<sc-if value="{{isParada}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-label="Reglas" style="flex: 999 1 640px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9; padding: 24px; display: flex; flex-direction: column; gap: 22px">
+
+<sc-if value="{{isAlim}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Reglas de alimentación</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<label class="fl">Paradas de alimentación por día<input type="text" placeholder="[n.º]"></label>
+<label class="fl">Tiempo máximo por parada<input type="text" placeholder="[minutos]"></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 class="h3">Horarios permitidos</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px">
+<label class="fl">Desayuno<input type="text" placeholder="[hh:mm – hh:mm]"></label>
+<label class="fl">Almuerzo<input type="text" placeholder="[hh:mm – hh:mm]"></label>
+<label class="fl">Merienda<input type="text" placeholder="[hh:mm – hh:mm]"></label>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 class="h3">Valor diario de alimentación por conductor</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<label class="fl">Tramo Ecuador (USD)<input type="text" placeholder="[valor]"></label>
+<label class="fl">Tramo Colombia (COP)<input type="text" placeholder="[valor]"></label>
+</div>
+</div>
+<label class="ck"><input type="checkbox" checked> Incluir al conductor auxiliar en el cálculo del anticipo</label>
+</div>
+</sc-if>
+
+<sc-if value="{{isDesc}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Reglas de descanso</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<label class="fl">Conducción continua máxima<input type="text" placeholder="[horas]"></label>
+<label class="fl">Pausa obligatoria después<input type="text" placeholder="[minutos]"></label>
+<label class="fl">Descanso mínimo entre jornadas<input type="text" placeholder="[horas]"></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 class="h3">Pernocte</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<label class="fl">Detenerse desde<input type="text" placeholder="[hh:mm]"></label>
+<label class="fl">Reanudar desde<input type="text" placeholder="[hh:mm]"></label>
+<label class="fl">Valor por noche · Ecuador (USD)<input type="text" placeholder="[valor]"></label>
+<label class="fl">Valor por noche · Colombia (COP)<input type="text" placeholder="[valor]"></label>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 0">
+<label class="ck"><input type="checkbox" checked> Dormir solo en lugares asignados por la empresa</label>
+<label class="ck"><input type="checkbox" checked> Pedir registro con GPS y foto al llegar al lugar de descanso</label>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isComb}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Reglas de combustible</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+<label class="fl">Tipo de combustible<select><option>Diésel</option><option>Gasolina</option></select></label>
+<label class="fl">Distancia máxima entre cargas<input type="text" placeholder="[km]"></label>
+<label class="fl">Reserva mínima del tanque<input type="text" placeholder="[%]"></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 class="h3">Precio por galón</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<label class="fl">Ecuador (USD)<input type="text" placeholder="[valor]"></label>
+<label class="fl">Colombia (COP)<input type="text" placeholder="[valor]"></label>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 class="h3">Rendimiento por unidad</h3>
+<div style="overflow-x: auto; border: 1px solid #E1E6EB">
+<table class="t">
+<thead><tr><th>Unidad</th><th>Flota</th><th>Km por galón</th><th>Capacidad del tanque</th></tr></thead>
+<tbody>
+<tr><td><span class="mono">ABC-1234</span> · Volvo FH</td><td>Propia</td><td><input type="text" placeholder="[km/gal]" aria-label="Km por galón ABC-1234"></td><td><input type="text" placeholder="[galones]" aria-label="Capacidad del tanque ABC-1234"></td></tr>
+<tr><td><span class="mono">PBQ8977</span></td><td>Propia</td><td><input type="text" placeholder="[km/gal]" aria-label="Km por galón PBQ8977"></td><td><input type="text" placeholder="[galones]" aria-label="Capacidad del tanque PBQ8977"></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 0">
+<label class="ck"><input type="checkbox" checked> Cargar solo en estaciones autorizadas</label>
+<label class="ck"><input type="checkbox" checked> Pedir foto de la factura o voucher en cada carga</label>
+<label class="ck"><input type="checkbox"> Preferir cargar antes del cruce de frontera</label>
+</div>
+</div>
+</sc-if>
+</section>
+
+<aside aria-labelledby="uso-h" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section style="background: #FFFFFF; border: 1px solid #C9D1D9; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="uso-h" style="margin: 0; font-size: 17px; font-weight: 600">Dónde se usan</h2>
+<div style="display: flex; gap: 12px; font-size: 14px"><span class="mono" style="flex: 0 0 auto; width: 30px; height: 26px; display: flex; align-items: center; justify-content: center; background: #14202B; color: #FFFFFF; font-size: 12px">12</span><span><a href="Expediente.dc.html">Hoja de ruta</a>: propone paradas con estas reglas y solo en lugares activos.</span></div>
+<div style="display: flex; gap: 12px; font-size: 14px"><span class="mono" style="flex: 0 0 auto; width: 30px; height: 26px; display: flex; align-items: center; justify-content: center; background: #14202B; color: #FFFFFF; font-size: 12px">9</span><span>Anticipos: calcula alimentación, hospedaje y combustible según días y kilómetros del viaje.</span></div>
+<div style="display: flex; gap: 12px; font-size: 14px"><span class="mono" style="flex: 0 0 auto; width: 30px; height: 26px; display: flex; align-items: center; justify-content: center; background: #14202B; color: #FFFFFF; font-size: 12px">19</span><span>Novedades: avisa paradas fuera de lugar o que superan el tiempo permitido.</span></div>
+</section>
+<section style="background: #DCE8F2; padding: 16px 18px; font-size: 14px; color: #1F4E73; display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">Los cambios aplican a viajes nuevos</span>
+<span>Los viajes ya programados conservan los valores con los que se calculó su anticipo.</span>
+</section>
+<section style="font-size: 13px; color: #4F5B66; display: flex; flex-direction: column; gap: 2px; padding: 0 2px">
+<span>Última modificación</span>
+<span style="color: #14202B">[usuario] · [fecha]</span>
+</section>
+</aside>
+</div>
+
+<section aria-labelledby="lug-h" style="background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 20px 8px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="lug-h" style="margin: 0; font-size: 18px; font-weight: 600">Lugares autorizados · {{tabLabel}}</h2>
+<span style="font-size: 14px; color: #4F5B66">Solo los lugares activos aparecen al armar la hoja de ruta</span>
+</div>
+<button type="button" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 14px; cursor: pointer">Agregar lugar</button>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Lugar</th><th>Tramo</th><th>País</th><th>{{detailHead}}</th><th>Forma de pago</th><th>Estado</th></tr></thead>
+<tbody>
+<sc-for list="{{lugares}}" as="l" hint-placeholder-count="3">
+<tr>
+<td style="color: #4F5B66">{{l.nombre}}</td>
+<td>{{l.tramo}}</td>
+<td>{{l.pais}}</td>
+<td style="color: #4F5B66">{{l.detalle}}</td>
+<td style="color: #4F5B66">[convenio o anticipo]</td>
+<td><span style="padding: 4px 10px; background: #14202B; color: #FFFFFF; font-size: 12px; font-weight: 600">Activo</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isRut}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-labelledby="ra-h" style="flex: 999 1 640px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 20px 8px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="ra-h" style="margin: 0; font-size: 18px; font-weight: 600">Rutas autorizadas</h2>
+<span style="font-size: 14px; color: #4F5B66">Solo las rutas activas aparecen precargadas en la cotización</span>
+</div>
+<button type="button" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 14px; cursor: pointer">Agregar ruta</button>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Ruta</th><th>Tramos</th><th>Servicio</th><th>Frontera</th><th>Distancia</th><th>Tránsito</th><th>Paradas</th><th>Estado</th></tr></thead>
+<tbody>
+<tr><td style="font-weight: 600">Manta → Cali</td><td>Manta · Tulcán · Rumichaca · Ipiales · Cali</td><td>Internacional</td><td>Rumichaca</td><td class="ph">[km]</td><td class="mono">7 días</td><td class="mono">9</td><td><span class="ok">Activa</span></td></tr>
+<tr><td style="font-weight: 600">Quito → Ipiales</td><td>Quito · Tulcán · Rumichaca · Ipiales</td><td>Internacional</td><td>Rumichaca</td><td class="ph">[km]</td><td class="ph">[días]</td><td class="ph">[n.º]</td><td><span class="ok">Activa</span></td></tr>
+<tr><td style="font-weight: 600">Tulcán → Guayaquil</td><td>Tulcán · Guayaquil</td><td>Nacional</td><td class="ph">—</td><td class="ph">[km]</td><td class="ph">[días]</td><td class="ph">[n.º]</td><td><span class="ok">Activa</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<aside style="flex: 1 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Dónde se usan</h2>
+<span style="font-size: 14px"><a href="Cotizacion.dc.html">Cotización</a>: la ruta se elige de esta lista y la tarifa se llena según el tipo de vehículo.</span>
+<span style="font-size: 14px"><a href="Expediente.dc.html">Hoja de ruta</a>: las paradas autorizadas se proponen por tramo.</span>
+<span style="font-size: 14px"><a href="Capacidad.dc.html">Verificar transportista</a>: en rutas internacionales exige habilitación CAN.</span>
+</aside>
+</div>
+<section aria-labelledby="tr-h" style="background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 4px">
+<h2 id="tr-h" style="margin: 0; font-size: 18px; font-weight: 600">Tarifa de flete por ruta y tipo de vehículo (USD)</h2>
+<span style="font-size: 14px; color: #4F5B66">Es el valor que se propone en la cotización; el comercial puede ajustarlo</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Ruta</th><th>Tractocamión + furgón cerrado</th><th>Tractocamión + plataforma</th><th>Camión turbo</th></tr></thead>
+<tbody>
+<tr><td style="font-weight: 600">Manta → Cali</td><td><input type="text" value="1.830,00" aria-label="Tarifa Manta Cali furgón"></td><td><input type="text" placeholder="[valor]" aria-label="Tarifa Manta Cali plataforma"></td><td><input type="text" placeholder="[valor]" aria-label="Tarifa Manta Cali turbo"></td></tr>
+<tr><td style="font-weight: 600">Quito → Ipiales</td><td><input type="text" placeholder="[valor]" aria-label="Tarifa Quito Ipiales furgón"></td><td><input type="text" placeholder="[valor]" aria-label="Tarifa Quito Ipiales plataforma"></td><td><input type="text" placeholder="[valor]" aria-label="Tarifa Quito Ipiales turbo"></td></tr>
+<tr><td style="font-weight: 600">Tulcán → Guayaquil</td><td><input type="text" placeholder="[valor]" aria-label="Tarifa Tulcán Guayaquil furgón"></td><td><input type="text" placeholder="[valor]" aria-label="Tarifa Tulcán Guayaquil plataforma"></td><td><input type="text" placeholder="[valor]" aria-label="Tarifa Tulcán Guayaquil turbo"></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isVeh}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-labelledby="tv-h" style="flex: 999 1 640px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 20px 8px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="tv-h" style="margin: 0; font-size: 18px; font-weight: 600">Tipos de unidad y sus características</h2>
+<span style="font-size: 14px; color: #4F5B66">Con estas características se decide si una unidad sirve para el tonelaje y el tipo de carga de una solicitud</span>
+</div>
+<button type="button" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 14px; cursor: pointer">Agregar tipo</button>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Tipo de unidad</th><th>Carrocería</th><th>Capacidad máx.</th><th>Volumen máx.</th><th>Cargas permitidas</th><th>Internacional</th></tr></thead>
+<tbody>
+<tr><td>Tractocamión + semirremolque</td><td>Furgón cerrado</td><td><input type="text" placeholder="[t]" aria-label="Capacidad furgón cerrado"></td><td><input type="text" placeholder="[m³]" aria-label="Volumen furgón cerrado"></td><td class="ph">[general, frágil…]</td><td><input type="checkbox" checked aria-label="Internacional furgón cerrado"></td></tr>
+<tr><td>Tractocamión + semirremolque</td><td>Plataforma</td><td><input type="text" placeholder="[t]" aria-label="Capacidad plataforma"></td><td><input type="text" placeholder="[m³]" aria-label="Volumen plataforma"></td><td class="ph">[tableros, pallets…]</td><td><input type="checkbox" checked aria-label="Internacional plataforma"></td></tr>
+<tr><td>Camión turbo</td><td class="ph">[carrocería]</td><td><input type="text" placeholder="[t]" aria-label="Capacidad camión turbo"></td><td><input type="text" placeholder="[m³]" aria-label="Volumen camión turbo"></td><td class="ph">[tipos de carga]</td><td><input type="checkbox" aria-label="Internacional camión turbo"></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<aside style="flex: 1 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Dónde se usan</h2>
+<span style="font-size: 14px"><a href="Capacidad.dc.html">Verificar transportista</a>: compara tonelaje, volumen y carrocería con cada unidad.</span>
+<span style="font-size: 14px">Check list de vehículo SEG-FOR-001: documentos y equipos que se revisan antes de salir.</span>
+<span style="font-size: 14px"><a href="CPIC_MCI.dc.html">MCI</a>: marca, año, placa, chasis y habilitación de cada unidad.</span>
+<span style="font-size: 14px"><a href="Main.dc.html">Tablero</a>: alertas de documentos por vencer.</span>
+</aside>
+</div>
+
+<section aria-labelledby="dv-h" style="background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 4px">
+<h2 id="dv-h" style="margin: 0; font-size: 18px; font-weight: 600">Documentos y equipos obligatorios del vehículo</h2>
+<span style="font-size: 14px; color: #4F5B66">Un documento obligatorio vencido bloquea el despacho de la unidad</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Documento o equipo</th><th>Obligatorio para despachar</th><th>Solo rutas internacionales</th><th>Alertar antes de vencer</th></tr></thead>
+<tbody>
+<tr><td>Matrícula</td><td><input type="checkbox" checked aria-label="Matrícula obligatoria"></td><td><input type="checkbox" aria-label="Matrícula solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta matrícula"></td></tr>
+<tr><td>Revisión técnica</td><td><input type="checkbox" checked aria-label="Revisión técnica obligatoria"></td><td><input type="checkbox" aria-label="Revisión técnica solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta revisión técnica"></td></tr>
+<tr><td>Permiso de operación</td><td><input type="checkbox" checked aria-label="Permiso de operación obligatorio"></td><td><input type="checkbox" aria-label="Permiso de operación solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta permiso de operación"></td></tr>
+<tr><td>Póliza de seguro</td><td><input type="checkbox" checked aria-label="Póliza obligatoria"></td><td><input type="checkbox" aria-label="Póliza solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta póliza"></td></tr>
+<tr><td>Habilitación CAN (CHEC / CRU)</td><td><input type="checkbox" checked aria-label="Habilitación obligatoria"></td><td><input type="checkbox" checked aria-label="Habilitación solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta habilitación"></td></tr>
+<tr><td>Certificado COR / MTOP</td><td><input type="checkbox" checked aria-label="COR obligatorio"></td><td><input type="checkbox" aria-label="COR solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta COR"></td></tr>
+<tr><td>GPS operativo</td><td><input type="checkbox" checked aria-label="GPS obligatorio"></td><td><input type="checkbox" aria-label="GPS solo internacional"></td><td class="ph">—</td></tr>
+<tr><td>Botón de pánico operativo</td><td><input type="checkbox" checked aria-label="Botón de pánico obligatorio"></td><td><input type="checkbox" aria-label="Botón de pánico solo internacional"></td><td class="ph">—</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section aria-labelledby="uv-h" style="background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 20px 8px">
+<h2 id="uv-h" style="margin: 0; font-size: 18px; font-weight: 600">Unidades registradas</h2>
+<button type="button" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 14px; cursor: pointer">Agregar unidad</button>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Unidad</th><th>Marca y año</th><th>Tipo</th><th>Flota</th><th>Capacidad</th><th>Habilitación CAN</th><th>GPS</th><th>Documentos</th></tr></thead>
+<tbody>
+<tr><td class="mono">ABC-1234 + RTA-5678</td><td>Volvo FH</td><td>Tracto + furgón cerrado</td><td>Propia</td><td class="ph">[t]</td><td class="ph">[n.º]</td><td>Activo</td><td><span class="ok">Vigentes</span></td></tr>
+<tr><td class="mono">PBQ8977</td><td class="ph">[marca y año]</td><td class="ph">[tipo]</td><td>Propia</td><td class="ph">[t]</td><td>No registrada</td><td class="ph">[estado]</td><td><span class="rv">Por revisar</span></td></tr>
+<tr><td class="mono">HBY0506 + CR0208</td><td>Kenworth 1998 · Rempoz 1993</td><td class="ph">[tipo]</td><td>Tercero · Provizcaino S.A.</td><td class="ph">[t]</td><td class="mono">CHEC-264124</td><td class="ph">[estado]</td><td><span class="rv">Por revisar</span></td></tr>
+<tr><td class="mono">IAI0656 + CR0625</td><td>Freightliner 2008 · Remvin 2009</td><td class="ph">[tipo]</td><td>Tercero · Provizcaino S.A.</td><td class="ph">[t]</td><td class="mono">CHEC-214623</td><td class="ph">[estado]</td><td><span class="rv">Por revisar</span></td></tr>
+<tr><td class="mono">POR0614 + CR0448</td><td>Kenworth 2006 · Rempoz 2005</td><td class="ph">[tipo]</td><td>Tercero · Provizcaino S.A.</td><td class="ph">[t]</td><td class="mono">CHEC-201123</td><td class="ph">[estado]</td><td><span class="rv">Por revisar</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isCho}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-labelledby="rc-h" style="flex: 999 1 640px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 4px">
+<h2 id="rc-h" style="margin: 0; font-size: 18px; font-weight: 600">Requisitos del chofer por tipo de unidad</h2>
+<span style="font-size: 14px; color: #4F5B66">Solo se puede asignar un chofer que cumpla la categoría y la experiencia de la unidad</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Tipo de unidad</th><th>Categoría de licencia</th><th>Experiencia mínima</th><th>Auxiliar obligatorio</th></tr></thead>
+<tbody>
+<tr><td>Tractocamión + furgón cerrado</td><td><input type="text" placeholder="[categoría]" aria-label="Categoría furgón cerrado"></td><td><input type="text" placeholder="[años]" aria-label="Experiencia furgón cerrado"></td><td class="ph">[regla]</td></tr>
+<tr><td>Tractocamión + plataforma</td><td><input type="text" placeholder="[categoría]" aria-label="Categoría plataforma"></td><td><input type="text" placeholder="[años]" aria-label="Experiencia plataforma"></td><td class="ph">[regla]</td></tr>
+<tr><td>Camión turbo</td><td><input type="text" placeholder="[categoría]" aria-label="Categoría camión turbo"></td><td><input type="text" placeholder="[años]" aria-label="Experiencia camión turbo"></td><td class="ph">[regla]</td></tr>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-direction: column; padding: 8px 20px 16px">
+<label class="ck"><input type="checkbox" checked> Prueba de alcohol antes de cada viaje</label>
+<label class="ck"><input type="checkbox" checked> Revisar antecedentes antes de asignar un chofer nuevo</label>
+</div>
+</section>
+<aside style="flex: 1 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #C9D1D9; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Dónde se usan</h2>
+<span style="font-size: 14px"><a href="Capacidad.dc.html">Verificar transportista</a>: licencia, vigencia, capacitación BASC y disponibilidad.</span>
+<span style="font-size: 14px"><a href="ChecklistMovil.dc.html">Check list de conductor</a> SEG-FOR-002: documentos y aptitud antes del viaje.</span>
+<span style="font-size: 14px"><a href="CPIC_MCI.dc.html">MCI</a>: nombre, documento, nacionalidad y licencia de la tripulación.</span>
+<span style="font-size: 14px"><a href="Main.dc.html">Tablero</a>: alertas de licencias y certificados por vencer.</span>
+</aside>
+</div>
+
+<section aria-labelledby="dc-h" style="background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 4px">
+<h2 id="dc-h" style="margin: 0; font-size: 18px; font-weight: 600">Documentos obligatorios del chofer</h2>
+<span style="font-size: 14px; color: #4F5B66">Un documento obligatorio vencido deja al chofer como No apto</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Documento</th><th>Obligatorio</th><th>Solo rutas internacionales</th><th>Alertar antes de vencer</th></tr></thead>
+<tbody>
+<tr><td>Cédula de identidad o pasaporte</td><td><input type="checkbox" checked aria-label="Cédula obligatoria"></td><td><input type="checkbox" aria-label="Cédula solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta cédula"></td></tr>
+<tr><td>Licencia profesional</td><td><input type="checkbox" checked aria-label="Licencia obligatoria"></td><td><input type="checkbox" aria-label="Licencia solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta licencia"></td></tr>
+<tr><td>Certificado médico ocupacional</td><td><input type="checkbox" checked aria-label="Certificado médico obligatorio"></td><td><input type="checkbox" aria-label="Certificado médico solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta certificado médico"></td></tr>
+<tr><td>Credencial de la empresa</td><td><input type="checkbox" checked aria-label="Credencial obligatoria"></td><td><input type="checkbox" aria-label="Credencial solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta credencial"></td></tr>
+<tr><td>Afiliación al IESS</td><td><input type="checkbox" checked aria-label="IESS obligatorio"></td><td><input type="checkbox" aria-label="IESS solo internacional"></td><td class="ph">—</td></tr>
+<tr><td>Permiso para transporte internacional</td><td><input type="checkbox" checked aria-label="Permiso internacional obligatorio"></td><td><input type="checkbox" checked aria-label="Permiso internacional solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta permiso internacional"></td></tr>
+<tr><td>Capacitación BASC</td><td><input type="checkbox" checked aria-label="BASC obligatoria"></td><td><input type="checkbox" aria-label="BASC solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta BASC"></td></tr>
+<tr><td>Capacitación en seguridad vial</td><td><input type="checkbox" checked aria-label="Seguridad vial obligatoria"></td><td><input type="checkbox" aria-label="Seguridad vial solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta seguridad vial"></td></tr>
+<tr><td>Compromiso de seguridad firmado</td><td><input type="checkbox" checked aria-label="Compromiso obligatorio"></td><td><input type="checkbox" aria-label="Compromiso solo internacional"></td><td><input type="text" placeholder="[días]" aria-label="Alerta compromiso"></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section aria-labelledby="uc-h" style="background: #FFFFFF; border: 1px solid #C9D1D9">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 20px 8px">
+<h2 id="uc-h" style="margin: 0; font-size: 18px; font-weight: 600">Choferes registrados</h2>
+<button type="button" style="min-height: 44px; padding: 0 16px; background: #FFFFFF; color: #14202B; border: 1px solid #9AA6B2; font: inherit; font-size: 14px; cursor: pointer">Agregar chofer</button>
+</div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th>Chofer</th><th>Documento</th><th>Nacionalidad</th><th>Flota</th><th>Licencia</th><th>Vence</th><th>Documentos</th></tr></thead>
+<tbody>
+<tr><td>Carlos Rodríguez Gómez</td><td class="mono">1712345678</td><td class="ph">[nacionalidad]</td><td>Propia</td><td class="mono">E-1234567</td><td class="ph">[fecha]</td><td><span class="ok">Vigentes</span></td></tr>
+<tr><td>Miguel Ángel Rivera Guapulema</td><td class="mono">0400791281</td><td>Ecuatoriana</td><td>Tercero · Provizcaino S.A.</td><td class="mono">0400791281</td><td class="ph">[fecha]</td><td><span class="rv">Por revisar</span></td></tr>
+<tr><td>Lenin Emilio Valenzuela Enríquez</td><td class="mono">0401279716</td><td>Ecuatoriana</td><td>Tercero · Provizcaino S.A.</td><td class="mono">0401279716</td><td class="ph">[fecha]</td><td><span class="rv">Por revisar</span></td></tr>
+<tr><td>Edwin Steven Cuamacas Pozo</td><td class="mono">0402081970</td><td>Ecuatoriana</td><td>Tercero · Provizcaino S.A.</td><td class="mono">0402081970</td><td class="ph">[fecha]</td><td><span class="rv">Por revisar</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'veh' };
+  }
+  renderVals() {
+    const t = (this.state && this.state.tab) || 'alim';
+    const defs = [
+      { id: 'alim', label: 'Alimentación' },
+      { id: 'desc', label: 'Descanso' },
+      { id: 'comb', label: 'Combustible' },
+      { id: 'rut', label: 'Rutas' },
+      { id: 'veh', label: 'Vehículos' },
+      { id: 'cho', label: 'Choferes' }
+    ];
+    const tabs = defs.map((d) => ({ label: d.label, on: d.id === t, off: d.id !== t, pick: () => this.setState({ tab: d.id }) }));
+    const names = { alim: '[restaurante autorizado]', desc: '[parqueadero o patio asignado]', comb: '[estación autorizada]', rut: '', veh: '', cho: '' };
+    const details = { alim: '[horario de atención]', desc: '[cupos y seguridad]', comb: '[tipo de combustible]', rut: '', veh: '', cho: '' };
+    const tramos = t === 'desc'
+      ? [['Manta → Tulcán', 'Ecuador'], ['Tulcán · trámite de frontera', 'Ecuador'], ['Ipiales → Cali', 'Colombia']]
+      : t === 'comb'
+        ? [['Manta → Tulcán', 'Ecuador'], ['Tulcán · antes del cruce', 'Ecuador'], ['Ipiales → Cali', 'Colombia']]
+        : [['Manta → Tulcán', 'Ecuador'], ['Manta → Tulcán', 'Ecuador'], ['Ipiales → Cali', 'Colombia']];
+    const lugares = tramos.map((r) => ({ nombre: names[t], tramo: r[0], pais: r[1], detalle: details[t] }));
+    const label = (defs.find((d) => d.id === t) || defs[0]).label;
+    return {
+      tabs: tabs,
+      isAlim: t === 'alim', isDesc: t === 'desc', isComb: t === 'comb',
+      isParada: t === 'alim' || t === 'desc' || t === 'comb', isVeh: t === 'veh', isCho: t === 'cho', isRut: t === 'rut',
+      tabLabel: label,
+      detailHead: t === 'alim' ? 'Horario' : t === 'desc' ? 'Capacidad' : 'Combustible',
+      lugares: lugares
+    };
+  }
+}
+</script>
+</body>
+</html>
