@@ -11,3 +11,5 @@ Los mockups de referencia están en `docs/mockups/` (ver su README.md).
 - Valibot solo para formularios; las respuestas del BFF no se revalidan.
 - Una pantalla por archivo en `src/routes` (rutas por archivos); componentes reutilizables en `src/components`, los de shadcn en `src/components/ui`.
 - Commits con Conventional Commits; versión en `package.json` y etiqueta `vX.Y.Z`.
+- Los formatos originales de la empresa están en `docs/formatos/` (Word, PDF y Excel). Para el MVP mandan: 2. Modelo cotización (R27), 4. Registro cliente (R30), 5. Registro conductor (R28), 5. Registro de vehículo (R29) y 6. Orden de cargue. Los demás son referencia de fases siguientes.
+- Los requisitos R27–R31 (v1.1 del PRD) salen de esos formatos; al implementar una pantalla, compara sus campos con el formato.
