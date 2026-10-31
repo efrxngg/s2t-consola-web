@@ -29,6 +29,11 @@ export function Encabezado() {
               Nueva solicitud
             </Link>
           )}
+          {puede("solicitud.ver") && (
+            <Link to="/clientes" className={enlace}>
+              Clientes
+            </Link>
+          )}
           {puede("param.rutas.ver", "param.tarifas.ver", "param.operacion.ver") && (
             <Link to="/parametrizacion" className={enlace}>
               Parametrización

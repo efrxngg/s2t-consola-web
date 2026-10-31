@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccesosRouteImport } from './routes/accesos'
 import { Route as IngresoRouteImport } from './routes/ingreso'
 import { Route as ParametrizacionRouteImport } from './routes/parametrizacion'
+import { Route as ClientesIndexRouteImport } from './routes/clientes.index'
+import { Route as ClientesIdRouteImport } from './routes/clientes.$id'
 import { Route as ExpedientesIdRouteImport } from './routes/expedientes.$id'
 import { Route as SolicitudesNuevaRouteImport } from './routes/solicitudes.nueva'
 import { Route as ExpedientesIdIndexRouteImport } from './routes/expedientes.$id.index'
@@ -38,6 +40,16 @@ const IngresoRoute = IngresoRouteImport.update({
 const ParametrizacionRoute = ParametrizacionRouteImport.update({
   id: '/parametrizacion',
   path: '/parametrizacion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClientesIndexRoute = ClientesIndexRouteImport.update({
+  id: '/clientes/',
+  path: '/clientes/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClientesIdRoute = ClientesIdRouteImport.update({
+  id: '/clientes/$id',
+  path: '/clientes/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExpedientesIdRoute = ExpedientesIdRouteImport.update({
@@ -77,8 +89,10 @@ export interface FileRoutesByFullPath {
   '/accesos': typeof AccesosRoute
   '/ingreso': typeof IngresoRoute
   '/parametrizacion': typeof ParametrizacionRoute
+  '/clientes/$id': typeof ClientesIdRoute
   '/expedientes/$id': typeof ExpedientesIdRouteWithChildren
   '/solicitudes/nueva': typeof SolicitudesNuevaRoute
+  '/clientes/': typeof ClientesIndexRoute
   '/expedientes/$id/aprobacion': typeof ExpedientesIdAprobacionRoute
   '/expedientes/$id/cotizacion': typeof ExpedientesIdCotizacionRoute
   '/expedientes/$id/verificacion': typeof ExpedientesIdVerificacionRoute
@@ -89,7 +103,9 @@ export interface FileRoutesByTo {
   '/accesos': typeof AccesosRoute
   '/ingreso': typeof IngresoRoute
   '/parametrizacion': typeof ParametrizacionRoute
+  '/clientes/$id': typeof ClientesIdRoute
   '/solicitudes/nueva': typeof SolicitudesNuevaRoute
+  '/clientes': typeof ClientesIndexRoute
   '/expedientes/$id/aprobacion': typeof ExpedientesIdAprobacionRoute
   '/expedientes/$id/cotizacion': typeof ExpedientesIdCotizacionRoute
   '/expedientes/$id/verificacion': typeof ExpedientesIdVerificacionRoute
@@ -101,8 +117,10 @@ export interface FileRoutesById {
   '/accesos': typeof AccesosRoute
   '/ingreso': typeof IngresoRoute
   '/parametrizacion': typeof ParametrizacionRoute
+  '/clientes/$id': typeof ClientesIdRoute
   '/expedientes/$id': typeof ExpedientesIdRouteWithChildren
   '/solicitudes/nueva': typeof SolicitudesNuevaRoute
+  '/clientes/': typeof ClientesIndexRoute
   '/expedientes/$id/aprobacion': typeof ExpedientesIdAprobacionRoute
   '/expedientes/$id/cotizacion': typeof ExpedientesIdCotizacionRoute
   '/expedientes/$id/verificacion': typeof ExpedientesIdVerificacionRoute
@@ -115,8 +133,10 @@ export interface FileRouteTypes {
     | '/accesos'
     | '/ingreso'
     | '/parametrizacion'
+    | '/clientes/$id'
     | '/expedientes/$id'
     | '/solicitudes/nueva'
+    | '/clientes/'
     | '/expedientes/$id/aprobacion'
     | '/expedientes/$id/cotizacion'
     | '/expedientes/$id/verificacion'
@@ -127,7 +147,9 @@ export interface FileRouteTypes {
     | '/accesos'
     | '/ingreso'
     | '/parametrizacion'
+    | '/clientes/$id'
     | '/solicitudes/nueva'
+    | '/clientes'
     | '/expedientes/$id/aprobacion'
     | '/expedientes/$id/cotizacion'
     | '/expedientes/$id/verificacion'
@@ -138,8 +160,10 @@ export interface FileRouteTypes {
     | '/accesos'
     | '/ingreso'
     | '/parametrizacion'
+    | '/clientes/$id'
     | '/expedientes/$id'
     | '/solicitudes/nueva'
+    | '/clientes/'
     | '/expedientes/$id/aprobacion'
     | '/expedientes/$id/cotizacion'
     | '/expedientes/$id/verificacion'
@@ -151,8 +175,10 @@ export interface RootRouteChildren {
   AccesosRoute: typeof AccesosRoute
   IngresoRoute: typeof IngresoRoute
   ParametrizacionRoute: typeof ParametrizacionRoute
+  ClientesIdRoute: typeof ClientesIdRoute
   ExpedientesIdRoute: typeof ExpedientesIdRouteWithChildren
   SolicitudesNuevaRoute: typeof SolicitudesNuevaRoute
+  ClientesIndexRoute: typeof ClientesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -183,6 +209,20 @@ declare module '@tanstack/react-router' {
       path: '/parametrizacion'
       fullPath: '/parametrizacion'
       preLoaderRoute: typeof ParametrizacionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clientes/': {
+      id: '/clientes/'
+      path: '/clientes'
+      fullPath: '/clientes/'
+      preLoaderRoute: typeof ClientesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clientes/$id': {
+      id: '/clientes/$id'
+      path: '/clientes/$id'
+      fullPath: '/clientes/$id'
+      preLoaderRoute: typeof ClientesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/expedientes/$id': {
@@ -253,8 +293,10 @@ const rootRouteChildren: RootRouteChildren = {
   AccesosRoute: AccesosRoute,
   IngresoRoute: IngresoRoute,
   ParametrizacionRoute: ParametrizacionRoute,
+  ClientesIdRoute: ClientesIdRoute,
   ExpedientesIdRoute: ExpedientesIdRouteWithChildren,
   SolicitudesNuevaRoute: SolicitudesNuevaRoute,
+  ClientesIndexRoute: ClientesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
