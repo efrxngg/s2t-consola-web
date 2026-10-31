@@ -1,0 +1,298 @@
+// Formas de las respuestas del BFF (ver contract/openapi.yaml de s2t-transporte-api).
+
+export type Estado = "SOLICITADO" | "COTIZADO" | "APROBADO" | "RECHAZADO";
+export type Servicio = "NACIONAL" | "INTERNACIONAL";
+export type Resultado = "CUMPLE" | "POR_CONFIRMAR" | "NO_CUMPLE";
+export type UsuarioRef = { id: number; nombre: string } | null;
+
+export type Sesion = {
+  usuario: { id: number; nombre: string; cargo: string; correo: string };
+  rol: { id: number; codigo: string; nombre: string };
+  permisos: string[];
+};
+
+export type UsuarioIngreso = {
+  id: number;
+  nombre: string;
+  cargo: string;
+  roles: { id: number; codigo: string; nombre: string }[];
+};
+
+export type Cliente = {
+  id: number;
+  razonSocial: string;
+  identificacion: string;
+  direccion: string | null;
+  contacto: string | null;
+  telefono: string | null;
+  correo: string | null;
+  estado: "PROSPECTO" | "REGISTRADO";
+};
+
+export type Solicitud = {
+  canal: "CORREO" | "TELEFONO" | "WHATSAPP" | "PORTAL";
+  servicio: Servicio;
+  origen: string;
+  destino: string;
+  exportador: string | null;
+  direccionCargue: string | null;
+  fechaCargue: string;
+  tipoCarga: string;
+  claseCarga: string;
+  pesoKg: string;
+  volumenM3: string;
+  bultos: string | null;
+  valorMercancia: string | null;
+  requiereCustodia: boolean;
+  condiciones: string | null;
+  clienteId: number;
+};
+
+export type RutaCotizada = {
+  rutaId: number | null;
+  nombre: string;
+  tramos: string[];
+  servicio: Servicio;
+  frontera: string | null;
+  distanciaKm: number | null;
+  especial: boolean;
+};
+
+export type LineaCotizacion = { descripcion: string; cantidad: string; valorUnitario: string; total: string };
+
+export type Cotizacion = {
+  id: number;
+  numero: string;
+  estado: "BORRADOR" | "ENVIADA" | "ACEPTADA";
+  ruta: RutaCotizada;
+  tipoVehiculoId: number;
+  tipoVehiculoNombre: string;
+  tarifaId: number | null;
+  valorPropuesto: string | null;
+  valorAjustado: string | null;
+  valorManual: boolean;
+  aprobacionManual: "PENDIENTE" | "APROBADO" | "RECHAZADO" | null;
+  aprobacionManualPor: UsuarioRef;
+  aprobacionManualEn: string | null;
+  aprobacionManualNota: string | null;
+  ivaPorcentaje: string | null;
+  subtotal: string | null;
+  iva: string | null;
+  total: string | null;
+  vigenciaDias: number | null;
+  formaPago: string | null;
+  transitoDias: number | null;
+  lineas: LineaCotizacion[];
+  creadoPor: UsuarioRef;
+  enviadaPor: UsuarioRef;
+  enviadaEn: string | null;
+  aceptadaPor: UsuarioRef;
+  aceptadaEn: string | null;
+};
+
+export type Acciones = {
+  editarSolicitud: boolean;
+  adjuntar: boolean;
+  cotizar: boolean;
+  ajustarValor: boolean;
+  decidirValorManual: boolean;
+  enviarCotizacion: boolean;
+  registrarAceptacion: boolean;
+  verVerificacion: boolean;
+  verificar: boolean;
+  aprobar: boolean;
+  rechazar: boolean;
+  bloqueadoPorSeparacion: boolean;
+};
+
+export type Criterio = { resultado: Resultado | "NO_APLICA"; detalle: string };
+export type Flota = { tipo: "PROPIO" | "TERCERO"; razonSocial: string; estado: string } | null;
+
+export type UnidadEvaluada = {
+  unidadId: number;
+  placaTracto: string;
+  placaRemolque: string | null;
+  descripcion: string;
+  habilitacionCan: string | null;
+  flota: Flota;
+  criterios: Record<
+    | "transportista"
+    | "capacidad"
+    | "volumen"
+    | "carroceria"
+    | "claseCarga"
+    | "habilitacion"
+    | "documentos"
+    | "disponibilidad",
+    Criterio
+  >;
+  resultado: Resultado;
+  seleccionable: boolean;
+};
+
+export type ChoferEvaluado = {
+  choferId: number;
+  nombre: string;
+  documento: string;
+  licenciaNumero: string | null;
+  licenciaCategoria: string | null;
+  flota: Flota;
+  criterios: Record<
+    "transportista" | "licencia" | "vigencia" | "basc" | "experiencia" | "documentos" | "disponibilidad",
+    Criterio
+  >;
+  resultado: Resultado;
+  seleccionable: boolean;
+};
+
+export type Requisitos = {
+  pesoKg: string;
+  volumenM3: string;
+  claseCarga: string;
+  carroceria: string | null;
+  tipoVehiculo: string | null;
+  internacional: boolean;
+  fechaCargue: string;
+  licenciaMinima: string | null;
+};
+
+export type Asignacion = {
+  unidadId: number;
+  choferId: number;
+  resultadoUnidad: Resultado;
+  resultadoChofer: Resultado;
+  detalle: { requisitos: Requisitos; unidad: UnidadEvaluada; chofer: ChoferEvaluado };
+  verificadoPor: UsuarioRef;
+  verificadoEn: string;
+};
+
+export type Adjunto = {
+  id: number;
+  tipo: "SOLICITUD" | "ACEPTACION";
+  nombreArchivo: string;
+  mime: string;
+  tamano: number;
+  subidoPor: UsuarioRef;
+  subidoEn: string;
+};
+
+export type Expediente = {
+  id: number;
+  numero: string;
+  estado: Estado;
+  abiertoEn: string;
+  actualizadoEn: string;
+  creadoPor: UsuarioRef;
+  motivoRechazo: string | null;
+  decididoPor: UsuarioRef;
+  decididoEn: string | null;
+  cliente: Cliente;
+  solicitud: Solicitud;
+  cotizacion: Cotizacion | null;
+  asignacion: Asignacion | null;
+  adjuntos: Adjunto[];
+  acciones: Acciones;
+};
+
+export type Verificacion = {
+  expediente: { id: number; numero: string; estado: Estado };
+  requisitos: Requisitos;
+  unidades: UnidadEvaluada[];
+  choferes: ChoferEvaluado[];
+  asignacion: { unidadId: number; choferId: number; resultadoUnidad: Resultado; resultadoChofer: Resultado } | null;
+};
+
+export type FilaTablero = {
+  id: number;
+  numero: string;
+  estado: Estado;
+  abiertoEn: string;
+  fechaCargue: string;
+  creadoPor: { id: number; nombre: string };
+  cliente: { id: number; razonSocial: string; estado: string };
+  servicio: Servicio;
+  ruta: string;
+  rutaEspecial: boolean;
+  tipoCarga: string;
+  pesoKg: string;
+  cotizacion: { numero: string; estado: string; total: string | null; aprobacionManual: string | null } | null;
+  verificacion: {
+    unidad: string | null;
+    remolque: string | null;
+    chofer: string | null;
+    resultadoUnidad: Resultado;
+    resultadoChofer: Resultado;
+  } | null;
+};
+
+export type DocumentoPorVencer = {
+  documentoId: number;
+  tipo: string;
+  numero: string | null;
+  vence: string;
+  estado: "POR_VENCER" | "VENCIDO";
+  titular: { clase: "UNIDAD" | "CHOFER" | "TRANSPORTISTA"; id: number; nombre: string };
+};
+
+export type Tablero = {
+  conteos: Record<Estado, number>;
+  total: number;
+  expedientes: FilaTablero[];
+  atencion: {
+    porVerificar: FilaTablero[];
+    porAprobar: FilaTablero[];
+    valoresManuales: FilaTablero[];
+    documentosPorVencer: DocumentoPorVencer[];
+  };
+  alcance: "TODO" | "PROPIO";
+  acciones: { crearSolicitud: boolean };
+};
+
+export type Ruta = {
+  id: number;
+  nombre: string;
+  origen: string;
+  destino: string;
+  tramos: string[];
+  servicio: Servicio;
+  frontera: string | null;
+  operacion: "PROPIA" | "SUBCONTRATADA" | "MIXTA";
+  distanciaKm: number | null;
+  transitoDias: number | null;
+  paradas: number | null;
+  activo: boolean;
+  motivoEstado: string | null;
+};
+
+export type TipoVehiculo = {
+  id: number;
+  nombre: string;
+  carroceria: string;
+  capacidadKg: string | null;
+  volumenM3: string | null;
+  clasesPermitidas: string[];
+  habilitableInternacional: boolean;
+  activo: boolean;
+};
+
+export type ClaseCarga = { codigo: string; nombre: string };
+
+export type CalculoCotizacion = {
+  ruta: RutaCotizada;
+  tipoVehiculo: { id: number; nombre: string; carroceria: string };
+  tarifaId: number | null;
+  valorPropuesto: string | null;
+  valorAjustado: string | null;
+  valorManual: boolean;
+  requiereAprobacion: boolean;
+  calculo: {
+    flete: string | null;
+    lineas: LineaCotizacion[];
+    subtotal: string | null;
+    ivaPorcentaje: string | null;
+    iva: string | null;
+    total: string | null;
+  };
+  transitoDias: number | null;
+  faltantes: string[];
+};

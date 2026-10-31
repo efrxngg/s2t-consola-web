@@ -1,0 +1,74 @@
+// Idioma y formato del PRD: español, montos en USD con dos decimales, fechas DD/MM/AAAA, hora de Ecuador.
+// Los montos los calcula el back; aquí solo se muestran.
+
+const ZONA = "America/Guayaquil";
+const numero = new Intl.NumberFormat("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const entero = new Intl.NumberFormat("es-EC", { maximumFractionDigits: 2 });
+
+export function usd(valor: string | number | null | undefined): string {
+  if (valor == null || valor === "") return "—";
+  return `USD ${numero.format(Number(valor))}`;
+}
+
+export function monto(valor: string | number | null | undefined): string {
+  if (valor == null || valor === "") return "—";
+  return numero.format(Number(valor));
+}
+
+export function cantidad(valor: string | number | null | undefined, unidad = ""): string {
+  if (valor == null || valor === "") return "—";
+  return `${entero.format(Number(valor))}${unidad ? ` ${unidad}` : ""}`;
+}
+
+export function toneladas(kg: string | number | null | undefined): string {
+  if (kg == null || kg === "") return "—";
+  return `${numero.format(Number(kg) / 1000)} t`;
+}
+
+/** AAAA-MM-DD → DD/MM/AAAA, sin tocar la zona horaria. */
+export function fecha(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const [a, m, d] = iso.slice(0, 10).split("-");
+  return `${d}/${m}/${a}`;
+}
+
+/** Marca de tiempo ISO → DD/MM/AAAA hh:mm en hora de Ecuador. */
+export function fechaHora(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const partes = new Intl.DateTimeFormat("es-EC", {
+    timeZone: ZONA,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date(iso));
+  const p = (t: string) => partes.find((x) => x.type === t)?.value ?? "";
+  return `${p("day")}/${p("month")}/${p("year")} ${p("hour")}:${p("minute")}`;
+}
+
+export function hoyEcuador(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: ZONA }).format(new Date());
+}
+
+/**
+ * Lo que la persona escribe («1.830,00», «1830.5», «2 743,39») → «1830.00» para el BFF.
+ * Devuelve null si está vacío y el texto tal cual si no es un número, para que la validación lo marque.
+ */
+export function aDecimal(texto: string | null | undefined): string | null {
+  const limpio = (texto ?? "").replace(/\s|USD|kg|m³|t/gi, "").trim();
+  if (!limpio) return null;
+  const normal = limpio.includes(",") ? limpio.replace(/\./g, "").replace(",", ".") : limpio;
+  return /^\d+(\.\d+)?$/.test(normal) ? normal : limpio;
+}
+
+export const ESTADOS = {
+  SOLICITADO: "Solicitado",
+  COTIZADO: "Cotizado",
+  APROBADO: "Aprobado",
+  RECHAZADO: "Rechazado",
+} as const;
+
+export const CANALES = { CORREO: "Correo", TELEFONO: "Teléfono", WHATSAPP: "WhatsApp", PORTAL: "Portal web" } as const;
+export const SERVICIOS = { NACIONAL: "Nacional", INTERNACIONAL: "Internacional" } as const;
