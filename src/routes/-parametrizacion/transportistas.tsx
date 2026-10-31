@@ -101,7 +101,12 @@ export function PestanaTransportistas({ editable }: { editable: boolean }) {
                             Calificar
                           </Button>
                         )}
-                        <Button size="sm" variant="ghost" onClick={() => setEdicion(t)}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Editar ${t.razonSocial}`}
+                          onClick={() => setEdicion(t)}
+                        >
                           Editar
                         </Button>
                         <BotonEstado ruta={`/transportistas/${t.id}/estado`} activo={t.activo} nombre={t.razonSocial} />

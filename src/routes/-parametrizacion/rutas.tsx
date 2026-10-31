@@ -86,7 +86,7 @@ export function PestanaRutas({ editable }: { editable: boolean }) {
                   </Td>
                   {editable && (
                     <Td className="text-right whitespace-nowrap">
-                      <Button size="sm" variant="ghost" onClick={() => setEdicion(r)}>
+                      <Button size="sm" variant="ghost" aria-label={`Editar ${r.nombre}`} onClick={() => setEdicion(r)}>
                         Editar
                       </Button>
                       <BotonEstado ruta={`/rutas/${r.id}/estado`} activo={r.activo} nombre={`la ruta ${r.nombre}`} />

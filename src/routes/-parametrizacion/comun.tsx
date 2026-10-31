@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type * as React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
 import { Aviso, Campo, Cargando } from "@/components/comunes";
@@ -33,6 +33,16 @@ export const nulo = (s: string) => (s.trim() ? s.trim() : null);
 // ---------- Acciones ----------
 
 /** Mutación con su mensaje de error en español. Al terminar, el cache global refresca las listas. */
+/**
+ * Las listas que cargan sus opciones después del formulario pierden el valor inicial del
+ * select; se vuelve a aplicar cuando las opciones llegan.
+ */
+export function useValorAlCargarOpciones(aplicar: () => void, opcionesListas: boolean) {
+  useEffect(() => {
+    if (opcionesListas) aplicar();
+  }, [opcionesListas]);
+}
+
 export function useAccion<T>(fn: (datos: T) => Promise<unknown>, alTerminar?: () => void) {
   const [error, setError] = useState<string | null>(null);
   const m = useMutation({
@@ -274,6 +284,7 @@ function ListaDocumentos({ titular, editable }: { titular: Titular; editable: bo
             <Th>Número</Th>
             <Th>Vence</Th>
             <Th>Estado</Th>
+            <Th>Archivo</Th>
             {editable && <Th className="sr-only">Acciones</Th>}
           </tr>
         </thead>
@@ -295,6 +306,9 @@ function ListaDocumentos({ titular, editable }: { titular: Titular; editable: bo
                 <Td>
                   <EstadoDoc estado={d.estado} />
                 </Td>
+                <Td>
+                  <ArchivoDocumento doc={d} editable={editable} />
+                </Td>
                 {editable && (
                   <Td className="text-right">
                     <Button size="sm" variant="outline" onClick={() => setEditando(d.tipo.id)}>
@@ -307,6 +321,54 @@ function ListaDocumentos({ titular, editable }: { titular: Titular; editable: bo
           )}
         </tbody>
       </Table>
+    </div>
+  );
+}
+
+/** Archivo del documento (R31): descarga y, si el rol edita, subida de un PDF o imagen que reemplaza al anterior. */
+function ArchivoDocumento({ doc, editable }: { doc: DocumentoDelTitular; editable: boolean }) {
+  const documento = doc.documento;
+  const subir = useAccion((archivo: File) => api.subir(`/documentos/${documento?.id}/archivo`, archivo));
+  const [errorDescarga, setErrorDescarga] = useState<string | null>(null);
+  if (!documento) return <span className="text-xs text-muted-foreground">Registre el documento primero</span>;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      {documento.tieneArchivo ? (
+        <Button
+          size="sm"
+          variant="link"
+          aria-label={`Descargar ${doc.tipo.nombre}`}
+          onClick={() =>
+            api
+              .descargar(`/documentos/${documento.id}/archivo`, documento.archivoNombre ?? doc.tipo.nombre)
+              .catch((e) => setErrorDescarga(mensajeDeError(e)))
+          }
+        >
+          {documento.archivoNombre ?? "Descargar"}
+        </Button>
+      ) : (
+        <span className="text-xs text-muted-foreground">Sin archivo</span>
+      )}
+      {editable && (
+        <label className="cursor-pointer text-xs font-medium text-[#1F5F8B] hover:underline">
+          {subir.enviando ? "Subiendo…" : documento.tieneArchivo ? "Reemplazar archivo" : "Subir archivo"}
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+            className="sr-only"
+            aria-label={`Subir archivo de ${doc.tipo.nombre}`}
+            disabled={subir.enviando}
+            onChange={(e) => {
+              const archivo = e.target.files?.[0];
+              if (archivo) subir.ejecutar(archivo);
+              e.target.value = "";
+            }}
+          />
+        </label>
+      )}
+      {(subir.error || errorDescarga) && (
+        <span className="text-xs text-destructive">{subir.error ?? errorDescarga}</span>
+      )}
     </div>
   );
 }
@@ -359,7 +421,7 @@ function FilaEdicionDocumento({
           "No vence"
         )}
       </Td>
-      <Td colSpan={2}>
+      <Td colSpan={3}>
         <div className="flex flex-wrap justify-end gap-2">
           <Button size="sm" variant="outline" onClick={alTerminar}>
             Cancelar

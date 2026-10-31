@@ -24,6 +24,7 @@ import {
   Seccion,
   SinDato,
   useAccion,
+  useValorAlCargarOpciones,
   Vacio,
 } from "./comun";
 import { TablaTiposDocumento, useTiposDocumento } from "./documentos";
@@ -77,6 +78,7 @@ function TablaChoferes({ editable }: { editable: boolean }) {
               <Th>Chofer</Th>
               <Th>Documento</Th>
               <Th>Nacionalidad</Th>
+              <Th>Teléfono</Th>
               <Th>Flota</Th>
               <Th>Licencia</Th>
               <Th>Vence</Th>
@@ -91,8 +93,12 @@ function TablaChoferes({ editable }: { editable: boolean }) {
                 <Td className="font-medium">{c.nombre}</Td>
                 <Td>
                   <Mono>{c.documento}</Mono>
+                  {c.tipoDocumento !== "CEDULA" && (
+                    <div className="text-xs text-muted-foreground">{TIPOS_DOCUMENTO[c.tipoDocumento]}</div>
+                  )}
                 </Td>
                 <Td>{c.nacionalidad ?? <SinDato />}</Td>
+                <Td>{c.telefono ?? <SinDato />}</Td>
                 <Td>
                   <Flota flota={c.transportista} />
                 </Td>
@@ -115,7 +121,7 @@ function TablaChoferes({ editable }: { editable: boolean }) {
                   <BotonDocumentos titular={{ clase: "choferes", id: c.id, nombre: c.nombre }} editable={editable} />
                   {editable && (
                     <>
-                      <Button size="sm" variant="ghost" onClick={() => setEdicion(c)}>
+                      <Button size="sm" variant="ghost" aria-label={`Editar ${c.nombre}`} onClick={() => setEdicion(c)}>
                         Editar
                       </Button>
                       <BotonEstado ruta={`/choferes/${c.id}/estado`} activo={c.activo} nombre={c.nombre} />
@@ -134,15 +140,28 @@ function TablaChoferes({ editable }: { editable: boolean }) {
 
 const EsquemaChofer = v.object({
   nombre: obligatorio(160),
+  tipoDocumento: v.picklist(["CEDULA", "PASAPORTE", "OTRO"]),
   documento: obligatorio(20),
   nacionalidad: opcional(40),
+  fechaNacimiento: v.pipe(v.string(), v.regex(/^(\d{4}-\d{2}-\d{2})?$/, "Fecha inválida")),
+  direccion: opcional(200),
+  telefono: opcional(30),
+  correo: v.pipe(
+    v.string(),
+    v.trim(),
+    v.check((s) => s === "" || /^\S+@\S+\.\S+$/.test(s), "Correo inválido"),
+  ),
   licenciaNumero: opcional(30),
   licenciaCategoria: v.string(),
+  licenciaPais: opcional(40),
   experienciaAnios: enteroOpcional,
   transportistaId: v.pipe(v.string(), v.minLength(1, "Elija el transportista")),
 });
 type DatosChofer = v.InferOutput<typeof EsquemaChofer>;
 
+const TIPOS_DOCUMENTO = { CEDULA: "Cédula", PASAPORTE: "Pasaporte", OTRO: "Otro" } as const;
+
+/** Registro del conductor según el formato 5: datos personales y licencia (R28). */
 function FormularioChofer({ chofer, alCerrar }: { chofer: Chofer | null; alCerrar: () => void }) {
   const transportistas = useTransportistas();
   const licencias = useLicencias();
@@ -150,21 +169,37 @@ function FormularioChofer({ chofer, alCerrar }: { chofer: Chofer | null; alCerra
     resolver: valibotResolver(EsquemaChofer),
     defaultValues: {
       nombre: chofer?.nombre ?? "",
+      tipoDocumento: chofer?.tipoDocumento ?? "CEDULA",
       documento: chofer?.documento ?? "",
       nacionalidad: chofer?.nacionalidad ?? "",
+      fechaNacimiento: chofer?.fechaNacimiento ?? "",
+      direccion: chofer?.direccion ?? "",
+      telefono: chofer?.telefono ?? "",
+      correo: chofer?.correo ?? "",
       licenciaNumero: chofer?.licenciaNumero ?? "",
       licenciaCategoria: chofer?.licenciaCategoria ?? "",
+      licenciaPais: chofer?.licenciaPais ?? "",
       experienciaAnios: chofer?.experienciaAnios?.toString() ?? "",
       transportistaId: chofer?.transportistaId.toString() ?? "",
     },
   });
+  useValorAlCargarOpciones(
+    () => form.setValue("transportistaId", chofer?.transportistaId.toString() ?? ""),
+    !!transportistas.data,
+  );
   const accion = useAccion((d: DatosChofer) => {
     const cuerpo = {
       nombre: d.nombre,
+      tipoDocumento: d.tipoDocumento,
       documento: d.documento,
       nacionalidad: nulo(d.nacionalidad),
+      fechaNacimiento: d.fechaNacimiento || null,
+      direccion: nulo(d.direccion),
+      telefono: nulo(d.telefono),
+      correo: nulo(d.correo),
       licenciaNumero: nulo(d.licenciaNumero),
       licenciaCategoria: nulo(d.licenciaCategoria),
+      licenciaPais: nulo(d.licenciaPais),
       experienciaAnios: entero(d.experienciaAnios),
       transportistaId: Number(d.transportistaId),
     };
@@ -177,50 +212,85 @@ function FormularioChofer({ chofer, alCerrar }: { chofer: Chofer | null; alCerra
       abierto
       onOpenChange={(a) => !a && alCerrar()}
       titulo={chofer ? `Editar ${chofer.nombre}` : "Nuevo chofer"}
-      descripcion="La vigencia de la licencia y la capacitación BASC se registran en Documentos."
+      descripcion="Sirve igual para el conductor principal y el auxiliar. La vigencia de la licencia y la capacitación BASC se registran en Documentos."
       enviando={accion.enviando}
       error={accion.error}
       onSubmit={form.handleSubmit((d) => accion.ejecutar(d))}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo etiqueta="Nombre completo" error={e.nombre?.message} className="sm:col-span-2">
-          <Input {...form.register("nombre")} aria-invalid={!!e.nombre} />
-        </Campo>
-        <Campo etiqueta="Cédula o pasaporte" error={e.documento?.message}>
-          <Input className="font-mono" {...form.register("documento")} aria-invalid={!!e.documento} />
-        </Campo>
-        <Campo etiqueta="Nacionalidad" error={e.nacionalidad?.message}>
-          <Input {...form.register("nacionalidad")} />
-        </Campo>
-        <Campo etiqueta="Número de licencia" error={e.licenciaNumero?.message}>
-          <Input className="font-mono" {...form.register("licenciaNumero")} />
-        </Campo>
-        <Campo etiqueta="Categoría de licencia">
-          <Select {...form.register("licenciaCategoria")}>
-            <option value="">Sin dato</option>
-            {licencias.data?.map((l) => (
-              <option key={l} value={l}>
-                Tipo {l}
-              </option>
-            ))}
-          </Select>
-        </Campo>
-        <Campo etiqueta="Experiencia (años)" error={e.experienciaAnios?.message}>
-          <Input inputMode="numeric" {...form.register("experienciaAnios")} aria-invalid={!!e.experienciaAnios} />
-        </Campo>
-        <Campo etiqueta="Flota" error={e.transportistaId?.message}>
-          <Select {...form.register("transportistaId")} aria-invalid={!!e.transportistaId}>
-            <option value="">Elija…</option>
-            {transportistas.data
-              ?.filter((t) => t.activo || t.id === chofer?.transportistaId)
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.tipo === "PROPIO" ? `Propia · ${t.razonSocial}` : `Tercero · ${t.razonSocial}`}
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">Datos del conductor</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo etiqueta="Nombres completos" error={e.nombre?.message} className="sm:col-span-2">
+            <Input {...form.register("nombre")} aria-invalid={!!e.nombre} />
+          </Campo>
+          <Campo etiqueta="Tipo de documento">
+            <Select {...form.register("tipoDocumento")}>
+              {Object.entries(TIPOS_DOCUMENTO).map(([valor, texto]) => (
+                <option key={valor} value={valor}>
+                  {texto}
                 </option>
               ))}
-          </Select>
-        </Campo>
-      </div>
+            </Select>
+          </Campo>
+          <Campo etiqueta="Número de documento" error={e.documento?.message}>
+            <Input className="font-mono" {...form.register("documento")} aria-invalid={!!e.documento} />
+          </Campo>
+          <Campo etiqueta="Nacionalidad" error={e.nacionalidad?.message}>
+            <Input {...form.register("nacionalidad")} />
+          </Campo>
+          <Campo etiqueta="Fecha de nacimiento" error={e.fechaNacimiento?.message}>
+            <Input type="date" {...form.register("fechaNacimiento")} aria-invalid={!!e.fechaNacimiento} />
+          </Campo>
+          <Campo etiqueta="Dirección" error={e.direccion?.message} className="sm:col-span-2">
+            <Input {...form.register("direccion")} />
+          </Campo>
+          <Campo etiqueta="Teléfono" error={e.telefono?.message}>
+            <Input type="tel" {...form.register("telefono")} />
+          </Campo>
+          <Campo etiqueta="Correo electrónico" error={e.correo?.message}>
+            <Input type="email" {...form.register("correo")} aria-invalid={!!e.correo} />
+          </Campo>
+          <Campo etiqueta="Flota" error={e.transportistaId?.message}>
+            <Select {...form.register("transportistaId")} aria-invalid={!!e.transportistaId}>
+              <option value="">Elija…</option>
+              {transportistas.data
+                ?.filter((t) => t.activo || t.id === chofer?.transportistaId)
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.tipo === "PROPIO" ? `Propia · ${t.razonSocial}` : `Tercero · ${t.razonSocial}`}
+                  </option>
+                ))}
+            </Select>
+          </Campo>
+          <Campo etiqueta="Experiencia (años)" error={e.experienciaAnios?.message}>
+            <Input inputMode="numeric" {...form.register("experienciaAnios")} aria-invalid={!!e.experienciaAnios} />
+          </Campo>
+        </div>
+      </fieldset>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">Licencia</legend>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Campo etiqueta="Número de licencia" error={e.licenciaNumero?.message}>
+            <Input className="font-mono" {...form.register("licenciaNumero")} />
+          </Campo>
+          <Campo etiqueta="Categoría">
+            <Select {...form.register("licenciaCategoria")}>
+              <option value="">Sin dato</option>
+              {licencias.data?.map((l) => (
+                <option key={l} value={l}>
+                  Tipo {l}
+                </option>
+              ))}
+            </Select>
+          </Campo>
+          <Campo etiqueta="País emisor" error={e.licenciaPais?.message}>
+            <Input {...form.register("licenciaPais")} />
+          </Campo>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          El vencimiento se registra en Documentos · Licencia profesional.
+        </p>
+      </fieldset>
     </DialogoFormulario>
   );
 }
@@ -283,7 +353,12 @@ function TablaReglas({ editable }: { editable: boolean }) {
                 </Td>
                 {editable && (
                   <Td className="text-right whitespace-nowrap">
-                    <Button size="sm" variant="ghost" onClick={() => setEdicion(r)}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Editar regla ${nombreTipo(r.tipoVehiculoId)} · ${nombreClase(r.claseCarga)}`}
+                      onClick={() => setEdicion(r)}
+                    >
                       Editar
                     </Button>
                     <BotonEstado ruta={`/reglas-chofer/${r.id}/estado`} activo={r.activo} nombre="la regla" />
@@ -325,6 +400,14 @@ function FormularioRegla({ regla, alCerrar }: { regla: Regla | null; alCerrar: (
       auxiliarDesdeHoras: regla?.auxiliarDesdeHoras?.toString() ?? "",
     },
   });
+  useValorAlCargarOpciones(
+    () => {
+      form.setValue("tipoVehiculoId", regla?.tipoVehiculoId?.toString() ?? "");
+      form.setValue("claseCarga", regla?.claseCarga ?? "");
+      form.setValue("licenciaMinima", regla?.licenciaMinima ?? "E");
+    },
+    !!(tipos.data && clases.data && licencias.data),
+  );
   const accion = useAccion((d: DatosRegla) => {
     const cuerpo = {
       tipoVehiculoId: d.tipoVehiculoId ? Number(d.tipoVehiculoId) : null,

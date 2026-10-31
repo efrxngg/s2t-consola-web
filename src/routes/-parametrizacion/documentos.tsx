@@ -15,7 +15,10 @@ export function useTiposDocumento() {
   return useQuery({ queryKey: ["tipos-documento"], queryFn: () => api.get<TipoDocumento[]>("/tipos-documento") });
 }
 
-const TITULOS: Record<AplicaA, [string, string]> = {
+// Los documentos del cliente (CLIENTE) se configuran en la pantalla de Clientes.
+type AplicaFlota = Exclude<AplicaA, "CLIENTE">;
+
+const TITULOS: Record<AplicaFlota, [string, string]> = {
   UNIDAD: ["Documentos y equipos obligatorios del vehículo", "Un documento obligatorio vencido bloquea la unidad"],
   CHOFER: ["Documentos obligatorios del chofer", "Un documento obligatorio vencido deja al chofer como No cumple"],
   TRANSPORTISTA: [
@@ -25,7 +28,7 @@ const TITULOS: Record<AplicaA, [string, string]> = {
 };
 
 /** Tipos de documento configurables: obligatorio, solo internacional y días de alerta (R15). */
-export function TablaTiposDocumento({ aplicaA, editable }: { aplicaA: AplicaA; editable: boolean }) {
+export function TablaTiposDocumento({ aplicaA, editable }: { aplicaA: AplicaFlota; editable: boolean }) {
   const tipos = useTiposDocumento();
   const [edicion, setEdicion] = useState<TipoDocumento | "nuevo" | null>(null);
   const lista = (tipos.data ?? []).filter((t) => t.aplicaA === aplicaA);
@@ -68,7 +71,7 @@ export function TablaTiposDocumento({ aplicaA, editable }: { aplicaA: AplicaA; e
                 </Td>
                 {editable && (
                   <Td className="text-right whitespace-nowrap">
-                    <Button size="sm" variant="ghost" onClick={() => setEdicion(t)}>
+                    <Button size="sm" variant="ghost" aria-label={`Editar ${t.nombre}`} onClick={() => setEdicion(t)}>
                       Editar
                     </Button>
                     <BotonEstado ruta={`/tipos-documento/${t.id}/estado`} activo={t.activo} nombre={t.nombre} />

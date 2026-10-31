@@ -269,7 +269,12 @@ function TablaIva({ editable }: { editable: boolean }) {
                     <Td>{fecha(i.vigenteDesde)}</Td>
                     {editable && (
                       <Td className="text-right">
-                        <Button size="sm" variant="ghost" onClick={() => setEditando(i)}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Editar IVA ${SERVICIOS[i.servicio].toLowerCase()}`}
+                          onClick={() => setEditando(i)}
+                        >
                           Editar
                         </Button>
                       </Td>

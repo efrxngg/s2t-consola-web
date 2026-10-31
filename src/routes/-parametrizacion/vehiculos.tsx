@@ -7,9 +7,10 @@ import { api, mensajeDeError } from "@/api/cliente";
 import type { ClaseCarga, TipoVehiculo } from "@/api/tipos";
 import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
-import { aDecimal, cantidad, toneladas } from "@/lib/formato";
+import { aDecimal, cantidad, fechaHora, toneladas } from "@/lib/formato";
 import {
   BotonDocumentos,
   BotonEstado,
@@ -24,10 +25,11 @@ import {
   Seccion,
   SinDato,
   useAccion,
+  useValorAlCargarOpciones,
   Vacio,
 } from "./comun";
 import { TablaTiposDocumento } from "./documentos";
-import type { Transportista, Unidad } from "./tipos";
+import type { FotoUnidad, Transportista, Unidad } from "./tipos";
 
 export function useClasesCarga() {
   return useQuery({ queryKey: ["clases-carga"], queryFn: () => api.get<ClaseCarga[]>("/clases-carga") });
@@ -107,7 +109,7 @@ function TablaTipos({ editable }: { editable: boolean }) {
                 </Td>
                 {editable && (
                   <Td className="text-right whitespace-nowrap">
-                    <Button size="sm" variant="ghost" onClick={() => setEdicion(t)}>
+                    <Button size="sm" variant="ghost" aria-label={`Editar ${t.nombre}`} onClick={() => setEdicion(t)}>
                       Editar
                     </Button>
                     <BotonEstado ruta={`/tipos-vehiculo/${t.id}/estado`} activo={t.activo} nombre={t.nombre} />
@@ -237,7 +239,8 @@ function TablaUnidades({ editable }: { editable: boolean }) {
           <thead>
             <tr>
               <Th>Unidad</Th>
-              <Th>Marca y año</Th>
+              <Th>Tracto</Th>
+              <Th>Remolque</Th>
               <Th>Tipo</Th>
               <Th>Flota</Th>
               <Th>Capacidad</Th>
@@ -257,7 +260,16 @@ function TablaUnidades({ editable }: { editable: boolean }) {
                     {u.placaRemolque && ` + ${u.placaRemolque}`}
                   </Mono>
                 </Td>
-                <Td>{[u.marca, u.anio].filter(Boolean).join(" ") || <SinDato />}</Td>
+                <Td>{[u.marca, u.modelo, u.anio].filter(Boolean).join(" ") || <SinDato />}</Td>
+                <Td>
+                  {[u.remolqueMarca, u.remolqueTipo, u.remolqueAnio].filter(Boolean).join(" ") ||
+                    (u.placaRemolque ? <SinDato /> : "—")}
+                  {u.contenedorNumero && (
+                    <div className="text-xs text-muted-foreground">
+                      Contenedor <Mono>{u.contenedorNumero}</Mono>
+                    </div>
+                  )}
+                </Td>
                 <Td>{u.tipoVehiculo?.nombre ?? <SinDato />}</Td>
                 <Td>
                   <Flota flota={u.transportista} />
@@ -276,9 +288,15 @@ function TablaUnidades({ editable }: { editable: boolean }) {
                     titular={{ clase: "unidades", id: u.id, nombre: u.placaTracto }}
                     editable={editable}
                   />
+                  <BotonFotos unidad={u} editable={editable} />
                   {editable && (
                     <>
-                      <Button size="sm" variant="ghost" onClick={() => setEdicion(u)}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Editar ${u.placaTracto}`}
+                        onClick={() => setEdicion(u)}
+                      >
                         Editar
                       </Button>
                       <BotonEstado
@@ -299,11 +317,31 @@ function TablaUnidades({ editable }: { editable: boolean }) {
   );
 }
 
+const anioOpcional = v.pipe(v.string(), v.trim(), v.regex(/^(\d{4})?$/, "Año de 4 dígitos"));
+
 const EsquemaUnidad = v.object({
+  // Tracto camión
   placaTracto: obligatorio(12),
-  placaRemolque: opcional(12),
   marca: opcional(80),
-  anio: opcional(30),
+  modelo: opcional(80),
+  anio: anioOpcional,
+  color: opcional(40),
+  vin: opcional(30),
+  paisMatricula: opcional(40),
+  // Remolque o semirremolque
+  placaRemolque: opcional(12),
+  remolqueMarca: opcional(80),
+  remolqueTipo: opcional(80),
+  remolqueAnio: anioOpcional,
+  remolquePais: opcional(40),
+  remolqueHabilitacion: opcional(40),
+  // Contenedor, si aplica
+  contenedorNumero: opcional(20),
+  contenedorTipo: opcional(40),
+  contenedorTaraKg: medidaOpcional,
+  contenedorCapacidad: opcional(40),
+  contenedorSello: opcional(40),
+  // Datos para la verificación
   tipoVehiculoId: v.string(),
   transportistaId: v.pipe(v.string(), v.minLength(1, "Elija el transportista")),
   capacidadKg: medidaOpcional,
@@ -313,30 +351,71 @@ const EsquemaUnidad = v.object({
 });
 type DatosUnidad = v.InferOutput<typeof EsquemaUnidad>;
 
+const TEXTOS_UNIDAD = [
+  "placaTracto",
+  "marca",
+  "modelo",
+  "anio",
+  "color",
+  "vin",
+  "paisMatricula",
+  "placaRemolque",
+  "remolqueMarca",
+  "remolqueTipo",
+  "remolqueAnio",
+  "remolquePais",
+  "remolqueHabilitacion",
+  "contenedorNumero",
+  "contenedorTipo",
+  "contenedorTaraKg",
+  "contenedorCapacidad",
+  "contenedorSello",
+  "capacidadKg",
+  "volumenM3",
+  "habilitacionCan",
+] as const;
+
+/** Registro de la unidad según el formato 5: tracto, remolque y contenedor por separado (R29). */
 function FormularioUnidad({ unidad, alCerrar }: { unidad: Unidad | null; alCerrar: () => void }) {
   const tipos = useTiposVehiculo();
   const transportistas = useTransportistas();
   const form = useForm<DatosUnidad>({
     resolver: valibotResolver(EsquemaUnidad),
     defaultValues: {
-      placaTracto: unidad?.placaTracto ?? "",
-      placaRemolque: unidad?.placaRemolque ?? "",
-      marca: unidad?.marca ?? "",
-      anio: unidad?.anio ?? "",
+      ...Object.fromEntries(TEXTOS_UNIDAD.map((k) => [k, unidad?.[k] ?? ""])),
       tipoVehiculoId: unidad?.tipoVehiculoId?.toString() ?? "",
       transportistaId: unidad?.transportistaId.toString() ?? "",
-      capacidadKg: unidad?.capacidadKg ?? "",
-      volumenM3: unidad?.volumenM3 ?? "",
-      habilitacionCan: unidad?.habilitacionCan ?? "",
       gps: unidad?.gps ?? "",
-    },
+    } as DatosUnidad,
   });
+  useValorAlCargarOpciones(
+    () => form.setValue("transportistaId", unidad?.transportistaId.toString() ?? ""),
+    !!transportistas.data,
+  );
+  useValorAlCargarOpciones(
+    () => form.setValue("tipoVehiculoId", unidad?.tipoVehiculoId?.toString() ?? ""),
+    !!tipos.data,
+  );
   const accion = useAccion((d: DatosUnidad) => {
     const cuerpo = {
       placaTracto: d.placaTracto,
-      placaRemolque: nulo(d.placaRemolque),
       marca: nulo(d.marca),
+      modelo: nulo(d.modelo),
       anio: nulo(d.anio),
+      color: nulo(d.color),
+      vin: nulo(d.vin),
+      paisMatricula: nulo(d.paisMatricula),
+      placaRemolque: nulo(d.placaRemolque),
+      remolqueMarca: nulo(d.remolqueMarca),
+      remolqueTipo: nulo(d.remolqueTipo),
+      remolqueAnio: nulo(d.remolqueAnio),
+      remolquePais: nulo(d.remolquePais),
+      remolqueHabilitacion: nulo(d.remolqueHabilitacion),
+      contenedorNumero: nulo(d.contenedorNumero),
+      contenedorTipo: nulo(d.contenedorTipo),
+      contenedorTaraKg: aDecimal(d.contenedorTaraKg),
+      contenedorCapacidad: nulo(d.contenedorCapacidad),
+      contenedorSello: nulo(d.contenedorSello),
       tipoVehiculoId: d.tipoVehiculoId ? Number(d.tipoVehiculoId) : null,
       transportistaId: Number(d.transportistaId),
       capacidadKg: aDecimal(d.capacidadKg),
@@ -347,6 +426,19 @@ function FormularioUnidad({ unidad, alCerrar }: { unidad: Unidad | null; alCerra
     return unidad ? api.put(`/unidades/${unidad.id}`, cuerpo) : api.post("/unidades", cuerpo);
   }, alCerrar);
   const e = form.formState.errors;
+  const texto = (
+    campo: (typeof TEXTOS_UNIDAD)[number],
+    etiqueta: string,
+    extra: { mono?: boolean; ayuda?: string } = {},
+  ) => (
+    <Campo etiqueta={etiqueta} error={e[campo]?.message} ayuda={extra.ayuda}>
+      <Input
+        className={extra.mono ? "font-mono uppercase" : undefined}
+        {...form.register(campo)}
+        aria-invalid={!!e[campo]}
+      />
+    </Campo>
+  );
 
   return (
     <DialogoFormulario
@@ -358,60 +450,159 @@ function FormularioUnidad({ unidad, alCerrar }: { unidad: Unidad | null; alCerra
       error={accion.error}
       onSubmit={form.handleSubmit((d) => accion.ejecutar(d))}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo etiqueta="Placa del tracto" error={e.placaTracto?.message}>
-          <Input className="font-mono uppercase" {...form.register("placaTracto")} aria-invalid={!!e.placaTracto} />
-        </Campo>
-        <Campo etiqueta="Placa del remolque" error={e.placaRemolque?.message}>
-          <Input className="font-mono uppercase" {...form.register("placaRemolque")} />
-        </Campo>
-        <Campo etiqueta="Marca" error={e.marca?.message}>
-          <Input {...form.register("marca")} />
-        </Campo>
-        <Campo etiqueta="Año" error={e.anio?.message}>
-          <Input {...form.register("anio")} />
-        </Campo>
-        <Campo etiqueta="Tipo de unidad">
-          <Select {...form.register("tipoVehiculoId")}>
-            <option value="">Sin tipo</option>
-            {tipos.data
-              ?.filter((t) => t.activo || t.id === unidad?.tipoVehiculoId)
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nombre}
-                </option>
-              ))}
-          </Select>
-        </Campo>
-        <Campo etiqueta="Flota" error={e.transportistaId?.message}>
-          <Select {...form.register("transportistaId")} aria-invalid={!!e.transportistaId}>
-            <option value="">Elija…</option>
-            {transportistas.data
-              ?.filter((t) => t.activo || t.id === unidad?.transportistaId)
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.tipo === "PROPIO" ? `Propia · ${t.razonSocial}` : `Tercero · ${t.razonSocial}`}
-                </option>
-              ))}
-          </Select>
-        </Campo>
-        <Campo etiqueta="Capacidad real (kg)" error={e.capacidadKg?.message}>
-          <Input inputMode="decimal" {...form.register("capacidadKg")} aria-invalid={!!e.capacidadKg} />
-        </Campo>
-        <Campo etiqueta="Volumen (m³)" ayuda="Vacío = el del tipo" error={e.volumenM3?.message}>
-          <Input inputMode="decimal" {...form.register("volumenM3")} aria-invalid={!!e.volumenM3} />
-        </Campo>
-        <Campo etiqueta="Habilitación CAN (CHEC / CRU)" error={e.habilitacionCan?.message}>
-          <Input className="font-mono" {...form.register("habilitacionCan")} />
-        </Campo>
-        <Campo etiqueta="GPS">
-          <Select {...form.register("gps")}>
-            <option value="">Sin dato</option>
-            <option value="ACTIVO">Activo</option>
-            <option value="INACTIVO">Inactivo</option>
-          </Select>
-        </Campo>
-      </div>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">Tracto camión</legend>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {texto("placaTracto", "Placa", { mono: true })}
+          {texto("marca", "Marca")}
+          {texto("modelo", "Modelo")}
+          {texto("anio", "Año")}
+          {texto("color", "Color")}
+          {texto("vin", "Número VIN", { mono: true })}
+          {texto("paisMatricula", "País de matrícula")}
+        </div>
+      </fieldset>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">Remolque / semirremolque</legend>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {texto("placaRemolque", "Placa", { mono: true })}
+          {texto("remolqueMarca", "Marca")}
+          {texto("remolqueTipo", "Tipo")}
+          {texto("remolqueAnio", "Año")}
+          {texto("remolquePais", "País de matrícula")}
+          {texto("remolqueHabilitacion", "Número de habilitación", { mono: true })}
+        </div>
+      </fieldset>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">Contenedor (si aplica)</legend>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {texto("contenedorNumero", "Número de contenedor", { mono: true })}
+          {texto("contenedorTipo", "Tipo")}
+          {texto("contenedorTaraKg", "Tara (kg)")}
+          {texto("contenedorCapacidad", "Capacidad")}
+          {texto("contenedorSello", "Sello de seguridad N.º", { mono: true })}
+        </div>
+      </fieldset>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">Datos para la verificación</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo etiqueta="Tipo de unidad">
+            <Select {...form.register("tipoVehiculoId")}>
+              <option value="">Sin tipo</option>
+              {tipos.data
+                ?.filter((t) => t.activo || t.id === unidad?.tipoVehiculoId)
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nombre}
+                  </option>
+                ))}
+            </Select>
+          </Campo>
+          <Campo etiqueta="Flota" error={e.transportistaId?.message}>
+            <Select {...form.register("transportistaId")} aria-invalid={!!e.transportistaId}>
+              <option value="">Elija…</option>
+              {transportistas.data
+                ?.filter((t) => t.activo || t.id === unidad?.transportistaId)
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.tipo === "PROPIO" ? `Propia · ${t.razonSocial}` : `Tercero · ${t.razonSocial}`}
+                  </option>
+                ))}
+            </Select>
+          </Campo>
+          {texto("capacidadKg", "Capacidad real (kg)")}
+          {texto("volumenM3", "Volumen (m³)", { ayuda: "Vacío = el del tipo" })}
+          {texto("habilitacionCan", "Habilitación CAN (CHEC / CRU)", { mono: true })}
+          <Campo etiqueta="GPS">
+            <Select {...form.register("gps")}>
+              <option value="">Sin dato</option>
+              <option value="ACTIVO">Activo</option>
+              <option value="INACTIVO">Inactivo</option>
+            </Select>
+          </Campo>
+        </div>
+      </fieldset>
     </DialogoFormulario>
+  );
+}
+
+/** Fotos de la unidad (R31): se listan, se descargan y, si el rol edita, se suben en JPG o PNG. */
+function BotonFotos({ unidad, editable }: { unidad: Unidad; editable: boolean }) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <>
+      <Button size="sm" variant="ghost" aria-label={`Fotos de ${unidad.placaTracto}`} onClick={() => setAbierto(true)}>
+        Fotos
+      </Button>
+      <Dialog open={abierto} onOpenChange={setAbierto}>
+        <DialogContent>
+          <DialogTitle>Fotos · {unidad.placaTracto}</DialogTitle>
+          <DialogDescription>Registro fotográfico de la unidad, en JPG o PNG de hasta 10 MB.</DialogDescription>
+          {abierto && <ListaFotos unidad={unidad} editable={editable} />}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function ListaFotos({ unidad, editable }: { unidad: Unidad; editable: boolean }) {
+  const fotos = useQuery({
+    queryKey: ["fotos", unidad.id],
+    queryFn: () => api.get<FotoUnidad[]>(`/unidades/${unidad.id}/fotos`),
+  });
+  const subir = useAccion((archivo: File) => api.subir(`/unidades/${unidad.id}/fotos`, archivo));
+  const [errorDescarga, setErrorDescarga] = useState<string | null>(null);
+
+  return (
+    <div className="mt-4 flex flex-col gap-3">
+      {fotos.isLoading && <Cargando />}
+      {fotos.error && <Aviso tono="no">{mensajeDeError(fotos.error)}</Aviso>}
+      {fotos.data && !fotos.data.length && <Vacio>La unidad no tiene fotos.</Vacio>}
+      {fotos.data && fotos.data.length > 0 && (
+        <ul className="divide-y divide-linea rounded-md border">
+          {fotos.data.map((f) => (
+            <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm">
+              <div>
+                <p className="font-medium">{f.nombre}</p>
+                <p className="text-xs text-muted-foreground">
+                  {fechaHora(f.subidoEn)} · {Math.max(1, Math.round(f.tamano / 1024))} KB
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Descargar ${f.nombre}`}
+                onClick={() =>
+                  api
+                    .descargar(`/unidades/${unidad.id}/fotos/${f.id}`, f.nombre)
+                    .catch((e) => setErrorDescarga(mensajeDeError(e)))
+                }
+              >
+                Descargar
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {editable && (
+        <Button variant="outline" asChild>
+          <label className="cursor-pointer">
+            {subir.enviando ? "Subiendo…" : "Subir foto"}
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+              className="sr-only"
+              disabled={subir.enviando}
+              onChange={(e) => {
+                const archivo = e.target.files?.[0];
+                if (archivo) subir.ejecutar(archivo);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </Button>
+      )}
+      {(subir.error || errorDescarga) && <Aviso tono="no">{subir.error ?? errorDescarga}</Aviso>}
+    </div>
   );
 }

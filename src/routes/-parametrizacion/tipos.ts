@@ -5,7 +5,7 @@ export type Desactivable = { activo: boolean; motivoEstado: string | null };
 export type ResumenDocumentos = "VIGENTES" | "POR_REVISAR" | "VENCIDOS";
 export type EstadoDocumento = "VIGENTE" | "POR_VENCER" | "VENCIDO" | "FALTANTE" | "SIN_FECHA";
 export type EstadoCalificacion = "EN_CALIFICACION" | "APROBADO" | "SUSPENDIDO";
-export type AplicaA = "UNIDAD" | "CHOFER" | "TRANSPORTISTA";
+export type AplicaA = "UNIDAD" | "CHOFER" | "TRANSPORTISTA" | "CLIENTE";
 
 export type FlotaRef = { id: number; razonSocial: string; tipo: "PROPIO" | "TERCERO"; estado: EstadoCalificacion };
 
@@ -24,8 +24,23 @@ export type Unidad = Desactivable & {
   id: number;
   placaTracto: string;
   placaRemolque: string | null;
+  // Tracto camión, remolque y contenedor (formato 5 · Registro de vehículo)
   marca: string | null;
+  modelo: string | null;
   anio: string | null;
+  color: string | null;
+  vin: string | null;
+  paisMatricula: string | null;
+  remolqueMarca: string | null;
+  remolqueTipo: string | null;
+  remolqueAnio: string | null;
+  remolquePais: string | null;
+  remolqueHabilitacion: string | null;
+  contenedorNumero: string | null;
+  contenedorTipo: string | null;
+  contenedorTaraKg: string | null;
+  contenedorCapacidad: string | null;
+  contenedorSello: string | null;
   tipoVehiculoId: number | null;
   transportistaId: number;
   capacidadKg: string | null;
@@ -40,10 +55,17 @@ export type Unidad = Desactivable & {
 export type Chofer = Desactivable & {
   id: number;
   nombre: string;
+  // Datos del formato 5 · Registro conductor y auxiliar
+  tipoDocumento: TipoDocumentoPersona;
   documento: string;
   nacionalidad: string | null;
+  fechaNacimiento: string | null;
+  direccion: string | null;
+  telefono: string | null;
+  correo: string | null;
   licenciaNumero: string | null;
   licenciaCategoria: string | null;
+  licenciaPais: string | null;
   licenciaVence: string | null;
   experienciaAnios: number | null;
   transportistaId: number;
@@ -64,8 +86,26 @@ export type TipoDocumento = Desactivable & {
 
 export type DocumentoDelTitular = {
   tipo: TipoDocumento;
-  documento: { id: number; numero: string | null; vence: string | null } | null;
+  documento: {
+    id: number;
+    numero: string | null;
+    vence: string | null;
+    tieneArchivo: boolean;
+    archivoNombre: string | null;
+    archivoSubidoEn: string | null;
+  } | null;
   estado: EstadoDocumento;
+};
+
+export type TipoDocumentoPersona = "CEDULA" | "PASAPORTE" | "OTRO";
+
+export type FotoUnidad = {
+  id: number;
+  unidadId: number;
+  nombre: string;
+  mime: string;
+  tamano: number;
+  subidoEn: string;
 };
 
 export type Regla = Desactivable & {
