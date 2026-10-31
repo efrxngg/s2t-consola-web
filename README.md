@@ -4,6 +4,7 @@ Consola del personal interno (Comercial, Operaciones y Gerencia) del MVP del Mó
 
 - PRD: [docs/prd-mvp.md](docs/prd-mvp.md)
 - Mockups de referencia: [docs/mockups/](docs/mockups/README.md)
+- Formatos originales de la empresa: [docs/formatos/](docs/formatos/)
 
 ## Pantallas
 
@@ -13,10 +14,11 @@ Consola del personal interno (Comercial, Operaciones y Gerencia) del MVP del Mó
 | `/` | Tablero: conteo por estado, búsqueda, «Requiere atención», documentos por vencer, exportar a Excel | R01, R02, R21 |
 | `/solicitudes/nueva` | Solicitud de cotización con cliente registrado o prospecto y respaldo PDF/.eml | R03, R04, R05 |
 | `/expedientes/:id` | Paso 1 · solicitud, cliente y respaldos | R03–R05 |
-| `/expedientes/:id/cotizacion` | Paso 2 · ruta autorizada, tipo de vehículo, tarifa, ajuste, recargos, valor manual, envío, aceptación, vista PDF | R06–R08, R19, R20, R24 |
-| `/expedientes/:id/verificacion` | Paso 3 · unidades y choferes: Cumple, Por confirmar o No cumple | R09, R10, R23, R26 |
+| `/expedientes/:id/cotizacion` | Paso 2 · ruta autorizada, tipo de vehículo, tarifa, ajuste, rubros del formato 2, valor manual, envío, aceptación e impresión según el formato 2 | R06–R08, R19, R20, R24, R27 |
+| `/expedientes/:id/verificacion` | Paso 3 · unidades, chofer y auxiliar: Cumple, Por confirmar o No cumple | R09, R10, R23, R26, R28 |
 | `/expedientes/:id/aprobacion` | Paso 4 · aprobar o rechazar con motivo | R11, R12 |
-| `/parametrizacion` | Rutas, tarifas e IVA, vehículos, choferes, transportistas y documentos | R13–R15, R23, R25, R26 |
+| `/parametrizacion` | Rutas, tarifas e IVA; unidades con tracto, remolque, contenedor y fotos; choferes con datos personales y licencia; transportistas; documentos con archivo | R13–R15, R23, R25, R26, R28, R29, R31 |
+| `/clientes`, `/clientes/:id` | Clientes: alta como prospecto, ficha con los 9 documentos del formato 4 y paso a Registrado | R30, R31 |
 | `/accesos` | Usuarios, roles, permisos, asignación y auditoría | R16, R22 |
 
 ## Seguridad simulada

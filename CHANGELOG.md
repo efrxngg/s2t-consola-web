@@ -2,6 +2,21 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.2.0] - 2026-10-31
+
+### Añadido
+
+- PRD v1.1 y formatos originales de la empresa en `docs/formatos/`.
+- Cotización impresa según el formato 2: datos completos del cliente, descripción del servicio, condiciones comerciales, aceptación del cliente y «Elaborado por» con nombre y cargo; rubros sugeridos (cargue y descargue, custodia, otros servicios) al armar una cotización nueva (R27).
+- Conductor auxiliar en la verificación y la aprobación cuando la regla lo exige; ficha del chofer con tipo de documento, fecha de nacimiento, dirección, teléfono, correo y país de la licencia (R28).
+- Ficha de la unidad con tracto, remolque y contenedor por separado (R29).
+- Pantalla de Clientes: listado, alta como prospecto, ficha con los 9 documentos, archivos y paso a Registrado (R30).
+- Archivo PDF o imagen en los documentos de la flota y de clientes, y fotos de la unidad (R31).
+
+### Corregido
+
+- Los formularios de unidad, chofer y regla conservan la flota, el tipo y la clase elegidos aunque sus listas carguen después.
+
 ## [0.1.0] - 2026-10-30
 
 ### Añadido
