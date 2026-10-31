@@ -34,6 +34,19 @@ type Borrador = {
 };
 
 let secuencia = 0;
+
+/**
+ * Rubros del formato «2. Modelo cotización» además del servicio de transporte. Sin valor no se
+ * guardan ni suman: quedan como guía para quien cotiza.
+ */
+function rubrosSugeridos(custodia: boolean): Linea[] {
+  return ["Cargue y descargue", ...(custodia ? ["Custodia"] : []), "Otros servicios"].map((descripcion) => ({
+    clave: ++secuencia,
+    descripcion,
+    cantidad: "1",
+    valorUnitario: "",
+  }));
+}
 const local = (x: string | null | undefined) => (x ? x.replace(".", ",") : "");
 
 function borradorInicial(exp: Expediente): Borrador {
@@ -46,12 +59,14 @@ function borradorInicial(exp: Expediente): Borrador {
     especialFrontera: c?.ruta.frontera ?? "",
     tipoVehiculoId: c?.tipoVehiculoId ?? null,
     valorAjustado: c?.valorManual || c?.valorAjustado ? local(c?.valorAjustado) : "",
-    lineas: (c?.lineas ?? []).map((l) => ({
-      clave: ++secuencia,
-      descripcion: l.descripcion,
-      cantidad: local(l.cantidad),
-      valorUnitario: local(l.valorUnitario),
-    })),
+    lineas: c
+      ? c.lineas.map((l) => ({
+          clave: ++secuencia,
+          descripcion: l.descripcion,
+          cantidad: local(l.cantidad),
+          valorUnitario: local(l.valorUnitario),
+        }))
+      : rubrosSugeridos(exp.solicitud.requiereCustodia),
     vigenciaDias: c?.vigenciaDias != null ? String(c.vigenciaDias) : "",
     formaPago: c?.formaPago ?? "",
     transitoDias: c?.transitoDias != null ? String(c.transitoDias) : "",
