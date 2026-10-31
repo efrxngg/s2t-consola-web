@@ -111,6 +111,27 @@ comprobar("Quien creó la solicitud no la aprueba (R12)", autoaprobacion.status 
 const ajeno = await llamar(COMERCIAL, "GET", `/expedientes/${propio.json?.id}`);
 comprobar("Un comercial no abre el expediente de otro (R01)", ajeno.status === 403);
 
+// R30: un prospecto no pasa a Registrado sin sus 9 documentos.
+const identificacion = `17${Date.now().toString().slice(-8)}001`;
+const prospecto = await llamar(COMERCIAL, "POST", "/clientes", {
+  razonSocial: "Cliente E2E S.A.",
+  identificacion,
+  direccion: null,
+  contacto: "Contacto E2E",
+  telefono: "0990000000",
+  correo: "e2e@cliente.test",
+});
+comprobar("Comercial registra un cliente como prospecto (R30)", prospecto.json?.estado === "PROSPECTO", prospecto.json);
+comprobar("La ficha trae los 9 documentos del formato 4", prospecto.json?.documentos?.length === 9);
+const registro = await llamar(COMERCIAL, "POST", `/clientes/${prospecto.json?.id}/registro`);
+comprobar(
+  "Sin documentos no pasa a Registrado",
+  registro.json?.error?.codigo === "DOCUMENTOS_INCOMPLETOS",
+  registro.json,
+);
+const altaOperaciones = await llamar(OPERACIONES, "POST", "/clientes", {});
+comprobar("Operaciones no registra clientes", altaOperaciones.status === 403);
+
 const auditoria = await llamar(GERENCIA, "GET", "/auditoria?accion=solicitud.aprobar");
 comprobar("La aprobación queda en la auditoría", Array.isArray(auditoria.json) && auditoria.json.length > 0);
 
