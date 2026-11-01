@@ -1,12 +1,13 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useQuery } from "@tanstack/react-query";
-import { PaperclipIcon, SearchIcon } from "lucide-react";
+import { ArrowLeftRightIcon, HistoryIcon, PaperclipIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, ErrorApi, mensajeDeError } from "@/api/cliente";
-import type { ClaseCarga, Cliente, Expediente } from "@/api/tipos";
+import type { ClaseCarga, Cliente, Expediente, Localidad, RutaReciente, RutaSugerida } from "@/api/tipos";
 import { Aviso, Campo } from "@/components/comunes";
+import { SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalidad";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -43,10 +44,14 @@ const Esquema = v.pipe(
     direccion: v.string(),
     canal: v.picklist(["CORREO", "TELEFONO", "WHATSAPP", "PORTAL"]),
     servicio: v.picklist(["NACIONAL", "INTERNACIONAL"]),
-    origen: obligatorio("Indique el origen"),
-    destino: obligatorio("Indique el destino"),
+    // Origen y destino: localidad del catálogo (id) o ciudad escrita que no está en él (id null).
+    origenId: v.nullable(v.number()),
+    origen: v.string(),
+    destinoId: v.nullable(v.number()),
+    destino: v.string(),
     exportador: v.string(),
     direccionCargue: v.string(),
+    direccionEntrega: v.string(),
     fechaCargue: v.pipe(v.string(), v.isoDate("Indique la fecha estimada de cargue")),
     tipoCarga: obligatorio("Describa el tipo de carga"),
     claseCarga: obligatorio("Elija la clase de carga"),
@@ -57,6 +62,14 @@ const Esquema = v.pipe(
     requiereCustodia: v.boolean(),
     condiciones: v.string(),
   }),
+  v.forward(
+    v.check((d) => d.origenId != null || d.origen.trim() !== "", "Indique el origen"),
+    ["origen"],
+  ),
+  v.forward(
+    v.check((d) => d.destinoId != null || d.destino.trim() !== "", "Indique el destino"),
+    ["destino"],
+  ),
   v.forward(
     v.check((d) => d.tipoCliente === "nuevo" || d.clienteId != null, "Busque y elija un cliente registrado"),
     ["clienteId"],
@@ -86,6 +99,12 @@ type Valores = v.InferOutput<typeof Esquema>;
 
 const vacio = (x: string) => (x.trim() ? x.trim() : null);
 
+/** Entre ciudades del catálogo el servicio sale de los países; si falta una, lo elige el usuario. */
+function servicioDeducido(origen: Localidad | undefined, destino: Localidad | undefined) {
+  if (!origen || !destino) return null;
+  return origen.pais === destino.pais ? ("NACIONAL" as const) : ("INTERNACIONAL" as const);
+}
+
 function aCuerpo(d: Valores) {
   return {
     cliente:
@@ -103,10 +122,13 @@ function aCuerpo(d: Valores) {
           },
     canal: d.canal,
     servicio: d.servicio,
-    origen: d.origen,
-    destino: d.destino,
+    origenId: d.origenId,
+    origen: vacio(d.origen),
+    destinoId: d.destinoId,
+    destino: vacio(d.destino),
     exportador: vacio(d.exportador),
     direccionCargue: vacio(d.direccionCargue),
+    direccionEntrega: vacio(d.direccionEntrega),
     fechaCargue: d.fechaCargue,
     tipoCarga: d.tipoCarga,
     claseCarga: d.claseCarga,
@@ -133,10 +155,13 @@ function valoresIniciales(exp?: Expediente): Valores {
     direccion: "",
     canal: s?.canal ?? "CORREO",
     servicio: s?.servicio ?? "INTERNACIONAL",
+    origenId: s?.origenId ?? null,
     origen: s?.origen ?? "",
+    destinoId: s?.destinoId ?? null,
     destino: s?.destino ?? "",
     exportador: s?.exportador ?? "",
     direccionCargue: s?.direccionCargue ?? "",
+    direccionEntrega: s?.direccionEntrega ?? "",
     fechaCargue: s?.fechaCargue ?? "",
     tipoCarga: s?.tipoCarga ?? "",
     claseCarga: s?.claseCarga ?? "",
@@ -172,7 +197,35 @@ export function FormularioSolicitud({
   const [siguiente, setSiguiente] = useState<"guardar" | "cotizar">("guardar");
 
   const tipoCliente = watch("tipoCliente");
-  const servicio = watch("servicio");
+  const clienteId = watch("clienteId");
+  const [origenId, origen, destinoId, destino] = watch(["origenId", "origen", "destinoId", "destino"]);
+
+  const localidades = useLocalidades();
+  const lista = localidades.data ?? [];
+  const deducido = servicioDeducido(
+    lista.find((l) => l.id === origenId),
+    lista.find((l) => l.id === destinoId),
+  );
+  const servicio = deducido ?? watch("servicio");
+  const sugerida = useQuery({
+    queryKey: ["ruta-sugerida", origenId, destinoId],
+    queryFn: () => api.get<RutaSugerida | null>(`/rutas/sugerida?origenId=${origenId}&destinoId=${destinoId}`),
+    enabled: origenId != null && destinoId != null,
+  });
+  const recientes = useQuery({
+    queryKey: ["rutas-recientes", clienteId],
+    queryFn: () => api.get<RutaReciente[]>(`/clientes/${clienteId}/rutas-recientes`),
+    enabled: tipoCliente === "registrado" && clienteId != null,
+  });
+
+  const fijarLugar = (lado: "origen" | "destino", id: number | null, texto: string) => {
+    setValue(`${lado}Id`, id);
+    setValue(lado, texto, { shouldValidate: formState.isSubmitted });
+  };
+  const invertir = () => {
+    fijarLugar("origen", destinoId, destino);
+    fijarLugar("destino", origenId, origen);
+  };
 
   const clases = useQuery({ queryKey: ["clases-carga"], queryFn: () => api.get<ClaseCarga[]>("/clases-carga") });
   const clientes = useQuery({
@@ -184,7 +237,7 @@ export function FormularioSolicitud({
   async function guardar(d: Valores) {
     setErrorGeneral(null);
     try {
-      const cuerpo = aCuerpo(d);
+      const cuerpo = aCuerpo({ ...d, servicio });
       let exp = expediente
         ? await api.put<Expediente>(`/expedientes/${expediente.id}/solicitud`, cuerpo)
         : await api.post<Expediente>("/expedientes", cuerpo);
@@ -334,32 +387,115 @@ export function FormularioSolicitud({
           )}
         </Card>
 
-        <Card aria-labelledby="car-h">
+        <Card aria-labelledby="rut-h">
           <CardHeader>
-            <CardTitle id="car-h">Servicio y carga</CardTitle>
-            <fieldset className="flex gap-1">
+            <div>
+              <CardTitle id="rut-h">Ruta</CardTitle>
+              <p className="mt-1 text-[13px] text-muted-foreground">
+                {deducido
+                  ? "El servicio sale de los países de origen y destino."
+                  : "Elija las ciudades del catálogo; si una no está, indique el servicio."}
+              </p>
+            </div>
+            <fieldset className="flex gap-1" disabled={!!deducido}>
               <legend className="sr-only">Tipo de servicio</legend>
-              {(["NACIONAL", "INTERNACIONAL"] as const).map((s) => (
+              {(["NACIONAL", "INTERNACIONAL"] as const).map((x) => (
                 <button
-                  key={s}
+                  key={x}
                   type="button"
-                  aria-pressed={servicio === s}
-                  className={alternar(servicio === s)}
-                  onClick={() => setValue("servicio", s)}
+                  aria-pressed={servicio === x}
+                  className={cn(alternar(servicio === x), deducido && servicio !== x && "opacity-50")}
+                  onClick={() => setValue("servicio", x)}
                 >
-                  {s === "NACIONAL" ? "Nacional" : "Internacional"}
+                  {x === "NACIONAL" ? "Nacional" : "Internacional"}
                 </button>
               ))}
             </fieldset>
           </CardHeader>
           <div className="flex flex-col gap-4">
+            {recientes.data && recientes.data.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                  <HistoryIcon className="size-4" aria-hidden /> Rutas recientes del cliente:
+                </span>
+                {recientes.data.map((r) => {
+                  const activa = r.origenId === origenId && r.destinoId === destinoId;
+                  return (
+                    <button
+                      key={`${r.origenId}-${r.destinoId}`}
+                      type="button"
+                      aria-pressed={activa}
+                      className={cn(
+                        "rounded-full border px-3 py-1 text-[13px]",
+                        activa ? "border-primary bg-primary/10" : "bg-card hover:bg-muted",
+                      )}
+                      onClick={() => {
+                        fijarLugar("origen", r.origenId, r.origen);
+                        fijarLugar("destino", r.destinoId, r.destino);
+                      }}
+                    >
+                      {r.origen.split(",")[0]} → {r.destino.split(",")[0]}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <div className="grid items-start gap-3 sm:grid-cols-[1fr_auto_1fr]">
+              <SelectorLocalidad
+                etiqueta="Origen"
+                valor={{ id: origenId, texto: origen }}
+                onCambio={(x) => fijarLugar("origen", x.id, x.texto)}
+                localidades={lista}
+                permitirTexto
+                error={errores.origen?.message}
+                placeholder="Ej.: Manta"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-10 justify-self-center sm:mt-6"
+                aria-label="Invertir origen y destino"
+                title="Invertir origen y destino"
+                onClick={invertir}
+              >
+                <ArrowLeftRightIcon className="rotate-90 sm:rotate-0" aria-hidden />
+              </Button>
+              <SelectorLocalidad
+                etiqueta="Destino"
+                valor={{ id: destinoId, texto: destino }}
+                onCambio={(x) => fijarLugar("destino", x.id, x.texto)}
+                localidades={lista}
+                permitirTexto
+                error={errores.destino?.message}
+                placeholder="Ej.: Cali"
+              />
+            </div>
+            <EstadoRuta
+              origenId={origenId}
+              destinoId={destinoId}
+              origen={origen}
+              destino={destino}
+              sugerida={sugerida.data}
+              consultando={sugerida.isFetching}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo etiqueta="Origen" error={errores.origen?.message}>
-                <Input {...register("origen")} placeholder="Manta, Ecuador" aria-invalid={!!errores.origen} />
+              <Campo etiqueta="Dirección de cargue">
+                <Input {...register("direccionCargue")} placeholder="Bodega, calle y referencia" />
               </Campo>
-              <Campo etiqueta="Destino" error={errores.destino?.message}>
-                <Input {...register("destino")} placeholder="Cali, Colombia" aria-invalid={!!errores.destino} />
+              <Campo etiqueta="Dirección de entrega">
+                <Input {...register("direccionEntrega")} placeholder="Bodega, calle y referencia" />
               </Campo>
+            </div>
+          </div>
+        </Card>
+
+        <Card aria-labelledby="car-h">
+          <CardHeader>
+            <CardTitle id="car-h">Carga</CardTitle>
+          </CardHeader>
+          <div className="flex flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Campo etiqueta="Exportador / remitente">
                 <Input {...register("exportador")} />
               </Campo>
@@ -372,9 +508,6 @@ export function FormularioSolicitud({
                 />
               </Campo>
             </div>
-            <Campo etiqueta="Dirección de cargue">
-              <Input {...register("direccionCargue")} />
-            </Campo>
 
             <div className="rounded-md border border-alerta-borde/60 bg-alerta/40 p-4">
               <p className="mb-3 text-[13px] font-medium text-alerta-texto">
@@ -516,5 +649,54 @@ export function FormularioSolicitud({
         </div>
       </aside>
     </form>
+  );
+}
+
+/** Lo que pasará con la ruta en la cotización, según el origen y el destino elegidos. */
+function EstadoRuta({
+  origenId,
+  destinoId,
+  origen,
+  destino,
+  sugerida,
+  consultando,
+}: {
+  origenId: number | null;
+  destinoId: number | null;
+  origen: string;
+  destino: string;
+  sugerida: RutaSugerida | null | undefined;
+  consultando: boolean;
+}) {
+  if (!origen.trim() || !destino.trim()) return null;
+  if (origenId == null || destinoId == null) {
+    const cual = origenId == null ? origen : destino;
+    return (
+      <Aviso titulo="Se cotizará como ruta especial">
+        «{cual}» no está en el catálogo de localidades. La cotización necesitará la aprobación de Gerencia.
+      </Aviso>
+    );
+  }
+  if (sugerida === undefined) {
+    return consultando ? <p className="text-sm text-muted-foreground">Buscando ruta autorizada…</p> : null;
+  }
+  if (!sugerida) {
+    return (
+      <Aviso titulo="Sin ruta autorizada entre estas ciudades">
+        Se cotizará como ruta especial con aprobación de Gerencia.
+      </Aviso>
+    );
+  }
+  const detalle = [
+    sugerida.servicio === "INTERNACIONAL" ? "Internacional" : "Nacional",
+    sugerida.frontera && `frontera ${sugerida.frontera}`,
+    sugerida.transitoDias != null && `${sugerida.transitoDias} días de tránsito`,
+    sugerida.distanciaKm != null && `${sugerida.distanciaKm} km`,
+  ].filter(Boolean);
+  return (
+    <Aviso tono="ok" titulo={`Ruta autorizada: ${sugerida.nombre}`}>
+      <span>{sugerida.tramos.join(" → ")}</span>
+      <span>{detalle.join(" · ")}</span>
+    </Aviso>
   );
 }

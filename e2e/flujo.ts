@@ -42,12 +42,17 @@ function enDias(dias: number) {
   return d.toISOString().slice(0, 10);
 }
 
+// Origen y destino del catálogo de localidades: el servicio se deduce de los países.
+const lugares = (await llamar(COMERCIAL, "GET", "/localidades?activas=true")).json as { id: number; ciudad: string }[];
+const lugar = (ciudad: string) => lugares.find((l) => l.ciudad === ciudad)?.id;
+comprobar("El catálogo de localidades trae Manta y Cali", !!lugar("Manta") && !!lugar("Cali"));
+
 const solicitud = {
   cliente: { id: 1 },
   canal: "CORREO",
-  servicio: "INTERNACIONAL",
-  origen: "Manta, Ecuador",
-  destino: "Cali, Colombia",
+  origenId: lugar("Manta"),
+  destinoId: lugar("Cali"),
+  direccionEntrega: "Bodega Yumbo, Cali",
   fechaCargue: enDias(10),
   tipoCarga: "Pegamentos varios",
   claseCarga: "FRAGIL",
@@ -68,6 +73,11 @@ comprobar("Sin X-User/X-Role el BFF rechaza", (await llamar(null, "GET", "/table
 const exp = await llamar(COMERCIAL, "POST", "/expedientes", solicitud);
 comprobar("Comercial registra la solicitud y abre el expediente", exp.status === 201, exp.json);
 const id = exp.json?.id;
+comprobar(
+  "La solicitud deduce el servicio internacional y sugiere la ruta Manta → Cali",
+  exp.json?.solicitud?.servicio === "INTERNACIONAL" && exp.json?.rutaSugerida?.id === 1,
+  exp.json?.rutaSugerida,
+);
 
 const cot = await llamar(COMERCIAL, "PUT", `/expedientes/${id}/cotizacion`, cotizacion);
 comprobar("La cotización precarga USD 1.830 y suma USD 2.047,09", cot.json?.cotizacion?.total === "2047.09", cot.json);

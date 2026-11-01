@@ -57,6 +57,7 @@ function PasoSolicitud() {
             <Dato etiqueta="Exportador / remitente">{s.exportador ?? "—"}</Dato>
             <Dato etiqueta="Fecha estimada de cargue">{fecha(s.fechaCargue)}</Dato>
             <Dato etiqueta="Dirección de cargue">{s.direccionCargue ?? "—"}</Dato>
+            <Dato etiqueta="Dirección de entrega">{s.direccionEntrega ?? "—"}</Dato>
             <Dato etiqueta="Tipo de carga">{s.tipoCarga}</Dato>
             <Dato etiqueta="Clase de carga">{s.claseCarga.charAt(0) + s.claseCarga.slice(1).toLowerCase()}</Dato>
             <Dato etiqueta="Tonelaje (peso bruto)">{cantidad(s.pesoKg, "kg")}</Dato>

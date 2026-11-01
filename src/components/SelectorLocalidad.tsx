@@ -1,0 +1,220 @@
+import { useQuery } from "@tanstack/react-query";
+import { MapPinIcon } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { api } from "@/api/cliente";
+import type { Localidad } from "@/api/tipos";
+import { Input, Label } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+/** Lo elegido: una localidad del catálogo (id) o, si se permite, una ciudad escrita (id null). */
+export type ValorLocalidad = { id: number | null; texto: string };
+
+export const VACIO: ValorLocalidad = { id: null, texto: "" };
+
+/** Texto con que la API guarda la localidad en la solicitud: «Manta, Ecuador». */
+export const nombreLocalidad = (l: Pick<Localidad, "ciudad" | "pais">) => `${l.ciudad}, ${l.pais}`;
+
+const normalizar = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+
+/** Localidades activas del catálogo, para los selectores de origen y destino. */
+export function useLocalidades() {
+  return useQuery({
+    queryKey: ["localidades", "activas"],
+    queryFn: () => api.get<Localidad[]>("/localidades?activas=true"),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/**
+ * Campo con búsqueda (combobox) para elegir una ciudad del catálogo de localidades.
+ * Busca por ciudad, provincia o país, sin importar tildes. Con permitirTexto acepta una
+ * ciudad que no está en el catálogo, marcada como no catalogada.
+ */
+export function SelectorLocalidad({
+  etiqueta,
+  valor,
+  onCambio,
+  localidades,
+  permitirTexto = false,
+  error,
+  placeholder = "Escriba la ciudad",
+  className,
+}: {
+  etiqueta: string;
+  valor: ValorLocalidad;
+  onCambio: (v: ValorLocalidad) => void;
+  localidades: Localidad[];
+  permitirTexto?: boolean;
+  error?: string;
+  placeholder?: string;
+  className?: string;
+}) {
+  const id = useId();
+  const [abierto, setAbierto] = useState(false);
+  const [activa, setActiva] = useState(0);
+  const elegida = valor.id != null ? localidades.find((l) => l.id === valor.id) : undefined;
+
+  const opciones = useMemo(() => {
+    const q = normalizar(valor.texto);
+    // Con una localidad ya elegida se muestra la lista completa para cambiarla.
+    if (!q || elegida) return localidades.slice(0, 50);
+    const empieza: Localidad[] = [];
+    const contiene: Localidad[] = [];
+    for (const l of localidades) {
+      const ciudad = normalizar(l.ciudad);
+      if (ciudad.startsWith(q)) empieza.push(l);
+      else if (normalizar(`${l.ciudad} ${l.provincia} ${l.pais}`).includes(q)) contiene.push(l);
+    }
+    return [...empieza, ...contiene].slice(0, 50);
+  }, [valor.texto, localidades, elegida]);
+
+  const escrita = valor.texto.trim();
+  const ofrecerTexto =
+    permitirTexto &&
+    !elegida &&
+    escrita.length > 1 &&
+    !opciones.some((l) => normalizar(l.ciudad) === normalizar(escrita.split(",")[0] ?? ""));
+  const total = opciones.length + (ofrecerTexto ? 1 : 0);
+
+  const elegir = (l: Localidad) => {
+    onCambio({ id: l.id, texto: nombreLocalidad(l) });
+    setAbierto(false);
+  };
+  const usarTexto = () => {
+    onCambio({ id: null, texto: escrita });
+    setAbierto(false);
+  };
+  const confirmar = (i: number) => {
+    const l = opciones[i];
+    if (l) elegir(l);
+    else if (ofrecerTexto) usarTexto();
+  };
+
+  // Al salir sin elegir: si lo escrito coincide con una sola ciudad del catálogo, se toma esa.
+  const alSalir = () => {
+    setAbierto(false);
+    if (elegida || !escrita) return;
+    const ciudad = normalizar(escrita.split(",")[0] ?? "");
+    const iguales = localidades.filter(
+      (l) => normalizar(l.ciudad) === ciudad || normalizar(nombreLocalidad(l)) === normalizar(escrita),
+    );
+    if (iguales.length === 1 && iguales[0]) elegir(iguales[0]);
+  };
+
+  const ayuda = elegida
+    ? `${elegida.provincia} · ${elegida.pais}`
+    : escrita && valor.id == null && permitirTexto && !abierto
+      ? "No está en el catálogo: se cotizará como ruta especial"
+      : null;
+
+  return (
+    <div className={cn("relative flex flex-col gap-1.5", className)}>
+      <Label htmlFor={id}>{etiqueta}</Label>
+      <div className="relative">
+        <MapPinIcon className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden />
+        <Input
+          id={id}
+          role="combobox"
+          aria-expanded={abierto}
+          aria-controls={`${id}-lista`}
+          aria-autocomplete="list"
+          aria-activedescendant={abierto && total ? `${id}-op-${activa}` : undefined}
+          aria-invalid={!!error}
+          aria-describedby={ayuda || error ? `${id}-nota` : undefined}
+          autoComplete="off"
+          className="pl-9"
+          placeholder={placeholder}
+          value={valor.texto}
+          onFocus={(e) => {
+            e.currentTarget.select();
+            setAbierto(true);
+            setActiva(0);
+          }}
+          onBlur={alSalir}
+          onChange={(e) => {
+            onCambio({ id: null, texto: e.target.value });
+            setAbierto(true);
+            setActiva(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              setAbierto(true);
+              if (total) setActiva((a) => (a + (e.key === "ArrowDown" ? 1 : total - 1)) % total);
+            } else if (e.key === "Enter" && abierto && total) {
+              e.preventDefault();
+              confirmar(activa);
+            } else if (e.key === "Escape") {
+              setAbierto(false);
+            }
+          }}
+        />
+      </div>
+      {abierto && total > 0 && (
+        <div
+          id={`${id}-lista`}
+          role="listbox"
+          aria-label={etiqueta}
+          className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-md border bg-popover py-1 text-popover-foreground shadow-md"
+        >
+          {opciones.map((l, i) => (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: el teclado se maneja en el campo (patrón combobox)
+            <div
+              key={l.id}
+              id={`${id}-op-${i}`}
+              role="option"
+              tabIndex={-1}
+              aria-selected={i === activa}
+              className={cn(
+                "flex cursor-pointer items-baseline justify-between gap-3 px-3 py-2 text-sm",
+                i === activa && "bg-muted",
+              )}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setActiva(i)}
+              onClick={() => elegir(l)}
+            >
+              <span className="font-medium">{l.ciudad}</span>
+              <span className="text-xs text-muted-foreground">
+                {l.provincia} · {l.pais}
+              </span>
+            </div>
+          ))}
+          {ofrecerTexto && (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: el teclado se maneja en el campo (patrón combobox)
+            <div
+              id={`${id}-op-${opciones.length}`}
+              role="option"
+              tabIndex={-1}
+              aria-selected={activa === opciones.length}
+              className={cn("cursor-pointer border-t px-3 py-2 text-sm", activa === opciones.length && "bg-muted")}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setActiva(opciones.length)}
+              onClick={usarTexto}
+            >
+              Usar «{escrita}» <span className="text-xs text-muted-foreground">(ciudad no catalogada)</span>
+            </div>
+          )}
+        </div>
+      )}
+      {abierto && total === 0 && escrita && (
+        <p className="absolute top-full right-0 left-0 z-20 mt-1 rounded-md border bg-popover px-3 py-2 text-sm text-muted-foreground shadow-md">
+          No hay ciudades con «{escrita}» en el catálogo.
+        </p>
+      )}
+      {(error || ayuda) && (
+        <span
+          id={`${id}-nota`}
+          role={error ? "alert" : undefined}
+          className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}
+        >
+          {error ?? ayuda}
+        </span>
+      )}
+    </div>
+  );
+}

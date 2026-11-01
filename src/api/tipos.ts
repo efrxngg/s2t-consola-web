@@ -29,13 +29,27 @@ export type Cliente = {
   estado: "PROSPECTO" | "REGISTRADO";
 };
 
+/** Ciudad del catálogo; la pareja origen → destino define la ruta autorizada. */
+export type Localidad = {
+  id: number;
+  ciudad: string;
+  provincia: string;
+  pais: string;
+  activo: boolean;
+  motivoEstado: string | null;
+};
+
 export type Solicitud = {
   canal: "CORREO" | "TELEFONO" | "WHATSAPP" | "PORTAL";
   servicio: Servicio;
+  // null = ciudad escrita que no está en el catálogo
+  origenId: number | null;
   origen: string;
+  destinoId: number | null;
   destino: string;
   exportador: string | null;
   direccionCargue: string | null;
+  direccionEntrega: string | null;
   fechaCargue: string;
   tipoCarga: string;
   claseCarga: string;
@@ -193,6 +207,7 @@ export type Expediente = {
   decididoEn: string | null;
   cliente: Cliente;
   solicitud: Solicitud;
+  rutaSugerida: RutaSugerida | null;
   cotizacion: Cotizacion | null;
   asignacion: Asignacion | null;
   adjuntos: Adjunto[];
@@ -260,9 +275,30 @@ export type Tablero = {
   acciones: { crearSolicitud: boolean };
 };
 
+/** Ruta autorizada activa entre las localidades de la solicitud. */
+export type RutaSugerida = {
+  id: number;
+  nombre: string;
+  tramos: string[];
+  servicio: Servicio;
+  frontera: string | null;
+  distanciaKm: number | null;
+  transitoDias: number | null;
+};
+
+export type RutaReciente = {
+  origenId: number;
+  origen: string;
+  destinoId: number;
+  destino: string;
+  servicio: Servicio;
+};
+
 export type Ruta = {
   id: number;
   nombre: string;
+  origenId: number | null;
+  destinoId: number | null;
   origen: string;
   destino: string;
   tramos: string[];

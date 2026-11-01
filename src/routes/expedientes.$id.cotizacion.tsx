@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, mensajeDeError } from "@/api/cliente";
 import type { CalculoCotizacion, Expediente, Ruta, TipoVehiculo } from "@/api/tipos";
 import { Aviso, Campo, Cargando, Dato, Mono } from "@/components/comunes";
+import { nombreLocalidad, SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalidad";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,8 +53,8 @@ const local = (x: string | null | undefined) => (x ? x.replace(".", ",") : "");
 function borradorInicial(exp: Expediente): Borrador {
   const c = exp.cotizacion;
   return {
-    rutaId: c?.ruta.rutaId ?? null,
-    especial: c?.ruta.especial ?? false,
+    rutaId: c ? c.ruta.rutaId : (exp.rutaSugerida?.id ?? null),
+    especial: c ? c.ruta.especial : !exp.rutaSugerida,
     especialOrigen: c?.ruta.especial ? (c.ruta.tramos[0] ?? "") : exp.solicitud.origen,
     especialDestino: c?.ruta.especial ? (c.ruta.tramos.at(-1) ?? "") : exp.solicitud.destino,
     especialFrontera: c?.ruta.frontera ?? "",
@@ -119,10 +120,16 @@ function PasoCotizacion() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [imprimir, setImprimir] = useState(false);
+  // Con la ruta de la solicitud a la vista, las demás se muestran solo al pedir «Cambiar ruta».
+  const [otraRuta, setOtraRuta] = useState(false);
   const cambiar = (parcial: Partial<Borrador>) => setB((x) => ({ ...x, ...parcial }));
 
   const rutas = useQuery({ queryKey: ["rutas", "activas"], queryFn: () => api.get<Ruta[]>("/rutas?activas=true") });
   const tipos = useQuery({ queryKey: ["tipos-vehiculo"], queryFn: () => api.get<TipoVehiculo[]>("/tipos-vehiculo") });
+  const localidades = useLocalidades();
+  const listaLocalidades = localidades.data ?? [];
+  // La ruta especial guarda solo el nombre; si coincide con el catálogo se muestra como elegida.
+  const idLocalidad = (texto: string) => listaLocalidades.find((l) => nombreLocalidad(l) === texto)?.id ?? null;
 
   // Solo rutas activas del mismo servicio; la ruta inactiva ya cotizada sigue visible.
   const rutasDelServicio = useMemo(() => {
@@ -138,10 +145,10 @@ function PasoCotizacion() {
     if (!editable) return;
     setB((x) => ({
       ...x,
-      rutaId: x.rutaId ?? (x.especial ? null : (rutasDelServicio[0]?.id ?? null)),
+      rutaId: x.rutaId ?? (x.especial ? null : (exp.rutaSugerida?.id ?? rutasDelServicio[0]?.id ?? null)),
       tipoVehiculoId: x.tipoVehiculoId ?? tipos.data?.find((t) => t.activo)?.id ?? null,
     }));
-  }, [editable, rutasDelServicio, tipos.data]);
+  }, [editable, rutasDelServicio, tipos.data, exp.rutaSugerida]);
 
   const cuerpo = useDiferido(JSON.stringify(aCuerpo(b, exp.solicitud.servicio)));
   const listo = (b.especial ? b.especialOrigen && b.especialDestino : b.rutaId) && b.tipoVehiculoId;
@@ -224,40 +231,65 @@ function PasoCotizacion() {
             <div>
               <CardTitle id="rut-h">Ruta autorizada</CardTitle>
               <CardDescription>
-                Solo se cotiza sobre rutas activas de servicio {SERVICIOS[exp.solicitud.servicio].toLowerCase()}.
+                {exp.rutaSugerida
+                  ? `La solicitud va de ${exp.solicitud.origen} a ${exp.solicitud.destino}: se cotiza con su ruta autorizada.`
+                  : `Solo se cotiza sobre rutas activas de servicio ${SERVICIOS[exp.solicitud.servicio].toLowerCase()}.`}
               </CardDescription>
             </div>
           </CardHeader>
           {editable ? (
             <div className="flex flex-col gap-4">
-              <fieldset aria-label="Rutas autorizadas" className="flex flex-wrap gap-2">
-                {rutasDelServicio.map((x) => (
+              {!exp.rutaSugerida && (
+                <Aviso>
+                  No hay ruta autorizada de {exp.solicitud.origen} a {exp.solicitud.destino}: se cotiza como ruta
+                  especial con aprobación de Gerencia, o elija otra ruta autorizada.
+                </Aviso>
+              )}
+              <fieldset aria-label="Rutas autorizadas" className="flex flex-wrap items-center gap-2">
+                {rutasDelServicio
+                  .filter((x) => !exp.rutaSugerida || otraRuta || x.id === exp.rutaSugerida.id || x.id === b.rutaId)
+                  .map((x) => (
+                    <Opcion
+                      key={x.id}
+                      activa={!b.especial && b.rutaId === x.id}
+                      onClick={() => cambiar({ rutaId: x.id, especial: false })}
+                      titulo={x.nombre}
+                      detalle={x.tramos.join(" · ")}
+                    />
+                  ))}
+                {(!exp.rutaSugerida || otraRuta || b.especial) && (
                   <Opcion
-                    key={x.id}
-                    activa={!b.especial && b.rutaId === x.id}
-                    onClick={() => cambiar({ rutaId: x.id, especial: false })}
-                    titulo={x.nombre}
-                    detalle={x.tramos.join(" · ")}
+                    activa={b.especial}
+                    onClick={() => cambiar({ especial: true })}
+                    titulo="Ruta especial"
+                    detalle="Fuera del catálogo · requiere Gerencia"
                   />
-                ))}
-                <Opcion
-                  activa={b.especial}
-                  onClick={() => cambiar({ especial: true })}
-                  titulo="Ruta especial"
-                  detalle="Fuera del catálogo · requiere Gerencia"
-                />
+                )}
+                {exp.rutaSugerida && !otraRuta && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setOtraRuta(true)}>
+                    Cambiar ruta
+                  </Button>
+                )}
               </fieldset>
               {rutas.data && rutasDelServicio.length === 0 && (
                 <Aviso>No hay rutas activas para este servicio: cotice como ruta especial.</Aviso>
               )}
               {b.especial && (
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <Campo etiqueta="Origen">
-                    <Input value={b.especialOrigen} onChange={(e) => cambiar({ especialOrigen: e.target.value })} />
-                  </Campo>
-                  <Campo etiqueta="Destino">
-                    <Input value={b.especialDestino} onChange={(e) => cambiar({ especialDestino: e.target.value })} />
-                  </Campo>
+                  <SelectorLocalidad
+                    etiqueta="Origen"
+                    valor={{ id: idLocalidad(b.especialOrigen), texto: b.especialOrigen }}
+                    onCambio={(x) => cambiar({ especialOrigen: x.texto })}
+                    localidades={listaLocalidades}
+                    permitirTexto
+                  />
+                  <SelectorLocalidad
+                    etiqueta="Destino"
+                    valor={{ id: idLocalidad(b.especialDestino), texto: b.especialDestino }}
+                    onCambio={(x) => cambiar({ especialDestino: x.texto })}
+                    localidades={listaLocalidades}
+                    permitirTexto
+                  />
                   {exp.solicitud.servicio === "INTERNACIONAL" && (
                     <Campo etiqueta="Paso de frontera">
                       <Input

@@ -4,12 +4,13 @@ import { Aviso, Cargando, EncabezadoPagina } from "@/components/comunes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSesion } from "@/hooks/sesion";
 import { PestanaChoferes } from "./-parametrizacion/choferes";
+import { PestanaLocalidades } from "./-parametrizacion/localidades";
 import { PestanaRutas } from "./-parametrizacion/rutas";
 import { PestanaTarifas } from "./-parametrizacion/tarifas";
 import { PestanaTransportistas } from "./-parametrizacion/transportistas";
 import { PestanaVehiculos } from "./-parametrizacion/vehiculos";
 
-const PESTANAS = ["rutas", "tarifas", "vehiculos", "choferes", "transportistas"] as const;
+const PESTANAS = ["rutas", "localidades", "tarifas", "vehiculos", "choferes", "transportistas"] as const;
 type Pestana = (typeof PESTANAS)[number];
 
 export const Route = createFileRoute("/parametrizacion")({
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/parametrizacion")({
 });
 
 /**
- * Parametrización del MVP: rutas autorizadas, tarifas e IVA, vehículos, choferes y transportistas.
+ * Parametrización del MVP: rutas autorizadas y sus localidades, tarifas e IVA, vehículos, choferes y transportistas.
  * Las paradas (alimentación, descanso y combustible) llegan con la hoja de ruta.
  */
 function Parametrizacion() {
@@ -30,6 +31,7 @@ function Parametrizacion() {
 
   const visibles: { id: Pestana; etiqueta: string; ver: boolean }[] = [
     { id: "rutas", etiqueta: "Rutas", ver: puede("param.rutas.ver") },
+    { id: "localidades", etiqueta: "Localidades", ver: puede("param.rutas.ver") },
     { id: "tarifas", etiqueta: "Tarifas e IVA", ver: puede("param.tarifas.ver") },
     { id: "vehiculos", etiqueta: "Vehículos", ver: puede("param.operacion.ver") },
     { id: "choferes", etiqueta: "Choferes", ver: puede("param.operacion.ver") },
@@ -70,6 +72,9 @@ function Parametrizacion() {
         </TabsList>
         <TabsContent value="rutas">
           <PestanaRutas editable={puede("param.rutas.editar")} />
+        </TabsContent>
+        <TabsContent value="localidades">
+          <PestanaLocalidades editable={puede("param.rutas.editar")} />
         </TabsContent>
         <TabsContent value="tarifas">
           <PestanaTarifas editable={puede("param.tarifas.editar")} />
