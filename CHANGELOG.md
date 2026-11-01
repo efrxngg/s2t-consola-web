@@ -2,6 +2,21 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-11-01
+
+### Añadido
+
+- Origen y destino con selector de localidades: búsqueda sin tildes, ciudad no catalogada como ruta especial, invertir origen y destino, rutas recientes del cliente y aviso con la ruta autorizada que los une (R03, R32).
+- Dirección de entrega en la solicitud y en el expediente.
+- Pestaña Localidades en Parametrización.
+
+### Cambiado
+
+- El servicio se deduce de los países de origen y destino.
+- La cotización parte de la ruta autorizada de la solicitud; las demás se muestran con «Cambiar ruta».
+- Las rutas autorizadas se arman con localidades (R13).
+- PRD v1.2.
+
 ## [0.2.0] - 2026-10-31
 
 ### Añadido
