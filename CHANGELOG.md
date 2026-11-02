@@ -2,6 +2,21 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-11-02
+
+### Añadido
+
+- Editor de paradas de la ruta: recorrido numerado con origen, paradas que se suben, bajan o quitan, y destino, elegidos del catálogo (R13).
+- «Agregar al catálogo» en el buscador de localidades al armar una ruta (R32).
+- Tipo de localidad (ciudad o paso de frontera) en la pestaña Localidades.
+
+### Cambiado
+
+- La frontera de la ruta se muestra según sus paradas; se avisa si una ruta internacional no tiene paso de frontera.
+- El paso de frontera de la ruta especial se elige del catálogo.
+- La lista de ciudades se abre al hacer clic o escribir, no al recibir el foco.
+- PRD v1.3.
+
 ## [0.3.0] - 2026-11-01
 
 ### Añadido
