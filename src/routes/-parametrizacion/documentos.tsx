@@ -57,7 +57,7 @@ export function TablaTiposDocumento({ aplicaA, editable }: { aplicaA: AplicaA; e
               <Th>Solo internacional</Th>
               <Th>Alertar antes de vencer</Th>
               <Th>Estado</Th>
-              {editable && <Th className="sr-only">Acciones</Th>}
+              {editable && <Th className="text-right">Acciones</Th>}
             </tr>
           </thead>
           <tbody>

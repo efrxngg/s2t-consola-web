@@ -50,8 +50,8 @@ export function PestanaVehiculos({ editable }: { editable: boolean }) {
     <Subpestanas
       etiqueta="Vehículos"
       pestanas={[
-        { id: "tipos", etiqueta: "Tipos de vehículo", contenido: <TablaTipos editable={editable} /> },
         { id: "unidades", etiqueta: "Unidades", contenido: <TablaUnidades editable={editable} /> },
+        { id: "tipos", etiqueta: "Tipos de vehículo", contenido: <TablaTipos editable={editable} /> },
         {
           id: "documentos",
           etiqueta: "Documentos requeridos",
@@ -100,7 +100,7 @@ function TablaTipos({ editable }: { editable: boolean }) {
               <Th>Cargas permitidas</Th>
               <Th>Internacional</Th>
               <Th>Estado</Th>
-              {editable && <Th className="sr-only">Acciones</Th>}
+              {editable && <Th className="text-right">Acciones</Th>}
             </tr>
           </thead>
           <tbody>
@@ -256,7 +256,7 @@ function TablaUnidades({ editable }: { editable: boolean }) {
               <Th>GPS</Th>
               <Th>Documentos</Th>
               <Th>Estado</Th>
-              <Th className="sr-only">Acciones</Th>
+              <Th className="text-right">Acciones</Th>
             </tr>
           </thead>
           <tbody>

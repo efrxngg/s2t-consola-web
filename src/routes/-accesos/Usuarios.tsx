@@ -51,11 +51,7 @@ export function PestanaUsuarios({ puedeEditar }: { puedeEditar: boolean }) {
                 <Th>Roles</Th>
                 <Th>Estado</Th>
                 <Th>Último acceso</Th>
-                {puedeEditar && (
-                  <Th>
-                    <span className="sr-only">Acciones</span>
-                  </Th>
-                )}
+                {puedeEditar && <Th className="text-right">Acciones</Th>}
               </tr>
             </thead>
             <tbody>

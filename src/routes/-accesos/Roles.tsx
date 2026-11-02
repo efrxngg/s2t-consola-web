@@ -259,7 +259,7 @@ export function PestanaPermisos({ puedeEditar }: { puedeEditar: boolean }) {
             <Th>Origen</Th>
             <Th>Roles que lo tienen</Th>
             <Th>Estado</Th>
-            {puedeEditar && <Th className="sr-only">Acciones</Th>}
+            {puedeEditar && <Th className="text-right">Acciones</Th>}
           </tr>
         </thead>
         <tbody>

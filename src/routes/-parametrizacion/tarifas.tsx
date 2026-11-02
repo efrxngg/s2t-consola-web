@@ -265,7 +265,7 @@ function TablaIva({ editable }: { editable: boolean }) {
               <Th>Servicio</Th>
               <Th>IVA</Th>
               <Th>Vigente desde</Th>
-              {editable && <Th className="sr-only">Acciones</Th>}
+              {editable && <Th className="text-right">Acciones</Th>}
             </tr>
           </thead>
           <tbody>

@@ -119,11 +119,7 @@ function FichaClientePagina() {
                   <Th>Vence</Th>
                   <Th>Estado</Th>
                   <Th>Archivo</Th>
-                  {mantener && (
-                    <Th>
-                      <span className="sr-only">Acciones</span>
-                    </Th>
-                  )}
+                  {mantener && <Th className="text-right">Acciones</Th>}
                 </tr>
               </thead>
               <tbody>

@@ -65,7 +65,7 @@ export function PestanaRutas({ editable }: { editable: boolean }) {
                 <Th>Tránsito</Th>
                 <Th>Paradas</Th>
                 <Th>Estado</Th>
-                {editable && <Th className="sr-only">Acciones</Th>}
+                {editable && <Th className="text-right">Acciones</Th>}
               </tr>
             </thead>
             <tbody>

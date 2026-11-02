@@ -93,7 +93,7 @@ function TablaChoferes({ editable }: { editable: boolean }) {
               <Th>Vence</Th>
               <Th>Documentos</Th>
               <Th>Estado</Th>
-              <Th className="sr-only">Acciones</Th>
+              <Th className="text-right">Acciones</Th>
             </tr>
           </thead>
           <tbody>
@@ -345,7 +345,7 @@ function TablaReglas({ editable }: { editable: boolean }) {
               <Th>Documentos adicionales</Th>
               <Th>Auxiliar desde</Th>
               <Th>Estado</Th>
-              {editable && <Th className="sr-only">Acciones</Th>}
+              {editable && <Th className="text-right">Acciones</Th>}
             </tr>
           </thead>
           <tbody>

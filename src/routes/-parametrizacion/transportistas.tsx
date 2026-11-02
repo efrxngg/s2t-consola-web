@@ -73,7 +73,7 @@ export function PestanaTransportistas({ editable }: { editable: boolean }) {
                         <Th>Calificación</Th>
                         <Th>Documentos</Th>
                         <Th>Estado</Th>
-                        <Th className="sr-only">Acciones</Th>
+                        <Th className="text-right">Acciones</Th>
                       </tr>
                     </thead>
                     <tbody>

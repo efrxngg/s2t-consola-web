@@ -319,7 +319,7 @@ function ListaDocumentos({ titular, editable }: { titular: Titular; editable: bo
             <Th>Vence</Th>
             <Th>Estado</Th>
             <Th>Archivo</Th>
-            {editable && <Th className="sr-only">Acciones</Th>}
+            {editable && <Th className="text-right">Acciones</Th>}
           </tr>
         </thead>
         <tbody>

@@ -143,7 +143,7 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
                 <Th>País</Th>
                 <Th>Ubicación</Th>
                 <Th>Estado</Th>
-                {editable && <Th className="sr-only">Acciones</Th>}
+                {editable && <Th className="text-right">Acciones</Th>}
               </tr>
             </thead>
             <tbody>

@@ -43,7 +43,7 @@ export function PestanaClasesCarga({ editable }: { editable: boolean }) {
                 <Th>Clase</Th>
                 <Th>Código</Th>
                 <Th>Estado</Th>
-                {editable && <Th className="sr-only">Acciones</Th>}
+                {editable && <Th className="text-right">Acciones</Th>}
               </tr>
             </thead>
             <tbody>
