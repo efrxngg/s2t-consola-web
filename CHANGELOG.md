@@ -2,6 +2,18 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.14.0] - 2026-11-02
+
+### Cambiado
+
+- Las acciones de cada fila (editar, documentos, fotos, calificar, activar o desactivar) son íconos con su nombre al pasar el mouse; la columna Acciones ocupa menos de la mitad.
+- Los encabezados largos de las tablas pasan a dos renglones en vez de ensanchar la tabla.
+- En Localidades, Rutas y Clases de carga el aviso «Dónde se usan» va debajo de la tabla.
+
+### Corregido
+
+- Varias tablas de Parametrización (Transportistas, Unidades, Choferes, Localidades, Rutas) se desplazaban de lado y cortaban la primera columna; ahora caben en el ancho de la sección.
+
 ## [0.13.1] - 2026-11-02
 
 ### Corregido
