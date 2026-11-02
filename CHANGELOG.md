@@ -2,6 +2,18 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-11-02
+
+### Añadido
+
+- Mapa con Leaflet y OpenStreetMap, de carga diferida.
+- Al crear o editar una localidad: buscarla en el mapa, marcar el punto con un clic o escribir latitud y longitud; la lista de localidades muestra la ubicación (R32).
+- En la solicitud, «Ver en el mapa» bajo el origen o el destino muestra el recorrido con las paradas y el paso de frontera de la ruta autorizada.
+
+### Cambiado
+
+- PRD v1.5.
+
 ## [0.7.0] - 2026-11-02
 
 ### Añadido
