@@ -46,7 +46,7 @@ export const Route = createFileRoute("/parametrizacion")({
   component: Parametrizacion,
 });
 
-/** Nombre del permiso que hace falta para editar, tal como se ve en Usuarios y roles. */
+/** Nombre del permiso que hace falta para editar, tal como se ve en Seguridad → Permisos. */
 const PERMISO_EDITAR = {
   rutas: "param.rutas.editar (Editar rutas)",
   tarifas: "param.tarifas.editar (Editar tarifas)",
@@ -108,7 +108,7 @@ function Parametrizacion() {
         <Aviso tono="info" titulo="Solo consulta">
           Su rol ({sesion.rol.nombre}) puede ver esta sección. Para crear, editar o desactivar hace falta el permiso{" "}
           {permiso}
-          {puede("seguridad.roles") ? "; se agrega al rol en Usuarios y roles → Roles." : "."}
+          {puede("seguridad.roles") ? "; se agrega al rol en Seguridad → Roles." : "."}
         </Aviso>
       )}
       {contenido}
@@ -123,7 +123,7 @@ function Parametrizacion() {
         acciones={
           puede("seguridad.usuarios", "seguridad.roles") && (
             <Link to="/accesos" className="text-sm font-medium text-[#1F5F8B] hover:underline">
-              Usuarios, roles y permisos →
+              Seguridad: usuarios, roles y permisos →
             </Link>
           )
         }
@@ -160,7 +160,7 @@ function Parametrizacion() {
           <TablaAuditoria
             ruta="/parametros/auditoria"
             titulo="Auditoría de la parametrización"
-            descripcion="Cada alta, cambio o desactivación con quién la hizo, cuándo y el registro antes y después. Los cambios de usuarios, roles y permisos están en Usuarios y roles → Auditoría."
+            descripcion="Cada alta, cambio o desactivación con quién la hizo, cuándo y el registro antes y después. Los cambios de usuarios, roles y permisos están en Seguridad → Auditoría."
             entidades={[
               "localidad",
               "ruta",

@@ -41,7 +41,7 @@ export function Encabezado() {
           )}
           {puede("seguridad.usuarios", "seguridad.roles") && (
             <Link to="/accesos" className={enlace}>
-              Usuarios y roles
+              Seguridad
             </Link>
           )}
         </nav>

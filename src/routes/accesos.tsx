@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { HistoryIcon, KeyRoundIcon, ShieldCheckIcon, UserCogIcon, UsersIcon } from "lucide-react";
 import * as v from "valibot";
 import { Aviso, Cargando, EncabezadoPagina } from "@/components/comunes";
@@ -28,7 +28,7 @@ function Accesos() {
   const usuarios = puede("seguridad.usuarios");
   const roles = puede("seguridad.roles");
   if (!usuarios && !roles) {
-    return <Aviso tono="info">Su rol no tiene acceso a usuarios, roles y permisos.</Aviso>;
+    return <Aviso tono="info">Su rol no tiene acceso a Seguridad (usuarios, roles y permisos).</Aviso>;
   }
 
   const permisosYRoles = "Permisos y roles";
@@ -45,15 +45,9 @@ function Accesos() {
 
   return (
     <>
-      <nav aria-label="Ruta de navegación" className="mb-2 text-[13px] text-muted-foreground">
-        <Link to="/parametrizacion" className="text-[#1F5F8B] hover:underline">
-          Parametrización
-        </Link>{" "}
-        / Usuarios, roles y permisos
-      </nav>
-      <EncabezadoPagina titulo="Usuarios, roles y permisos">
-        Los permisos se agrupan en roles y los roles se asignan a los usuarios. Lo que una persona puede hacer es la
-        suma de los permisos de sus roles.
+      <EncabezadoPagina antetitulo="Administración del sistema" titulo="Seguridad">
+        Usuarios, roles, permisos y la auditoría de todo el sistema. Los permisos se agrupan en roles y los roles se
+        asignan a los usuarios: lo que una persona puede hacer es la suma de los permisos de sus roles.
       </EncabezadoPagina>
 
       <MenuSecciones
