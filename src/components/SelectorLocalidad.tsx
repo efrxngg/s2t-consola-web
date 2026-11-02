@@ -152,27 +152,28 @@ export function SelectorLocalidad({
         {etiqueta}
       </Label>
       <div className="relative">
-        {/* El ícono abre el mapa: con una localidad ubicada, para verla; sin elegir, para elegirla. */}
-        {onVerMapa && elegida && elegida.latitud != null && elegida.longitud != null ? (
+        {/* El ícono abre el mapa para elegir la localidad o cambiarla; sin ese modo, con una ya
+            ubicada, abre el mapa para verla. La ruta completa se ve con «Ver en el mapa». */}
+        {elegirEnMapa ? (
+          <button
+            type="button"
+            title={elegida ? "Cambiar en el mapa" : "Elegir en el mapa"}
+            aria-label={`${elegida ? "Cambiar" : "Elegir"} ${etiqueta.toLowerCase()} en el mapa`}
+            className="absolute top-1 left-1 z-10 flex size-8 items-center justify-center rounded text-[#1F5F8B] hover:bg-muted"
+            onClick={() => {
+              setAbierto(false);
+              setEligiendoEnMapa(true);
+            }}
+          >
+            <MapPinIcon className="size-4" aria-hidden />
+          </button>
+        ) : onVerMapa && elegida && elegida.latitud != null && elegida.longitud != null ? (
           <button
             type="button"
             title="Ver en el mapa"
             aria-label={`Ver ${elegida.ciudad} en el mapa`}
             className="absolute top-1 left-1 z-10 flex size-8 items-center justify-center rounded text-[#1F5F8B] hover:bg-muted"
             onClick={() => onVerMapa(elegida)}
-          >
-            <MapPinIcon className="size-4" aria-hidden />
-          </button>
-        ) : elegirEnMapa && !elegida ? (
-          <button
-            type="button"
-            title="Elegir en el mapa"
-            aria-label={`Elegir ${etiqueta.toLowerCase()} en el mapa`}
-            className="absolute top-1 left-1 z-10 flex size-8 items-center justify-center rounded text-[#1F5F8B] hover:bg-muted"
-            onClick={() => {
-              setAbierto(false);
-              setEligiendoEnMapa(true);
-            }}
           >
             <MapPinIcon className="size-4" aria-hidden />
           </button>
@@ -321,7 +322,8 @@ export function SelectorLocalidad({
       {elegirEnMapa && eligiendoEnMapa && (
         <ElegirEnMapa
           etiqueta={etiqueta}
-          localidades={localidades.filter((l) => !excluir.includes(l.id))}
+          localidades={localidades.filter((l) => l.id === valor.id || !excluir.includes(l.id))}
+          actual={elegida}
           permitirTexto={permitirTexto}
           alElegir={(l) => {
             elegir(l);
@@ -352,6 +354,7 @@ export function SelectorLocalidad({
 function ElegirEnMapa({
   etiqueta,
   localidades,
+  actual,
   permitirTexto,
   alElegir,
   alUsarTexto,
@@ -360,6 +363,8 @@ function ElegirEnMapa({
 }: {
   etiqueta: string;
   localidades: Localidad[];
+  /** La localidad elegida ahora: se marca en el mapa y un clic en otra la reemplaza. */
+  actual?: Localidad;
   permitirTexto: boolean;
   alElegir: (l: Localidad) => void;
   alUsarTexto: (texto: string) => void;
@@ -383,8 +388,16 @@ function ElegirEnMapa({
   return (
     <Dialog open onOpenChange={(a) => !a && alCerrar()}>
       <DialogContent className="w-[min(900px,calc(100vw-2rem))]">
-        <DialogTitle>Elegir {que} en el mapa</DialogTitle>
+        <DialogTitle>
+          {actual ? "Cambiar" : "Elegir"} {que} en el mapa
+        </DialogTitle>
         <DialogDescription>
+          {actual && (
+            <>
+              Actual: <strong className="text-foreground">{nombreLocalidad(actual)}</strong>. Haga clic en otra para
+              reemplazarla.{" "}
+            </>
+          )}
           Busque la ciudad o haga clic en un punto del mapa. Los puntos son las ciudades y pasos de frontera del
           catálogo que tienen ubicación.
         </DialogDescription>
@@ -453,15 +466,26 @@ function ElegirEnMapa({
           <MapaDiferido
             etiqueta={`Localidades del catálogo para elegir ${que}`}
             className="h-[min(55vh,440px)]"
-            puntos={enMapa.map((l) => ({
-              id: l.id,
-              latitud: l.latitud as number,
-              longitud: l.longitud as number,
-              etiqueta: `${l.ciudad} · ${detalleLocalidad(l)}`,
-              tipo: l.tipo === "FRONTERA" ? "frontera" : "parada",
-              // Con pocos resultados, sus nombres se ven sin pasar el mouse.
-              etiquetaFija: !!q && enMapa.length <= 5,
-            }))}
+            puntos={enMapa.map((l) =>
+              l.id === actual?.id
+                ? {
+                    id: l.id,
+                    latitud: l.latitud as number,
+                    longitud: l.longitud as number,
+                    etiqueta: `Actual · ${l.ciudad}`,
+                    tipo: "elegido",
+                    etiquetaFija: true,
+                  }
+                : {
+                    id: l.id,
+                    latitud: l.latitud as number,
+                    longitud: l.longitud as number,
+                    etiqueta: `${l.ciudad} · ${detalleLocalidad(l)}`,
+                    tipo: l.tipo === "FRONTERA" ? "frontera" : "parada",
+                    // Con pocos resultados, sus nombres se ven sin pasar el mouse.
+                    etiquetaFija: !!q && enMapa.length <= 5,
+                  },
+            )}
             alElegirPunto={(id) => {
               const l = localidades.find((x) => x.id === id);
               if (l) alElegir(l);
