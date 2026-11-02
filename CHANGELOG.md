@@ -2,6 +2,16 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.16.0] - 2026-11-02
+
+### Añadido
+
+- En «Elegir en el mapa», un clic en cualquier lugar del mapa marca el punto y muestra qué ciudad es: si ya está en el catálogo se ofrece esa; si no, se puede usar como ciudad no catalogada (ruta especial) o, en Rutas, agregarla al catálogo con provincia, país y coordenadas ya llenos.
+
+### Corregido
+
+- Un clic en un punto del catálogo ya no dispara también el clic libre, y el punto marcado no cambia el encuadre del mapa.
+
 ## [0.15.1] - 2026-11-02
 
 ### Corregido
