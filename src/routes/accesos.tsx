@@ -1,14 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { HistoryIcon, KeyRoundIcon, ShieldCheckIcon, UserCogIcon, UsersIcon } from "lucide-react";
 import * as v from "valibot";
-import { Aviso, EncabezadoPagina } from "@/components/comunes";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Aviso, Cargando, EncabezadoPagina } from "@/components/comunes";
+import { MenuSecciones, type Seccion } from "@/components/MenuSecciones";
+import { TabsContent } from "@/components/ui/tabs";
 import { useSesion } from "@/hooks/sesion";
 import { PestanaAsignacion } from "./-accesos/Asignacion";
 import { PestanaAuditoria } from "./-accesos/Auditoria";
 import { PestanaPermisos, PestanaRoles } from "./-accesos/Roles";
 import { PestanaUsuarios } from "./-accesos/Usuarios";
 
-const PESTANAS = ["usuarios", "roles", "permisos", "asignacion", "auditoria"] as const;
+// En el orden en que se configuran: permisos → roles que los agrupan → usuarios → su asignación.
+const PESTANAS = ["permisos", "roles", "usuarios", "asignacion", "auditoria"] as const;
 type Pestana = (typeof PESTANAS)[number];
 
 export const Route = createFileRoute("/accesos")({
@@ -19,13 +22,26 @@ export const Route = createFileRoute("/accesos")({
 function Accesos() {
   const { pestana } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { sesion, puede } = useSesion();
+  const { sesion, cargando, puede } = useSesion();
+
+  if (cargando || !sesion) return <Cargando />;
   const usuarios = puede("seguridad.usuarios");
   const roles = puede("seguridad.roles");
-
-  if (sesion && !usuarios && !roles) {
+  if (!usuarios && !roles) {
     return <Aviso tono="info">Su rol no tiene acceso a usuarios, roles y permisos.</Aviso>;
   }
+
+  const permisosYRoles = "Permisos y roles";
+  const personas = "Usuarios";
+  const secciones: (Seccion<Pestana> & { ver: boolean })[] = [
+    { id: "permisos", etiqueta: "Permisos", icono: KeyRoundIcon, grupo: permisosYRoles, ver: true },
+    { id: "roles", etiqueta: "Roles", icono: ShieldCheckIcon, grupo: permisosYRoles, ver: true },
+    { id: "usuarios", etiqueta: "Usuarios", icono: UsersIcon, grupo: personas, ver: true },
+    { id: "asignacion", etiqueta: "Asignación de roles", icono: UserCogIcon, grupo: personas, ver: true },
+    { id: "auditoria", etiqueta: "Auditoría", icono: HistoryIcon, grupo: "Control", ver: roles },
+  ];
+  const permitidas = secciones.filter((s) => s.ver);
+  const activa = permitidas.find((s) => s.id === pestana)?.id ?? (permitidas[0] as Seccion<Pestana>).id;
 
   return (
     <>
@@ -40,25 +56,20 @@ function Accesos() {
         suma de los permisos de sus roles.
       </EncabezadoPagina>
 
-      <Tabs
-        value={pestana ?? "usuarios"}
-        onValueChange={(valor) => navigate({ search: { pestana: valor as Pestana }, replace: true })}
+      <MenuSecciones
+        etiqueta="Seguridad"
+        secciones={permitidas}
+        activa={activa}
+        onCambio={(id) => navigate({ search: { pestana: id }, replace: true })}
       >
-        <TabsList aria-label="Seguridad">
-          <TabsTrigger value="usuarios">Usuarios</TabsTrigger>
-          <TabsTrigger value="roles">Roles</TabsTrigger>
-          <TabsTrigger value="permisos">Permisos</TabsTrigger>
-          <TabsTrigger value="asignacion">Asignación usuario · rol · permiso</TabsTrigger>
-          {roles && <TabsTrigger value="auditoria">Auditoría</TabsTrigger>}
-        </TabsList>
-        <TabsContent value="usuarios">
-          <PestanaUsuarios puedeEditar={usuarios} />
+        <TabsContent value="permisos">
+          <PestanaPermisos />
         </TabsContent>
         <TabsContent value="roles">
           <PestanaRoles puedeEditar={roles} />
         </TabsContent>
-        <TabsContent value="permisos">
-          <PestanaPermisos />
+        <TabsContent value="usuarios">
+          <PestanaUsuarios puedeEditar={usuarios} />
         </TabsContent>
         <TabsContent value="asignacion">
           <PestanaAsignacion puedeEditar={usuarios} />
@@ -68,7 +79,7 @@ function Accesos() {
             <PestanaAuditoria />
           </TabsContent>
         )}
-      </Tabs>
+      </MenuSecciones>
     </>
   );
 }

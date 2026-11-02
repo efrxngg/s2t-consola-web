@@ -1,13 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import type { LucideIcon } from "lucide-react";
 import { Building2Icon, CoinsIcon, MapPinIcon, RouteIcon, TruckIcon, UsersIcon } from "lucide-react";
-import { Tabs as TabsPrimitive } from "radix-ui";
-import { useEffect, useRef } from "react";
 import * as v from "valibot";
 import { Aviso, Cargando, EncabezadoPagina } from "@/components/comunes";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { MenuSecciones, type Seccion } from "@/components/MenuSecciones";
+import { TabsContent } from "@/components/ui/tabs";
 import { useSesion } from "@/hooks/sesion";
-import { cn } from "@/lib/utils";
 import { PestanaChoferes } from "./-parametrizacion/choferes";
 import { PestanaLocalidades } from "./-parametrizacion/localidades";
 import { PestanaRutas } from "./-parametrizacion/rutas";
@@ -15,7 +12,8 @@ import { PestanaTarifas } from "./-parametrizacion/tarifas";
 import { PestanaTransportistas } from "./-parametrizacion/transportistas";
 import { PestanaVehiculos } from "./-parametrizacion/vehiculos";
 
-const PESTANAS = ["rutas", "localidades", "tarifas", "vehiculos", "choferes", "transportistas"] as const;
+// En el orden en que se configuran: cada sección usa lo de las anteriores.
+const PESTANAS = ["localidades", "rutas", "tarifas", "transportistas", "vehiculos", "choferes"] as const;
 type Pestana = (typeof PESTANAS)[number];
 
 export const Route = createFileRoute("/parametrizacion")({
@@ -24,51 +22,36 @@ export const Route = createFileRoute("/parametrizacion")({
 });
 
 /**
- * Parametrización del MVP: rutas autorizadas y sus localidades, tarifas e IVA, vehículos, choferes y transportistas.
- * Las paradas (alimentación, descanso y combustible) llegan con la hoja de ruta.
+ * Parametrización del MVP. Rutas y tarifas: localidades → rutas que las unen → tarifas por ruta.
+ * Flota: transportistas → sus vehículos → sus choferes. Las paradas de alimentación, descanso y
+ * combustible llegan con la hoja de ruta.
  */
 function Parametrizacion() {
   const { pestana } = Route.useSearch();
   const navigate = useNavigate({ from: "/parametrizacion" });
   const { sesion, cargando, puede } = useSesion();
-  const menu = useRef<HTMLDivElement>(null);
-  // En el teléfono el menú es una fila que se desliza: se muestra la opción activa.
-  useEffect(() => {
-    menu.current?.querySelector("[data-state=active]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [pestana, cargando]);
 
   if (cargando || !sesion) return <Cargando />;
 
-  const visibles: { id: Pestana; etiqueta: string; icono: LucideIcon; grupo: string; ver: boolean }[] = [
-    { id: "rutas", etiqueta: "Rutas", icono: RouteIcon, grupo: "Rutas y tarifas", ver: puede("param.rutas.ver") },
-    {
-      id: "localidades",
-      etiqueta: "Localidades",
-      icono: MapPinIcon,
-      grupo: "Rutas y tarifas",
-      ver: puede("param.rutas.ver"),
-    },
-    {
-      id: "tarifas",
-      etiqueta: "Tarifas e IVA",
-      icono: CoinsIcon,
-      grupo: "Rutas y tarifas",
-      ver: puede("param.tarifas.ver"),
-    },
-    { id: "vehiculos", etiqueta: "Vehículos", icono: TruckIcon, grupo: "Flota", ver: puede("param.operacion.ver") },
-    { id: "choferes", etiqueta: "Choferes", icono: UsersIcon, grupo: "Flota", ver: puede("param.operacion.ver") },
+  const rutas = "Rutas y tarifas";
+  const flota = "Flota";
+  const secciones: (Seccion<Pestana> & { ver: boolean })[] = [
+    { id: "localidades", etiqueta: "Localidades", icono: MapPinIcon, grupo: rutas, ver: puede("param.rutas.ver") },
+    { id: "rutas", etiqueta: "Rutas", icono: RouteIcon, grupo: rutas, ver: puede("param.rutas.ver") },
+    { id: "tarifas", etiqueta: "Tarifas e IVA", icono: CoinsIcon, grupo: rutas, ver: puede("param.tarifas.ver") },
     {
       id: "transportistas",
       etiqueta: "Transportistas",
       icono: Building2Icon,
-      grupo: "Flota",
+      grupo: flota,
       ver: puede("param.operacion.ver"),
     },
+    { id: "vehiculos", etiqueta: "Vehículos", icono: TruckIcon, grupo: flota, ver: puede("param.operacion.ver") },
+    { id: "choferes", etiqueta: "Choferes", icono: UsersIcon, grupo: flota, ver: puede("param.operacion.ver") },
   ];
-  const permitidas = visibles.filter((p) => p.ver);
-  const grupos = [...new Set(permitidas.map((p) => p.grupo))];
+  const permitidas = secciones.filter((s) => s.ver);
   if (!permitidas.length) return <Aviso tono="info">Su rol no tiene acceso a la parametrización.</Aviso>;
-  const activa = permitidas.some((p) => p.id === pestana) ? (pestana as Pestana) : (permitidas[0]?.id ?? "rutas");
+  const activa = permitidas.find((s) => s.id === pestana)?.id ?? (permitidas[0] as Seccion<Pestana>).id;
   const editaOperacion = puede("param.operacion.editar");
 
   return (
@@ -84,69 +67,35 @@ function Parametrizacion() {
           )
         }
       >
-        Rutas autorizadas, tarifas y características del transportista. Con esto se cotiza y se verifica si se puede
-        atender una carga. Los cambios aplican a solicitudes nuevas.
+        Localidades, rutas autorizadas, tarifas y características del transportista. Con esto se cotiza y se verifica si
+        se puede atender una carga. Los cambios aplican a solicitudes nuevas.
       </EncabezadoPagina>
 
-      {/* Menú lateral en pantallas anchas; en el teléfono pasa a una fila que se desliza. */}
-      <Tabs
-        value={activa}
-        orientation="vertical"
-        onValueChange={(valor) => navigate({ search: { pestana: valor as Pestana }, replace: true })}
-        className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)]"
+      <MenuSecciones
+        etiqueta="Parámetros"
+        secciones={permitidas}
+        activa={activa}
+        onCambio={(id) => navigate({ search: { pestana: id }, replace: true })}
       >
-        <TabsPrimitive.List
-          ref={menu}
-          aria-label="Parámetros"
-          className="-mx-6 flex scroll-px-6 gap-1 overflow-x-auto border-b px-6 pb-2 lg:sticky lg:top-6 lg:mx-0 lg:flex-col lg:overflow-visible lg:rounded-md lg:border lg:bg-card lg:p-2"
-        >
-          {grupos.map((grupo, i) => (
-            <div key={grupo} className="contents lg:flex lg:flex-col lg:gap-0.5">
-              <span
-                aria-hidden
-                className={cn(
-                  "hidden px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase lg:block",
-                  i > 0 ? "lg:mt-3" : "lg:mt-1",
-                )}
-              >
-                {grupo}
-              </span>
-              {permitidas
-                .filter((p) => p.grupo === grupo)
-                .map(({ id, etiqueta, icono: Icono }) => (
-                  <TabsPrimitive.Trigger
-                    key={id}
-                    value={id}
-                    className="flex shrink-0 items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                  >
-                    <Icono className="size-4 shrink-0" aria-hidden />
-                    {etiqueta}
-                  </TabsPrimitive.Trigger>
-                ))}
-            </div>
-          ))}
-        </TabsPrimitive.List>
-        <div className="min-w-0">
-          <TabsContent value="rutas">
-            <PestanaRutas editable={puede("param.rutas.editar")} />
-          </TabsContent>
-          <TabsContent value="localidades">
-            <PestanaLocalidades editable={puede("param.rutas.editar")} />
-          </TabsContent>
-          <TabsContent value="tarifas">
-            <PestanaTarifas editable={puede("param.tarifas.editar")} />
-          </TabsContent>
-          <TabsContent value="vehiculos">
-            <PestanaVehiculos editable={editaOperacion} />
-          </TabsContent>
-          <TabsContent value="choferes">
-            <PestanaChoferes editable={editaOperacion} />
-          </TabsContent>
-          <TabsContent value="transportistas">
-            <PestanaTransportistas editable={editaOperacion} />
-          </TabsContent>
-        </div>
-      </Tabs>
+        <TabsContent value="localidades">
+          <PestanaLocalidades editable={puede("param.rutas.editar")} />
+        </TabsContent>
+        <TabsContent value="rutas">
+          <PestanaRutas editable={puede("param.rutas.editar")} />
+        </TabsContent>
+        <TabsContent value="tarifas">
+          <PestanaTarifas editable={puede("param.tarifas.editar")} />
+        </TabsContent>
+        <TabsContent value="transportistas">
+          <PestanaTransportistas editable={editaOperacion} />
+        </TabsContent>
+        <TabsContent value="vehiculos">
+          <PestanaVehiculos editable={editaOperacion} />
+        </TabsContent>
+        <TabsContent value="choferes">
+          <PestanaChoferes editable={editaOperacion} />
+        </TabsContent>
+      </MenuSecciones>
     </>
   );
 }
