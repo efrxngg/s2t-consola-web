@@ -2,6 +2,16 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-11-02
+
+### Cambiado
+
+- Parametrización con menú lateral izquierdo agrupado en «Rutas y tarifas» (rutas, localidades, tarifas e IVA) y «Flota» (vehículos, choferes, transportistas); en el teléfono es una fila deslizable que muestra la sección activa.
+
+### Corregido
+
+- En el teléfono las tablas ya no ensanchan la página en Parametrización, el tablero, el expediente y la ficha del cliente.
+
 ## [0.4.0] - 2026-11-02
 
 ### Añadido
