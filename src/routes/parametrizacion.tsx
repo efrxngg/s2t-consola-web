@@ -41,7 +41,8 @@ const PESTANAS = [
 type Pestana = (typeof PESTANAS)[number];
 
 export const Route = createFileRoute("/parametrizacion")({
-  validateSearch: v.object({ pestana: v.optional(v.picklist(PESTANAS)) }),
+  // sub: la pestaña interna de las secciones que agrupan varias tablas (ver Subpestanas).
+  validateSearch: v.object({ pestana: v.optional(v.picklist(PESTANAS)), sub: v.optional(v.string()) }),
   component: Parametrizacion,
 });
 

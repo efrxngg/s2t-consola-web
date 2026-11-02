@@ -24,6 +24,7 @@ import {
   ResumenDocs,
   Seccion,
   SinDato,
+  Subpestanas,
   useAccion,
   useValorAlCargarOpciones,
   Vacio,
@@ -39,11 +40,18 @@ function useLicencias() {
 /** Choferes (R10), reglas de calificación por tipo de equipo y clase de carga (R26) y sus documentos (R15). */
 export function PestanaChoferes({ editable }: { editable: boolean }) {
   return (
-    <div className="flex flex-col gap-6">
-      <TablaChoferes editable={editable} />
-      <TablaReglas editable={editable} />
-      <TablaTiposDocumento aplicaA="CHOFER" editable={editable} />
-    </div>
+    <Subpestanas
+      etiqueta="Choferes"
+      pestanas={[
+        { id: "choferes", etiqueta: "Choferes", contenido: <TablaChoferes editable={editable} /> },
+        { id: "reglas", etiqueta: "Reglas de calificación", contenido: <TablaReglas editable={editable} /> },
+        {
+          id: "documentos",
+          etiqueta: "Documentos requeridos",
+          contenido: <TablaTiposDocumento aplicaA="CHOFER" editable={editable} />,
+        },
+      ]}
+    />
   );
 }
 

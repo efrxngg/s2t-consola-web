@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import type * as React from "react";
 import { useEffect, useState } from "react";
 import * as v from "valibot";
@@ -10,6 +11,7 @@ import { CardDescription, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { aDecimal, fecha, hoyEcuador } from "@/lib/formato";
 import type { DocumentoDelTitular, EstadoCalificacion, EstadoDocumento, ResumenDocumentos } from "./tipos";
 
@@ -55,6 +57,38 @@ export function useAccion<T>(fn: (datos: T) => Promise<unknown>, alTerminar?: ()
 }
 
 // ---------- Presentación ----------
+
+/**
+ * Pestañas superiores de una sección que agrupa varias tablas (p. ej. Vehículos: tipos, unidades
+ * y documentos). La elegida queda en la dirección (?sub=) para enlazarla y conservarla al recargar.
+ */
+export function Subpestanas({
+  etiqueta,
+  pestanas,
+}: {
+  etiqueta: string;
+  pestanas: { id: string; etiqueta: string; contenido: React.ReactNode }[];
+}) {
+  const { sub } = useSearch({ from: "/parametrizacion" });
+  const navigate = useNavigate({ from: "/parametrizacion" });
+  const activa = pestanas.find((p) => p.id === sub)?.id ?? pestanas[0]?.id;
+  return (
+    <Tabs value={activa} onValueChange={(id) => navigate({ search: (prev) => ({ ...prev, sub: id }), replace: true })}>
+      <TabsList aria-label={etiqueta}>
+        {pestanas.map((p) => (
+          <TabsTrigger key={p.id} value={p.id}>
+            {p.etiqueta}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {pestanas.map((p) => (
+        <TabsContent key={p.id} value={p.id}>
+          {p.contenido}
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}
 
 export function Seccion({
   titulo,

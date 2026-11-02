@@ -24,6 +24,7 @@ import {
   ResumenDocs,
   Seccion,
   SinDato,
+  Subpestanas,
   useAccion,
   useValorAlCargarOpciones,
   Vacio,
@@ -46,11 +47,18 @@ export function useTransportistas() {
 /** Tipos de equipo (R25), unidades con su capacidad real y documentos obligatorios del vehículo (R15). */
 export function PestanaVehiculos({ editable }: { editable: boolean }) {
   return (
-    <div className="flex flex-col gap-6">
-      <TablaTipos editable={editable} />
-      <TablaUnidades editable={editable} />
-      <TablaTiposDocumento aplicaA="UNIDAD" editable={editable} />
-    </div>
+    <Subpestanas
+      etiqueta="Vehículos"
+      pestanas={[
+        { id: "tipos", etiqueta: "Tipos de vehículo", contenido: <TablaTipos editable={editable} /> },
+        { id: "unidades", etiqueta: "Unidades", contenido: <TablaUnidades editable={editable} /> },
+        {
+          id: "documentos",
+          etiqueta: "Documentos requeridos",
+          contenido: <TablaTiposDocumento aplicaA="UNIDAD" editable={editable} />,
+        },
+      ]}
+    />
   );
 }
 

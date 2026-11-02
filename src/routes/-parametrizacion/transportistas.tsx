@@ -19,6 +19,7 @@ import {
   ResumenDocs,
   Seccion,
   SinDato,
+  Subpestanas,
   TEXTO_CALIFICACION,
   useAccion,
   Vacio,
@@ -34,93 +35,111 @@ export function PestanaTransportistas({ editable }: { editable: boolean }) {
   const [calificando, setCalificando] = useState<Transportista | null>(null);
 
   return (
-    <div className="flex flex-col gap-6">
-      <Seccion
-        titulo="Transportistas"
-        descripcion="La flota propia siempre califica. Las unidades y choferes de un tercero que no está Aprobado no son elegibles en la verificación"
-        acciones={
-          editable && (
-            <Button size="sm" variant="outline" onClick={() => setEdicion("nuevo")}>
-              Agregar transportista
-            </Button>
-          )
-        }
-      >
-        {transportistas.isLoading && <Cargando />}
-        {transportistas.error && (
-          <div className="p-4">
-            <Aviso tono="no">{mensajeDeError(transportistas.error)}</Aviso>
-          </div>
-        )}
-        {transportistas.data && !transportistas.data.length && <Vacio>No hay transportistas.</Vacio>}
-        {transportistas.data && transportistas.data.length > 0 && (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Transportista</Th>
-                <Th>Flota</Th>
-                <Th>RUC</Th>
-                <Th>Permiso de operación</Th>
-                <Th>Póliza</Th>
-                <Th>Calificación</Th>
-                <Th>Documentos</Th>
-                <Th>Estado</Th>
-                <Th className="sr-only">Acciones</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {transportistas.data.map((t) => (
-                <tr key={t.id} className={t.activo ? undefined : "text-muted-foreground"}>
-                  <Td className="font-medium">{t.razonSocial}</Td>
-                  <Td>{t.tipo === "PROPIO" ? "Propia" : "Tercero"}</Td>
-                  <Td>{t.ruc ? <Mono>{t.ruc}</Mono> : <SinDato />}</Td>
-                  <Td>{t.permisoOperacion ?? <SinDato />}</Td>
-                  <Td>{t.poliza ?? <SinDato />}</Td>
-                  <Td>
-                    {t.tipo === "PROPIO" ? (
-                      <span className="text-muted-foreground">No aplica</span>
-                    ) : (
-                      <Calificacion estado={t.estado} />
-                    )}
-                  </Td>
-                  <Td>{t.tipo === "PROPIO" ? "—" : <ResumenDocs resumen={t.documentos} />}</Td>
-                  <Td>
-                    <EstadoActivo activo={t.activo} motivo={t.motivoEstado} />
-                  </Td>
-                  <Td className="text-right whitespace-nowrap">
-                    {t.tipo === "TERCERO" && (
-                      <BotonDocumentos
-                        titular={{ clase: "transportistas", id: t.id, nombre: t.razonSocial }}
-                        editable={editable}
-                      />
-                    )}
-                    {editable && (
-                      <>
-                        {t.tipo === "TERCERO" && (
-                          <Button size="sm" variant="ghost" onClick={() => setCalificando(t)}>
-                            Calificar
-                          </Button>
-                        )}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`Editar ${t.razonSocial}`}
-                          onClick={() => setEdicion(t)}
-                        >
-                          Editar
-                        </Button>
-                        <BotonEstado ruta={`/transportistas/${t.id}/estado`} activo={t.activo} nombre={t.razonSocial} />
-                      </>
-                    )}
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </Seccion>
-
-      <TablaTiposDocumento aplicaA="TRANSPORTISTA" editable={editable} />
+    <>
+      <Subpestanas
+        etiqueta="Transportistas"
+        pestanas={[
+          {
+            id: "transportistas",
+            etiqueta: "Transportistas",
+            contenido: (
+              <Seccion
+                titulo="Transportistas"
+                descripcion="La flota propia siempre califica. Las unidades y choferes de un tercero que no está Aprobado no son elegibles en la verificación"
+                acciones={
+                  editable && (
+                    <Button size="sm" variant="outline" onClick={() => setEdicion("nuevo")}>
+                      Agregar transportista
+                    </Button>
+                  )
+                }
+              >
+                {transportistas.isLoading && <Cargando />}
+                {transportistas.error && (
+                  <div className="p-4">
+                    <Aviso tono="no">{mensajeDeError(transportistas.error)}</Aviso>
+                  </div>
+                )}
+                {transportistas.data && !transportistas.data.length && <Vacio>No hay transportistas.</Vacio>}
+                {transportistas.data && transportistas.data.length > 0 && (
+                  <Table>
+                    <thead>
+                      <tr>
+                        <Th>Transportista</Th>
+                        <Th>Flota</Th>
+                        <Th>RUC</Th>
+                        <Th>Permiso de operación</Th>
+                        <Th>Póliza</Th>
+                        <Th>Calificación</Th>
+                        <Th>Documentos</Th>
+                        <Th>Estado</Th>
+                        <Th className="sr-only">Acciones</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {transportistas.data.map((t) => (
+                        <tr key={t.id} className={t.activo ? undefined : "text-muted-foreground"}>
+                          <Td className="font-medium">{t.razonSocial}</Td>
+                          <Td>{t.tipo === "PROPIO" ? "Propia" : "Tercero"}</Td>
+                          <Td>{t.ruc ? <Mono>{t.ruc}</Mono> : <SinDato />}</Td>
+                          <Td>{t.permisoOperacion ?? <SinDato />}</Td>
+                          <Td>{t.poliza ?? <SinDato />}</Td>
+                          <Td>
+                            {t.tipo === "PROPIO" ? (
+                              <span className="text-muted-foreground">No aplica</span>
+                            ) : (
+                              <Calificacion estado={t.estado} />
+                            )}
+                          </Td>
+                          <Td>{t.tipo === "PROPIO" ? "—" : <ResumenDocs resumen={t.documentos} />}</Td>
+                          <Td>
+                            <EstadoActivo activo={t.activo} motivo={t.motivoEstado} />
+                          </Td>
+                          <Td className="text-right whitespace-nowrap">
+                            {t.tipo === "TERCERO" && (
+                              <BotonDocumentos
+                                titular={{ clase: "transportistas", id: t.id, nombre: t.razonSocial }}
+                                editable={editable}
+                              />
+                            )}
+                            {editable && (
+                              <>
+                                {t.tipo === "TERCERO" && (
+                                  <Button size="sm" variant="ghost" onClick={() => setCalificando(t)}>
+                                    Calificar
+                                  </Button>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  aria-label={`Editar ${t.razonSocial}`}
+                                  onClick={() => setEdicion(t)}
+                                >
+                                  Editar
+                                </Button>
+                                <BotonEstado
+                                  ruta={`/transportistas/${t.id}/estado`}
+                                  activo={t.activo}
+                                  nombre={t.razonSocial}
+                                />
+                              </>
+                            )}
+                          </Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
+              </Seccion>
+            ),
+          },
+          {
+            id: "documentos",
+            etiqueta: "Documentos requeridos",
+            contenido: <TablaTiposDocumento aplicaA="TRANSPORTISTA" editable={editable} />,
+          },
+        ]}
+      />
 
       {edicion && (
         <FormularioTransportista
@@ -129,7 +148,7 @@ export function PestanaTransportistas({ editable }: { editable: boolean }) {
         />
       )}
       {calificando && <DialogoCalificacion transportista={calificando} alCerrar={() => setCalificando(null)} />}
-    </div>
+    </>
   );
 }
 

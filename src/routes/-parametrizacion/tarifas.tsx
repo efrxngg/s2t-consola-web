@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
 import { aDecimal, fecha, fechaHora, hoyEcuador, monto, SERVICIOS, usd } from "@/lib/formato";
-import { DialogoFormulario, Seccion, useAccion } from "./comun";
+import { DialogoFormulario, Seccion, Subpestanas, useAccion } from "./comun";
 import type { CambioTarifa, Impuesto, MatrizTarifas, Tarifa } from "./tipos";
 
 type Celda = { ruta: { id: number; nombre: string }; tipo: { id: number; nombre: string }; tarifa: Tarifa | null };
@@ -21,89 +21,100 @@ export function PestanaTarifas({ editable }: { editable: boolean }) {
   const [celda, setCelda] = useState<Celda | null>(null);
 
   return (
-    <div className="flex flex-col gap-6">
-      <Seccion
-        titulo="Tarifa de flete por ruta y tipo de vehículo (USD)"
-        descripcion={
-          editable
-            ? "Es el valor que se propone en la cotización. Cada cambio guarda el valor anterior, el usuario y la fecha, y aplica solo a cotizaciones nuevas."
-            : "Es el valor que se propone en la cotización. Solo Gerencia lo cambia."
-        }
-      >
-        {matriz.isLoading && <Cargando />}
-        {matriz.error && (
-          <div className="p-4">
-            <Aviso tono="no">{mensajeDeError(matriz.error)}</Aviso>
-          </div>
-        )}
-        {matriz.data && (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Ruta</Th>
-                {matriz.data.tipos.map((t) => (
-                  <Th key={t.id} className="normal-case tracking-normal">
-                    {t.nombre}
-                  </Th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {matriz.data.filas.map((f) => (
-                <tr key={f.ruta.id}>
-                  <Td className="font-medium">
-                    {f.ruta.nombre}
-                    <div className="text-xs font-normal text-muted-foreground">
-                      {SERVICIOS[f.ruta.servicio]}
-                      {!f.ruta.activo && " · inactiva"}
-                    </div>
-                  </Td>
-                  {f.celdas.map((c) => {
-                    const tipo = matriz.data.tipos.find((t) => t.id === c.tipoVehiculoId) ?? {
-                      id: c.tipoVehiculoId,
-                      nombre: "",
-                    };
-                    return (
-                      <Td key={c.tipoVehiculoId}>
-                        <button
-                          type="button"
-                          onClick={() => setCelda({ ruta: f.ruta, tipo, tarifa: c.tarifa })}
-                          disabled={!editable && !c.tarifa}
-                          className="group flex w-full flex-col items-start rounded px-2 py-1 text-left hover:bg-muted disabled:hover:bg-transparent"
-                          aria-label={`Tarifa ${f.ruta.nombre} ${tipo.nombre}`}
-                        >
-                          {c.tarifa ? (
-                            <>
-                              <span className="font-medium tabular-nums">{monto(c.tarifa.valor)}</span>
-                              <span className="text-xs text-muted-foreground">
-                                Desde {fecha(c.tarifa.vigenciaDesde)}
-                                {c.tarifa.vigenciaHasta && ` hasta ${fecha(c.tarifa.vigenciaHasta)}`}
-                              </span>
-                            </>
-                          ) : (
-                            <span className="text-muted-foreground">
-                              Sin tarifa
-                              {editable && <span className="ml-1 text-[#1F5F8B] group-hover:underline">· definir</span>}
-                            </span>
-                          )}
-                        </button>
-                      </Td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-        <p className="border-t px-4 py-3 text-xs text-muted-foreground">
-          Sin tarifa vigente, la cotización pide un valor manual que Gerencia aprueba antes de enviarla.
-        </p>
-      </Seccion>
-
-      <TablaIva editable={editable} />
-
+    <>
+      <Subpestanas
+        etiqueta="Tarifas e IVA"
+        pestanas={[
+          {
+            id: "tarifas",
+            etiqueta: "Tarifas",
+            contenido: (
+              <Seccion
+                titulo="Tarifa de flete por ruta y tipo de vehículo (USD)"
+                descripcion={
+                  editable
+                    ? "Es el valor que se propone en la cotización. Cada cambio guarda el valor anterior, el usuario y la fecha, y aplica solo a cotizaciones nuevas."
+                    : "Es el valor que se propone en la cotización. Solo Gerencia lo cambia."
+                }
+              >
+                {matriz.isLoading && <Cargando />}
+                {matriz.error && (
+                  <div className="p-4">
+                    <Aviso tono="no">{mensajeDeError(matriz.error)}</Aviso>
+                  </div>
+                )}
+                {matriz.data && (
+                  <Table>
+                    <thead>
+                      <tr>
+                        <Th>Ruta</Th>
+                        {matriz.data.tipos.map((t) => (
+                          <Th key={t.id} className="normal-case tracking-normal">
+                            {t.nombre}
+                          </Th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {matriz.data.filas.map((f) => (
+                        <tr key={f.ruta.id}>
+                          <Td className="font-medium">
+                            {f.ruta.nombre}
+                            <div className="text-xs font-normal text-muted-foreground">
+                              {SERVICIOS[f.ruta.servicio]}
+                              {!f.ruta.activo && " · inactiva"}
+                            </div>
+                          </Td>
+                          {f.celdas.map((c) => {
+                            const tipo = matriz.data.tipos.find((t) => t.id === c.tipoVehiculoId) ?? {
+                              id: c.tipoVehiculoId,
+                              nombre: "",
+                            };
+                            return (
+                              <Td key={c.tipoVehiculoId}>
+                                <button
+                                  type="button"
+                                  onClick={() => setCelda({ ruta: f.ruta, tipo, tarifa: c.tarifa })}
+                                  disabled={!editable && !c.tarifa}
+                                  className="group flex w-full flex-col items-start rounded px-2 py-1 text-left hover:bg-muted disabled:hover:bg-transparent"
+                                  aria-label={`Tarifa ${f.ruta.nombre} ${tipo.nombre}`}
+                                >
+                                  {c.tarifa ? (
+                                    <>
+                                      <span className="font-medium tabular-nums">{monto(c.tarifa.valor)}</span>
+                                      <span className="text-xs text-muted-foreground">
+                                        Desde {fecha(c.tarifa.vigenciaDesde)}
+                                        {c.tarifa.vigenciaHasta && ` hasta ${fecha(c.tarifa.vigenciaHasta)}`}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <span className="text-muted-foreground">
+                                      Sin tarifa
+                                      {editable && (
+                                        <span className="ml-1 text-[#1F5F8B] group-hover:underline">· definir</span>
+                                      )}
+                                    </span>
+                                  )}
+                                </button>
+                              </Td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
+                <p className="border-t px-4 py-3 text-xs text-muted-foreground">
+                  Sin tarifa vigente, la cotización pide un valor manual que Gerencia aprueba antes de enviarla.
+                </p>
+              </Seccion>
+            ),
+          },
+          { id: "iva", etiqueta: "IVA", contenido: <TablaIva editable={editable} /> },
+        ]}
+      />
       {celda && <DialogoTarifa celda={celda} editable={editable} alCerrar={() => setCelda(null)} />}
-    </div>
+    </>
   );
 }
 
