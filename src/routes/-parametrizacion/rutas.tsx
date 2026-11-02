@@ -34,7 +34,7 @@ export function PestanaRutas({ editable }: { editable: boolean }) {
   const [edicion, setEdicion] = useState<Ruta | "nueva" | null>(null);
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Seccion
         titulo="Rutas autorizadas"
         descripcion="Solo las rutas activas aparecen precargadas en la cotización"

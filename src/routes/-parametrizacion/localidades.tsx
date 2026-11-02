@@ -31,7 +31,7 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
   }, [localidades.data, busqueda]);
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Seccion
         titulo="Localidades"
         descripcion="Ciudades de cargue y entrega; la pareja origen → destino define la ruta autorizada"
