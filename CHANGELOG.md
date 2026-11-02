@@ -2,6 +2,12 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.15.1] - 2026-11-02
+
+### Corregido
+
+- Con una ciudad ya elegida, el ícono de ubicación abría el mapa de la ruta y no dejaba cambiarla sin limpiar el campo. Ahora abre «Cambiar origen/destino en el mapa» con la actual marcada como «Actual»; un clic en otra (o Enter con el buscador) la reemplaza. El mapa de la ruta se sigue abriendo con «Ver en el mapa».
+
 ## [0.15.0] - 2026-11-02
 
 ### Cambiado
