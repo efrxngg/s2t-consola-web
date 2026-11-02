@@ -2,6 +2,16 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.13.1] - 2026-11-02
+
+### Corregido
+
+- La última columna de las tablas (Editar, Desactivar, Documentos, Calificar) aparecía sin encabezado: «Acciones» solo lo leían los lectores de pantalla. Ahora se ve en las tablas de Parametrización, Usuarios, Roles y la ficha del cliente.
+
+### Cambiado
+
+- En Vehículos, Unidades es la primera pestaña, antes de Tipos de vehículo y Documentos requeridos.
+
 ## [0.13.0] - 2026-11-02
 
 ### Cambiado
