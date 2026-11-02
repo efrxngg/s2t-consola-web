@@ -128,6 +128,7 @@ function PasoCotizacion() {
   const tipos = useQuery({ queryKey: ["tipos-vehiculo"], queryFn: () => api.get<TipoVehiculo[]>("/tipos-vehiculo") });
   const localidades = useLocalidades();
   const listaLocalidades = localidades.data ?? [];
+  const fronteras = listaLocalidades.filter((l) => l.tipo === "FRONTERA");
   // La ruta especial guarda solo el nombre; si coincide con el catálogo se muestra como elegida.
   const idLocalidad = (texto: string) => listaLocalidades.find((l) => nombreLocalidad(l) === texto)?.id ?? null;
 
@@ -291,12 +292,22 @@ function PasoCotizacion() {
                     permitirTexto
                   />
                   {exp.solicitud.servicio === "INTERNACIONAL" && (
-                    <Campo etiqueta="Paso de frontera">
-                      <Input
-                        value={b.especialFrontera}
-                        onChange={(e) => cambiar({ especialFrontera: e.target.value })}
-                      />
-                    </Campo>
+                    <SelectorLocalidad
+                      etiqueta="Paso de frontera"
+                      // La frontera se guarda con el nombre del paso, sin el país.
+                      valor={{
+                        id: fronteras.find((l) => l.ciudad === b.especialFrontera)?.id ?? null,
+                        texto: b.especialFrontera,
+                      }}
+                      onCambio={(x) =>
+                        cambiar({
+                          especialFrontera: fronteras.find((l) => l.id === x.id)?.ciudad ?? x.texto,
+                        })
+                      }
+                      localidades={fronteras}
+                      permitirTexto
+                      placeholder="Ej.: Rumichaca"
+                    />
                   )}
                 </div>
               )}

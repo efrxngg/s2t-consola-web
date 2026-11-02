@@ -7,8 +7,9 @@ import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
 import type { Localidad } from "@/api/tipos";
 import { Aviso, Campo, Cargando } from "@/components/comunes";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
 import { BotonEstado, DialogoFormulario, EstadoActivo, obligatorio, Seccion, useAccion, Vacio } from "./comun";
 
@@ -73,7 +74,8 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
           <Table>
             <thead>
               <tr>
-                <Th>Ciudad</Th>
+                <Th>Localidad</Th>
+                <Th>Tipo</Th>
                 <Th>Provincia o departamento</Th>
                 <Th>País</Th>
                 <Th>Estado</Th>
@@ -84,6 +86,7 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
               {filtradas.map((l) => (
                 <tr key={l.id} className={l.activo ? undefined : "text-muted-foreground"}>
                   <Td className="font-medium">{l.ciudad}</Td>
+                  <Td>{l.tipo === "FRONTERA" ? <Badge variant="info">Paso de frontera</Badge> : "Ciudad"}</Td>
                   <Td>{l.provincia}</Td>
                   <Td>{l.pais}</Td>
                   <Td>
@@ -118,6 +121,10 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
           internacional cuando los países son distintos.
         </p>
         <p className="text-muted-foreground">
+          <strong className="text-foreground">Pasos de frontera:</strong> se agregan como paradas de la ruta; de ahí
+          sale la frontera de las rutas internacionales.
+        </p>
+        <p className="text-muted-foreground">
           Una localidad desactivada deja de ofrecerse; las solicitudes y rutas que ya la usan la conservan.
         </p>
       </aside>
@@ -128,22 +135,45 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
   );
 }
 
-const Esquema = v.object({ ciudad: obligatorio(80), provincia: obligatorio(80), pais: obligatorio(60) });
+const Esquema = v.object({
+  ciudad: obligatorio(80),
+  provincia: obligatorio(80),
+  pais: obligatorio(60),
+  tipo: v.picklist(["CIUDAD", "FRONTERA"]),
+});
 type Datos = v.InferOutput<typeof Esquema>;
 
-function FormularioLocalidad({ localidad, alCerrar }: { localidad: Localidad | null; alCerrar: () => void }) {
+/**
+ * Alta o edición de una localidad. Desde el formulario de rutas se abre con el nombre ya
+ * escrito (inicial) y alGuardar recibe la localidad creada para dejarla elegida.
+ */
+export function FormularioLocalidad({
+  localidad,
+  inicial,
+  alCerrar,
+  alGuardar,
+}: {
+  localidad: Localidad | null;
+  inicial?: Partial<Datos>;
+  alCerrar: () => void;
+  alGuardar?: (l: Localidad) => void;
+}) {
   const form = useForm<Datos>({
     resolver: valibotResolver(Esquema),
     defaultValues: {
       ciudad: localidad?.ciudad ?? "",
       provincia: localidad?.provincia ?? "",
       pais: localidad?.pais ?? "Ecuador",
+      tipo: localidad?.tipo ?? "CIUDAD",
+      ...inicial,
     },
   });
-  const accion = useAccion(
-    (d: Datos) => (localidad ? api.put(`/localidades/${localidad.id}`, d) : api.post("/localidades", d)),
-    alCerrar,
-  );
+  const accion = useAccion(async (d: Datos) => {
+    const guardada = localidad
+      ? await api.put<Localidad>(`/localidades/${localidad.id}`, d)
+      : await api.post<Localidad>("/localidades", d);
+    alGuardar?.(guardada);
+  }, alCerrar);
   const e = form.formState.errors;
 
   return (
@@ -156,9 +186,17 @@ function FormularioLocalidad({ localidad, alCerrar }: { localidad: Localidad | n
       error={accion.error}
       onSubmit={form.handleSubmit((d) => accion.ejecutar(d))}
     >
-      <Campo etiqueta="Ciudad" error={e.ciudad?.message}>
-        <Input {...form.register("ciudad")} aria-invalid={!!e.ciudad} />
-      </Campo>
+      <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
+        <Campo etiqueta="Nombre" error={e.ciudad?.message}>
+          <Input {...form.register("ciudad")} aria-invalid={!!e.ciudad} />
+        </Campo>
+        <Campo etiqueta="Tipo">
+          <Select {...form.register("tipo")}>
+            <option value="CIUDAD">Ciudad</option>
+            <option value="FRONTERA">Paso de frontera</option>
+          </Select>
+        </Campo>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo etiqueta="Provincia o departamento" error={e.provincia?.message}>
           <Input {...form.register("provincia")} aria-invalid={!!e.provincia} />

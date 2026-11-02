@@ -1,28 +1,30 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useQuery } from "@tanstack/react-query";
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from "lucide-react";
+import type * as React from "react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
-import type { Ruta } from "@/api/tipos";
+import type { Localidad, Ruta } from "@/api/tipos";
 import { Aviso, Campo, Cargando, Dato } from "@/components/comunes";
 import { nombreLocalidad, SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalidad";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
 import { cantidad, SERVICIOS } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 import {
   BotonEstado,
   DialogoFormulario,
   EstadoActivo,
   entero,
   enteroOpcional,
-  nulo,
-  opcional,
   Seccion,
   useAccion,
   Vacio,
 } from "./comun";
+import { FormularioLocalidad } from "./localidades";
 
 const OPERACION = { PROPIA: "Propia", SUBCONTRATADA: "Subcontratada", MIXTA: "Mixta" } as const;
 
@@ -121,16 +123,15 @@ function Pendiente() {
   return <span className="text-muted-foreground">Por definir</span>;
 }
 
-// Origen y destino salen del catálogo de localidades; el servicio, de sus países.
+// Origen, destino y paradas salen del catálogo de localidades; el servicio, de los países,
+// y la frontera, de las paradas que son paso de frontera.
 const Esquema = v.pipe(
   v.object({
     origenId: v.nullable(v.number()),
     origen: v.string(),
     destinoId: v.nullable(v.number()),
     destino: v.string(),
-    tramos: opcional(400),
     servicio: v.nullable(v.picklist(["NACIONAL", "INTERNACIONAL"])),
-    frontera: opcional(80),
     operacion: v.picklist(["PROPIA", "SUBCONTRATADA", "MIXTA"]),
     distanciaKm: enteroOpcional,
     transitoDias: enteroOpcional,
@@ -148,17 +149,29 @@ const Esquema = v.pipe(
     v.check((d) => d.origenId == null || d.origenId !== d.destinoId, "El destino debe ser otra ciudad"),
     ["destino"],
   ),
-  v.forward(
-    v.check(
-      (d) => d.servicio !== "INTERNACIONAL" || d.frontera.trim().length > 0,
-      "Una ruta internacional necesita el paso de frontera",
-    ),
-    ["frontera"],
-  ),
 );
 type Datos = v.InferOutput<typeof Esquema>;
 
+/** Parada intermedia en edición; clave estable para reordenar sin perder el foco. */
+type Parada = { clave: number; id: number | null; texto: string };
+let secuencia = 0;
+
+/** Dónde va la localidad que se está agregando al catálogo desde el formulario. */
+type Destino = "origen" | "destino" | number;
+
+function paradasIniciales(ruta: Ruta | null, lista: Localidad[]): Parada[] {
+  if (!ruta) return [];
+  const nombres = ruta.tramos.slice(1, -1);
+  return ruta.intermedioIds.map((id, i) => {
+    const l = lista.find((x) => x.id === id);
+    const texto = l ? nombreLocalidad(l) : ruta.intermedioIds.length === nombres.length ? (nombres[i] ?? "") : "";
+    return { clave: ++secuencia, id, texto };
+  });
+}
+
 function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () => void }) {
+  const localidades = useLocalidades();
+  const lista = localidades.data ?? [];
   const form = useForm<Datos>({
     resolver: valibotResolver(Esquema),
     defaultValues: {
@@ -166,24 +179,22 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
       origen: ruta?.origen ?? "",
       destinoId: ruta?.destinoId ?? null,
       destino: ruta?.destino ?? "",
-      tramos: ruta ? ruta.tramos.slice(1, -1).join(", ") : "",
       servicio: ruta?.servicio ?? null,
-      frontera: ruta?.frontera ?? "",
       operacion: ruta?.operacion ?? "PROPIA",
       distanciaKm: ruta?.distanciaKm?.toString() ?? "",
       transitoDias: ruta?.transitoDias?.toString() ?? "",
       paradas: ruta?.paradas?.toString() ?? "",
     },
   });
+  const [paradas, setParadas] = useState<Parada[]>(() => paradasIniciales(ruta, lista));
+  const [errorParadas, setErrorParadas] = useState<string | null>(null);
+  const [creando, setCreando] = useState<{ texto: string; destino: Destino } | null>(null);
+
   const accion = useAccion((d: Datos) => {
     const cuerpo = {
       origenId: d.origenId,
       destinoId: d.destinoId,
-      tramos: d.tramos
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
-      frontera: d.servicio === "INTERNACIONAL" ? nulo(d.frontera) : null,
+      intermedioIds: paradas.map((p) => p.id),
       operacion: d.operacion,
       distanciaKm: entero(d.distanciaKm),
       transitoDias: entero(d.transitoDias),
@@ -192,79 +203,224 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
     return ruta ? api.put(`/rutas/${ruta.id}`, cuerpo) : api.post("/rutas", cuerpo);
   }, alCerrar);
   const e = form.formState.errors;
-  const localidades = useLocalidades();
-  const lista = localidades.data ?? [];
   const [origenId, origen, destinoId, destino] = form.watch(["origenId", "origen", "destinoId", "destino"]);
   const o = lista.find((l) => l.id === origenId);
   const d = lista.find((l) => l.id === destinoId);
-  // Al editar, una localidad ya desactivada sigue sin estar en la lista: se conserva el servicio guardado.
+  // Al editar, una localidad ya desactivada no está en la lista: se conserva el servicio guardado.
   const servicio = o && d ? (o.pais === d.pais ? "NACIONAL" : "INTERNACIONAL") : form.watch("servicio");
+  const fronteras = paradas
+    .map((p) => lista.find((l) => l.id === p.id))
+    .filter((l) => l?.tipo === "FRONTERA")
+    .map((l) => l?.ciudad);
+  const faltaFrontera = servicio === "INTERNACIONAL" && fronteras.length === 0;
+
   const fijar = (lado: "origen" | "destino", id: number | null, texto: string) => {
     form.setValue(`${lado}Id`, id);
     form.setValue(lado, texto, { shouldValidate: form.formState.isSubmitted });
   };
+  const cambiarParada = (clave: number, cambio: Partial<Parada>) =>
+    setParadas((ps) => ps.map((p) => (p.clave === clave ? { ...p, ...cambio } : p)));
+  const mover = (i: number, paso: -1 | 1) =>
+    setParadas((ps) => {
+      const copia = [...ps];
+      const [p] = copia.splice(i, 1);
+      if (p) copia.splice(i + paso, 0, p);
+      return copia;
+    });
+  const asignarCreada = (l: Localidad, destinoCreada: Destino) => {
+    const valor = { id: l.id, texto: nombreLocalidad(l) };
+    if (destinoCreada === "origen" || destinoCreada === "destino") fijar(destinoCreada, valor.id, valor.texto);
+    else cambiarParada(destinoCreada, valor);
+  };
+
+  const guardar = form.handleSubmit((datos) => {
+    const ids = paradas.map((p) => p.id);
+    let problema: string | null = null;
+    if (ids.some((id) => id == null)) problema = "Elija cada parada de la lista o quítela";
+    else if (new Set([datos.origenId, datos.destinoId, ...ids]).size !== ids.length + 2) {
+      problema = "Una parada no se repite ni coincide con el origen o el destino";
+    } else if (faltaFrontera) problema = "Una ruta internacional necesita un paso de frontera entre sus paradas";
+    setErrorParadas(problema);
+    if (!problema) accion.ejecutar({ ...datos, servicio });
+  });
+
+  const usadas = [origenId, destinoId, ...paradas.map((p) => p.id)].filter((x): x is number => x != null);
+  const recorrido = [o?.ciudad ?? origen, ...paradas.map((p) => p.texto.split(",")[0]), d?.ciudad ?? destino]
+    .map((x) => x?.trim())
+    .filter(Boolean);
 
   return (
-    <DialogoFormulario
-      abierto
-      onOpenChange={(a) => !a && alCerrar()}
-      titulo={ruta ? `Editar ${ruta.nombre}` : "Nueva ruta autorizada"}
-      descripcion="Los cambios aplican a cotizaciones nuevas; las existentes conservan la ruta con que se cotizaron."
-      enviando={accion.enviando}
-      error={accion.error}
-      onSubmit={form.handleSubmit((datos) => accion.ejecutar({ ...datos, servicio }))}
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <SelectorLocalidad
-          etiqueta="Origen"
-          valor={{ id: origenId, texto: o ? nombreLocalidad(o) : origen }}
-          onCambio={(x) => fijar("origen", x.id, x.texto)}
-          localidades={lista}
-          error={e.origen?.message}
-        />
-        <SelectorLocalidad
-          etiqueta="Destino"
-          valor={{ id: destinoId, texto: d ? nombreLocalidad(d) : destino }}
-          onCambio={(x) => fijar("destino", x.id, x.texto)}
-          localidades={lista}
-          error={e.destino?.message}
-        />
-      </div>
-      <Campo
-        etiqueta="Tramos intermedios"
-        ayuda="Separados por coma, en orden. Ej.: Tulcán, Rumichaca, Ipiales"
-        error={e.tramos?.message}
+    <>
+      <DialogoFormulario
+        abierto
+        onOpenChange={(a) => !a && !creando && alCerrar()}
+        titulo={ruta ? `Editar ${ruta.nombre}` : "Nueva ruta autorizada"}
+        descripcion="Los cambios aplican a cotizaciones nuevas; las existentes conservan la ruta con que se cotizaron."
+        enviando={accion.enviando}
+        error={accion.error}
+        onSubmit={guardar}
       >
-        <Input {...form.register("tramos")} />
-      </Campo>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <dl className="flex flex-col justify-center">
-          <Dato etiqueta="Servicio (según los países)">{servicio ? SERVICIOS[servicio] : "—"}</Dato>
-        </dl>
-        <Campo etiqueta="Frontera" error={e.frontera?.message}>
-          <Input {...form.register("frontera")} disabled={servicio !== "INTERNACIONAL"} aria-invalid={!!e.frontera} />
-        </Campo>
-        <Campo etiqueta="Operación">
-          <Select {...form.register("operacion")}>
-            {Object.entries(OPERACION).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-[13px] font-medium text-muted-foreground">Recorrido</legend>
+          <ol className="flex flex-col gap-2">
+            <FilaParada numero={1} extremo>
+              <SelectorLocalidad
+                etiqueta="Origen"
+                valor={{ id: origenId, texto: o ? nombreLocalidad(o) : origen }}
+                onCambio={(x) => fijar("origen", x.id, x.texto)}
+                localidades={lista}
+                excluir={usadas}
+                onCrear={(texto) => setCreando({ texto, destino: "origen" })}
+                error={e.origen?.message}
+              />
+            </FilaParada>
+            {paradas.map((p, i) => (
+              <FilaParada key={p.clave} numero={i + 2}>
+                <div className="flex items-start gap-1">
+                  <SelectorLocalidad
+                    className="flex-1"
+                    etiqueta={`Parada ${i + 1}`}
+                    etiquetaOculta
+                    valor={{ id: p.id, texto: p.texto }}
+                    onCambio={(x) => cambiarParada(p.clave, x)}
+                    localidades={lista}
+                    excluir={usadas}
+                    onCrear={(texto) => setCreando({ texto, destino: p.clave })}
+                    placeholder="Ciudad o paso de frontera"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-10"
+                    aria-label={`Subir la parada ${i + 1}`}
+                    disabled={i === 0}
+                    onClick={() => mover(i, -1)}
+                  >
+                    <ArrowUpIcon aria-hidden />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-10"
+                    aria-label={`Bajar la parada ${i + 1}`}
+                    disabled={i === paradas.length - 1}
+                    onClick={() => mover(i, 1)}
+                  >
+                    <ArrowDownIcon aria-hidden />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-10"
+                    aria-label={`Quitar la parada ${i + 1}`}
+                    onClick={() => setParadas((ps) => ps.filter((x) => x.clave !== p.clave))}
+                  >
+                    <XIcon aria-hidden />
+                  </Button>
+                </div>
+              </FilaParada>
             ))}
-          </Select>
-        </Campo>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Campo etiqueta="Distancia (km)" error={e.distanciaKm?.message}>
-          <Input inputMode="numeric" {...form.register("distanciaKm")} aria-invalid={!!e.distanciaKm} />
-        </Campo>
-        <Campo etiqueta="Tránsito (días)" error={e.transitoDias?.message}>
-          <Input inputMode="numeric" {...form.register("transitoDias")} aria-invalid={!!e.transitoDias} />
-        </Campo>
-        <Campo etiqueta="Paradas autorizadas" error={e.paradas?.message}>
-          <Input inputMode="numeric" {...form.register("paradas")} aria-invalid={!!e.paradas} />
-        </Campo>
-      </div>
-    </DialogoFormulario>
+            <li className="pl-9">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setParadas((ps) => [...ps, { clave: ++secuencia, id: null, texto: "" }])}
+              >
+                <PlusIcon aria-hidden /> Agregar parada
+              </Button>
+            </li>
+            <FilaParada numero={paradas.length + 2} extremo>
+              <SelectorLocalidad
+                etiqueta="Destino"
+                valor={{ id: destinoId, texto: d ? nombreLocalidad(d) : destino }}
+                onCambio={(x) => fijar("destino", x.id, x.texto)}
+                localidades={lista}
+                excluir={usadas}
+                onCrear={(texto) => setCreando({ texto, destino: "destino" })}
+                error={e.destino?.message}
+              />
+            </FilaParada>
+          </ol>
+          {recorrido.length > 1 && (
+            <p className="rounded-md bg-muted px-3 py-2 text-sm">
+              <span className="text-muted-foreground">Recorrido: </span>
+              {recorrido.join(" → ")}
+            </p>
+          )}
+          {errorParadas && (
+            <p role="alert" className="text-xs text-destructive">
+              {errorParadas}
+            </p>
+          )}
+        </fieldset>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <dl className="flex flex-col justify-center">
+            <Dato etiqueta="Servicio (según los países)">{servicio ? SERVICIOS[servicio] : "—"}</Dato>
+          </dl>
+          <dl className="flex flex-col justify-center">
+            <Dato etiqueta="Frontera (según las paradas)">
+              {servicio !== "INTERNACIONAL" ? (
+                "No aplica"
+              ) : faltaFrontera ? (
+                <span className="text-alerta-texto">Agregue el paso de frontera</span>
+              ) : (
+                fronteras.join(" · ")
+              )}
+            </Dato>
+          </dl>
+          <Campo etiqueta="Operación">
+            <Select {...form.register("operacion")}>
+              {Object.entries(OPERACION).map(([k, t]) => (
+                <option key={k} value={k}>
+                  {t}
+                </option>
+              ))}
+            </Select>
+          </Campo>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Campo etiqueta="Distancia (km)" error={e.distanciaKm?.message}>
+            <Input inputMode="numeric" {...form.register("distanciaKm")} aria-invalid={!!e.distanciaKm} />
+          </Campo>
+          <Campo etiqueta="Tránsito (días)" error={e.transitoDias?.message}>
+            <Input inputMode="numeric" {...form.register("transitoDias")} aria-invalid={!!e.transitoDias} />
+          </Campo>
+          <Campo etiqueta="Paradas autorizadas" ayuda="Alimentación, descanso y combustible" error={e.paradas?.message}>
+            <Input inputMode="numeric" {...form.register("paradas")} aria-invalid={!!e.paradas} />
+          </Campo>
+        </div>
+      </DialogoFormulario>
+      {creando && (
+        <FormularioLocalidad
+          localidad={null}
+          inicial={{ ciudad: creando.texto }}
+          alCerrar={() => setCreando(null)}
+          alGuardar={(l) => asignarCreada(l, creando.destino)}
+        />
+      )}
+    </>
+  );
+}
+
+/** Fila numerada del recorrido; origen y destino van marcados como extremos. */
+function FilaParada({ numero, extremo, children }: { numero: number; extremo?: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-3">
+      <span
+        aria-hidden
+        className={cn(
+          "mt-2.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+          extremo ? "bg-primary text-primary-foreground" : "bg-muted",
+          extremo && "mt-8",
+        )}
+      >
+        {numero}
+      </span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </li>
   );
 }

@@ -29,12 +29,13 @@ export type Cliente = {
   estado: "PROSPECTO" | "REGISTRADO";
 };
 
-/** Ciudad del catálogo; la pareja origen → destino define la ruta autorizada. */
+/** Ciudad o paso de frontera del catálogo; la pareja origen → destino define la ruta autorizada. */
 export type Localidad = {
   id: number;
   ciudad: string;
   provincia: string;
   pais: string;
+  tipo: "CIUDAD" | "FRONTERA";
   activo: boolean;
   motivoEstado: string | null;
 };
@@ -301,6 +302,8 @@ export type Ruta = {
   destinoId: number | null;
   origen: string;
   destino: string;
+  // Paradas intermedias en orden; tramos trae los nombres de toda la ruta.
+  intermedioIds: number[];
   tramos: string[];
   servicio: Servicio;
   frontera: string | null;

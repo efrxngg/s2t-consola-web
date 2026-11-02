@@ -30,10 +30,15 @@ export function useLocalidades() {
   });
 }
 
+/** «Manabí · Ecuador» o, si es paso de frontera, «Paso de frontera · Carchi · Ecuador». */
+export const detalleLocalidad = (l: Localidad) =>
+  [l.tipo === "FRONTERA" && "Paso de frontera", l.provincia, l.pais].filter(Boolean).join(" · ");
+
 /**
  * Campo con búsqueda (combobox) para elegir una ciudad del catálogo de localidades.
  * Busca por ciudad, provincia o país, sin importar tildes. Con permitirTexto acepta una
- * ciudad que no está en el catálogo, marcada como no catalogada.
+ * ciudad que no está en el catálogo, marcada como no catalogada; con onCrear ofrece
+ * agregarla al catálogo. excluir oculta las localidades ya elegidas en otro campo.
  */
 export function SelectorLocalidad({
   etiqueta,
@@ -41,6 +46,9 @@ export function SelectorLocalidad({
   onCambio,
   localidades,
   permitirTexto = false,
+  onCrear,
+  excluir = [],
+  etiquetaOculta = false,
   error,
   placeholder = "Escriba la ciudad",
   className,
@@ -50,6 +58,9 @@ export function SelectorLocalidad({
   onCambio: (v: ValorLocalidad) => void;
   localidades: Localidad[];
   permitirTexto?: boolean;
+  onCrear?: (texto: string) => void;
+  excluir?: number[];
+  etiquetaOculta?: boolean;
   error?: string;
   placeholder?: string;
   className?: string;
@@ -61,25 +72,29 @@ export function SelectorLocalidad({
 
   const opciones = useMemo(() => {
     const q = normalizar(valor.texto);
+    const disponibles = localidades.filter((l) => l.id === valor.id || !excluir.includes(l.id));
     // Con una localidad ya elegida se muestra la lista completa para cambiarla.
-    if (!q || elegida) return localidades.slice(0, 50);
+    if (!q || elegida) return disponibles.slice(0, 50);
     const empieza: Localidad[] = [];
     const contiene: Localidad[] = [];
-    for (const l of localidades) {
+    for (const l of disponibles) {
       const ciudad = normalizar(l.ciudad);
       if (ciudad.startsWith(q)) empieza.push(l);
       else if (normalizar(`${l.ciudad} ${l.provincia} ${l.pais}`).includes(q)) contiene.push(l);
     }
     return [...empieza, ...contiene].slice(0, 50);
-  }, [valor.texto, localidades, elegida]);
+  }, [valor.texto, valor.id, localidades, elegida, excluir]);
 
   const escrita = valor.texto.trim();
-  const ofrecerTexto =
-    permitirTexto &&
+  const sinCoincidencia =
     !elegida &&
     escrita.length > 1 &&
     !opciones.some((l) => normalizar(l.ciudad) === normalizar(escrita.split(",")[0] ?? ""));
-  const total = opciones.length + (ofrecerTexto ? 1 : 0);
+  const ofrecerTexto = permitirTexto && sinCoincidencia;
+  const ofrecerCrear = !!onCrear && sinCoincidencia;
+  // Opciones extra al final de la lista: usar el texto tal cual y agregarlo al catálogo.
+  const extras = [ofrecerTexto && "texto", ofrecerCrear && "crear"].filter(Boolean) as ("texto" | "crear")[];
+  const total = opciones.length + extras.length;
 
   const elegir = (l: Localidad) => {
     onCambio({ id: l.id, texto: nombreLocalidad(l) });
@@ -89,10 +104,15 @@ export function SelectorLocalidad({
     onCambio({ id: null, texto: escrita });
     setAbierto(false);
   };
+  const crear = () => {
+    setAbierto(false);
+    onCrear?.(escrita);
+  };
   const confirmar = (i: number) => {
     const l = opciones[i];
     if (l) elegir(l);
-    else if (ofrecerTexto) usarTexto();
+    else if (extras[i - opciones.length] === "texto") usarTexto();
+    else if (extras[i - opciones.length] === "crear") crear();
   };
 
   // Al salir sin elegir: si lo escrito coincide con una sola ciudad del catálogo, se toma esa.
@@ -107,14 +127,16 @@ export function SelectorLocalidad({
   };
 
   const ayuda = elegida
-    ? `${elegida.provincia} · ${elegida.pais}`
+    ? detalleLocalidad(elegida)
     : escrita && valor.id == null && permitirTexto && !abierto
       ? "No está en el catálogo: se cotizará como ruta especial"
       : null;
 
   return (
     <div className={cn("relative flex flex-col gap-1.5", className)}>
-      <Label htmlFor={id}>{etiqueta}</Label>
+      <Label htmlFor={id} className={etiquetaOculta ? "sr-only" : undefined}>
+        {etiqueta}
+      </Label>
       <div className="relative">
         <MapPinIcon className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden />
         <Input
@@ -130,8 +152,10 @@ export function SelectorLocalidad({
           className="pl-9"
           placeholder={placeholder}
           value={valor.texto}
-          onFocus={(e) => {
-            e.currentTarget.select();
+          // La lista se abre al hacer clic, escribir o bajar con la flecha; no con el foco
+          // automático de un diálogo.
+          onFocus={(e) => e.currentTarget.select()}
+          onClick={() => {
             setAbierto(true);
             setActiva(0);
           }}
@@ -149,7 +173,9 @@ export function SelectorLocalidad({
             } else if (e.key === "Enter" && abierto && total) {
               e.preventDefault();
               confirmar(activa);
-            } else if (e.key === "Escape") {
+            } else if (e.key === "Escape" && abierto) {
+              // Cierra solo la lista, no el diálogo que contiene el campo.
+              e.stopPropagation();
               setAbierto(false);
             }
           }}
@@ -179,26 +205,34 @@ export function SelectorLocalidad({
               onClick={() => elegir(l)}
             >
               <span className="font-medium">{l.ciudad}</span>
-              <span className="text-xs text-muted-foreground">
-                {l.provincia} · {l.pais}
-              </span>
+              <span className="text-xs text-muted-foreground">{detalleLocalidad(l)}</span>
             </div>
           ))}
-          {ofrecerTexto && (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: el teclado se maneja en el campo (patrón combobox)
-            <div
-              id={`${id}-op-${opciones.length}`}
-              role="option"
-              tabIndex={-1}
-              aria-selected={activa === opciones.length}
-              className={cn("cursor-pointer border-t px-3 py-2 text-sm", activa === opciones.length && "bg-muted")}
-              onMouseDown={(e) => e.preventDefault()}
-              onMouseEnter={() => setActiva(opciones.length)}
-              onClick={usarTexto}
-            >
-              Usar «{escrita}» <span className="text-xs text-muted-foreground">(ciudad no catalogada)</span>
-            </div>
-          )}
+          {extras.map((extra, j) => {
+            const i = opciones.length + j;
+            return (
+              // biome-ignore lint/a11y/useKeyWithClickEvents: el teclado se maneja en el campo (patrón combobox)
+              <div
+                key={extra}
+                id={`${id}-op-${i}`}
+                role="option"
+                tabIndex={-1}
+                aria-selected={activa === i}
+                className={cn("cursor-pointer border-t px-3 py-2 text-sm", activa === i && "bg-muted")}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setActiva(i)}
+                onClick={extra === "texto" ? usarTexto : crear}
+              >
+                {extra === "texto" ? (
+                  <>
+                    Usar «{escrita}» <span className="text-xs text-muted-foreground">(ciudad no catalogada)</span>
+                  </>
+                ) : (
+                  <>Agregar «{escrita}» al catálogo…</>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
       {abierto && total === 0 && escrita && (
