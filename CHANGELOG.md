@@ -2,6 +2,17 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-11-02
+
+### Cambiado
+
+- Las secciones van en el orden en que se configuran. Parametrización: Localidades, Rutas, Tarifas e IVA; Transportistas, Vehículos, Choferes.
+- Usuarios y roles usa el mismo menú lateral que Parametrización: Permisos y Roles; Usuarios y Asignación de roles; Auditoría.
+
+### Corregido
+
+- En el teléfono, Usuarios, Asignación de roles y la solicitud ya no ensanchan la página.
+
 ## [0.5.0] - 2026-11-02
 
 ### Cambiado
