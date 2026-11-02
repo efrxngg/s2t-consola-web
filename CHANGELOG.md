@@ -2,6 +2,17 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-11-02
+
+### Añadido
+
+- La pestaña Permisos permite agregar permisos propios, editar sus textos y desactivarlos o reactivarlos con motivo; muestra si cada uno es del sistema o propio y su estado (R16).
+
+### Cambiado
+
+- En el editor de roles, un permiso desactivado aparece marcado: se puede quitar del rol, pero no marcar.
+- PRD v1.4.
+
 ## [0.6.0] - 2026-11-02
 
 ### Cambiado
