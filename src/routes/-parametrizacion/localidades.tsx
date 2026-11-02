@@ -1,13 +1,14 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { MapPinIcon, SearchIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
 import type { Localidad } from "@/api/tipos";
 import { Aviso, Campo, Cargando } from "@/components/comunes";
 import { MapaDiferido, textoCoordenadas } from "@/components/mapa";
+import { type Pagina, Paginacion } from "@/components/Paginacion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -15,22 +16,43 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { BotonEstado, DialogoFormulario, EstadoActivo, obligatorio, Seccion, useAccion, Vacio } from "./comun";
 
-const sinTildes = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
+type Filtros = { q: string; tipo: string; pais: string; estado: string; ubicacion: string };
+const SIN_FILTROS: Filtros = { q: "", tipo: "", pais: "", estado: "", ubicacion: "" };
+
+type PaginaLocalidades = Pagina<Localidad> & { paises: string[] };
+
+/** El texto se busca cuando se deja de escribir, no en cada tecla. */
+function useDiferido<T>(valor: T, ms = 300) {
+  const [diferido, setDiferido] = useState(valor);
+  useEffect(() => {
+    const t = setTimeout(() => setDiferido(valor), ms);
+    return () => clearTimeout(t);
+  }, [valor, ms]);
+  return diferido;
+}
 
 /** Catálogo de localidades: de aquí se eligen el origen y el destino de solicitudes y rutas. */
 export function PestanaLocalidades({ editable }: { editable: boolean }) {
-  const localidades = useQuery({ queryKey: ["localidades"], queryFn: () => api.get<Localidad[]>("/localidades") });
   const [edicion, setEdicion] = useState<Localidad | "nueva" | null>(null);
-  const [busqueda, setBusqueda] = useState("");
+  const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS);
+  const [pagina, setPagina] = useState(1);
+  const [tamano, setTamano] = useState(10);
+  const q = useDiferido(filtros.q.trim());
 
-  const filtradas = useMemo(() => {
-    const q = sinTildes(busqueda.trim());
-    return (localidades.data ?? []).filter((l) => !q || sinTildes(`${l.ciudad} ${l.provincia} ${l.pais}`).includes(q));
-  }, [localidades.data, busqueda]);
+  const params = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) });
+  for (const [k, v] of Object.entries({ ...filtros, q })) if (v) params.set(k, v);
+  const consulta = useQuery({
+    queryKey: ["localidades", "buscar", params.toString()],
+    queryFn: () => api.get<PaginaLocalidades>(`/localidades/buscar?${params}`),
+    placeholderData: keepPreviousData,
+  });
+  const datos = consulta.data;
+  // Cambiar un filtro vuelve a la primera página.
+  const filtrar = (cambio: Partial<Filtros>) => {
+    setFiltros((x) => ({ ...x, ...cambio }));
+    setPagina(1);
+  };
+  const conFiltros = Object.values(filtros).some(Boolean);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -45,34 +67,73 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
           )
         }
       >
-        <div className="border-b p-4">
-          <div className="relative max-w-sm">
-            <SearchIcon
-              className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              className="pl-9"
-              aria-label="Buscar localidad"
-              placeholder="Ciudad, provincia o país"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
-          </div>
+        <div className="grid gap-3 border-b p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Campo etiqueta="Buscar" className="sm:col-span-2 lg:col-span-4">
+            <div className="relative">
+              <SearchIcon
+                className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                className="pl-9"
+                placeholder="Ciudad, provincia o país"
+                value={filtros.q}
+                onChange={(e) => filtrar({ q: e.target.value })}
+              />
+            </div>
+          </Campo>
+          <Campo etiqueta="Tipo">
+            <Select value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}>
+              <option value="">Todos</option>
+              <option value="CIUDAD">Ciudad</option>
+              <option value="FRONTERA">Paso de frontera</option>
+            </Select>
+          </Campo>
+          <Campo etiqueta="País">
+            <Select value={filtros.pais} onChange={(e) => filtrar({ pais: e.target.value })}>
+              <option value="">Todos</option>
+              {datos?.paises.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </Select>
+          </Campo>
+          <Campo etiqueta="Estado">
+            <Select value={filtros.estado} onChange={(e) => filtrar({ estado: e.target.value })}>
+              <option value="">Todos</option>
+              <option value="ACTIVAS">Activas</option>
+              <option value="INACTIVAS">Inactivas</option>
+            </Select>
+          </Campo>
+          <Campo etiqueta="Ubicación">
+            <Select value={filtros.ubicacion} onChange={(e) => filtrar({ ubicacion: e.target.value })}>
+              <option value="">Todas</option>
+              <option value="CON">Ubicadas en el mapa</option>
+              <option value="SIN">Sin ubicar</option>
+            </Select>
+          </Campo>
+          {conFiltros && (
+            <div className="sm:col-span-2 lg:col-span-4">
+              <Button size="sm" variant="ghost" onClick={() => filtrar(SIN_FILTROS)}>
+                Quitar filtros
+              </Button>
+            </div>
+          )}
         </div>
-        {localidades.isLoading && <Cargando />}
-        {localidades.error && (
+        {consulta.isLoading && <Cargando />}
+        {consulta.error && (
           <div className="p-4">
-            <Aviso tono="no">{mensajeDeError(localidades.error)}</Aviso>
+            <Aviso tono="no">{mensajeDeError(consulta.error)}</Aviso>
           </div>
         )}
-        {localidades.data && !filtradas.length && (
+        {datos && datos.total === 0 && (
           <Vacio>
-            {busqueda ? `Ninguna localidad coincide con «${busqueda}».` : "No hay localidades registradas."}
+            {conFiltros ? "Ninguna localidad coincide con los filtros." : "No hay localidades registradas."}
           </Vacio>
         )}
-        {filtradas.length > 0 && (
+        {datos && datos.total > 0 && (
           <Table>
             <thead>
               <tr>
@@ -86,7 +147,7 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
               </tr>
             </thead>
             <tbody>
-              {filtradas.map((l) => (
+              {datos.items.map((l) => (
                 <tr key={l.id} className={l.activo ? undefined : "text-muted-foreground"}>
                   <Td className="font-medium">{l.ciudad}</Td>
                   <Td>{l.tipo === "FRONTERA" ? <Badge variant="info">Paso de frontera</Badge> : "Ciudad"}</Td>
@@ -121,6 +182,20 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
               ))}
             </tbody>
           </Table>
+        )}
+        {datos && datos.total > 0 && (
+          <Paginacion
+            pagina={datos.pagina}
+            paginas={datos.paginas}
+            total={datos.total}
+            tamano={datos.tamano}
+            cargando={consulta.isFetching}
+            alCambiarPagina={setPagina}
+            alCambiarTamano={(t) => {
+              setTamano(t);
+              setPagina(1);
+            }}
+          />
         )}
       </Seccion>
       <aside className="flex flex-col gap-3 rounded-md border bg-card p-4 text-sm">
