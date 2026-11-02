@@ -3,6 +3,8 @@ import { MapIcon, MapPinIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { api } from "@/api/cliente";
 import type { Localidad } from "@/api/tipos";
+import { MapaDiferido } from "@/components/mapa";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +41,8 @@ export const detalleLocalidad = (l: Localidad) =>
  * Busca por ciudad, provincia o país, sin importar tildes. Con permitirTexto acepta una
  * ciudad que no está en el catálogo, marcada como no catalogada; con onCrear ofrece
  * agregarla al catálogo. excluir oculta las localidades ya elegidas en otro campo. Con
- * onVerMapa, la localidad elegida que tiene coordenadas ofrece verla en el mapa.
+ * onVerMapa, la localidad elegida que tiene coordenadas ofrece verla en el mapa; con
+ * elegirEnMapa, mientras no hay una elegida el ícono abre el mapa del catálogo para elegirla.
  */
 export function SelectorLocalidad({
   etiqueta,
@@ -49,6 +52,7 @@ export function SelectorLocalidad({
   permitirTexto = false,
   onCrear,
   onVerMapa,
+  elegirEnMapa = false,
   excluir = [],
   etiquetaOculta = false,
   error,
@@ -62,6 +66,7 @@ export function SelectorLocalidad({
   permitirTexto?: boolean;
   onCrear?: (texto: string) => void;
   onVerMapa?: (l: Localidad) => void;
+  elegirEnMapa?: boolean;
   excluir?: number[];
   etiquetaOculta?: boolean;
   error?: string;
@@ -69,6 +74,7 @@ export function SelectorLocalidad({
   className?: string;
 }) {
   const id = useId();
+  const [eligiendoEnMapa, setEligiendoEnMapa] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const [activa, setActiva] = useState(0);
   const elegida = valor.id != null ? localidades.find((l) => l.id === valor.id) : undefined;
@@ -141,7 +147,7 @@ export function SelectorLocalidad({
         {etiqueta}
       </Label>
       <div className="relative">
-        {/* Con una localidad ubicada, el ícono abre el mapa; si no, solo decora el campo. */}
+        {/* El ícono abre el mapa: con una localidad ubicada, para verla; sin elegir, para elegirla. */}
         {onVerMapa && elegida && elegida.latitud != null && elegida.longitud != null ? (
           <button
             type="button"
@@ -149,6 +155,19 @@ export function SelectorLocalidad({
             aria-label={`Ver ${elegida.ciudad} en el mapa`}
             className="absolute top-1 left-1 z-10 flex size-8 items-center justify-center rounded text-[#1F5F8B] hover:bg-muted"
             onClick={() => onVerMapa(elegida)}
+          >
+            <MapPinIcon className="size-4" aria-hidden />
+          </button>
+        ) : elegirEnMapa && !elegida ? (
+          <button
+            type="button"
+            title="Elegir en el mapa"
+            aria-label={`Elegir ${etiqueta.toLowerCase()} en el mapa`}
+            className="absolute top-1 left-1 z-10 flex size-8 items-center justify-center rounded text-[#1F5F8B] hover:bg-muted"
+            onClick={() => {
+              setAbierto(false);
+              setEligiendoEnMapa(true);
+            }}
           >
             <MapPinIcon className="size-4" aria-hidden />
           </button>
@@ -275,6 +294,38 @@ export function SelectorLocalidad({
             </button>
           )}
         </span>
+      )}
+      {elegirEnMapa && (
+        <Dialog open={eligiendoEnMapa} onOpenChange={setEligiendoEnMapa}>
+          <DialogContent className="w-[min(900px,calc(100vw-2rem))]">
+            <DialogTitle>Elegir {etiqueta.toLowerCase()} en el mapa</DialogTitle>
+            <DialogDescription>
+              Haga clic en una ciudad o paso de frontera del catálogo. Las que todavía no tienen ubicación no aparecen:
+              búsquelas escribiendo su nombre.
+            </DialogDescription>
+            <div className="mt-4">
+              <MapaDiferido
+                etiqueta={`Localidades del catálogo para elegir ${etiqueta.toLowerCase()}`}
+                className="h-[min(60vh,480px)]"
+                puntos={localidades
+                  .filter((l) => l.latitud != null && l.longitud != null && !excluir.includes(l.id))
+                  .map((l) => ({
+                    id: l.id,
+                    latitud: l.latitud as number,
+                    longitud: l.longitud as number,
+                    etiqueta: `${l.ciudad} · ${detalleLocalidad(l)}`,
+                    tipo: l.tipo === "FRONTERA" ? "frontera" : "parada",
+                    etiquetaFija: false,
+                  }))}
+                alElegirPunto={(idPunto) => {
+                  const l = localidades.find((x) => x.id === idPunto);
+                  if (l) elegir(l);
+                  setEligiendoEnMapa(false);
+                }}
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

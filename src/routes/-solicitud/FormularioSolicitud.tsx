@@ -461,6 +461,7 @@ export function FormularioSolicitud({
                 localidades={lista}
                 permitirTexto
                 onVerMapa={() => setMapa(true)}
+                elegirEnMapa
                 error={errores.origen?.message}
                 placeholder="Ej.: Manta"
               />
@@ -482,6 +483,7 @@ export function FormularioSolicitud({
                 localidades={lista}
                 permitirTexto
                 onVerMapa={() => setMapa(true)}
+                elegirEnMapa
                 error={errores.destino?.message}
                 placeholder="Ej.: Cali"
               />

@@ -270,6 +270,7 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
                 onCambio={(x) => fijar("origen", x.id, x.texto)}
                 localidades={lista}
                 excluir={usadas}
+                elegirEnMapa
                 onCrear={(texto) => setCreando({ texto, destino: "origen" })}
                 error={e.origen?.message}
               />
@@ -285,6 +286,7 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
                     onCambio={(x) => cambiarParada(p.clave, x)}
                     localidades={lista}
                     excluir={usadas}
+                    elegirEnMapa
                     onCrear={(texto) => setCreando({ texto, destino: p.clave })}
                     placeholder="Ciudad o paso de frontera"
                   />
@@ -340,6 +342,7 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
                 onCambio={(x) => fijar("destino", x.id, x.texto)}
                 localidades={lista}
                 excluir={usadas}
+                elegirEnMapa
                 onCrear={(texto) => setCreando({ texto, destino: "destino" })}
                 error={e.destino?.message}
               />

@@ -133,3 +133,54 @@
   stroke: var(--ring);
   stroke-dasharray: 6 6;
 }
+.leaflet-interactive.mapa-elegible:hover {
+  fill: var(--accent);
+}
+
+/* Marcadores del recorrido: origen y destino en pin con letra; paradas numeradas. */
+.mapa-marca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--card);
+  border-radius: 9999px;
+  background: var(--ring);
+  color: #fff;
+  font: 600 11px / 1 var(--font-sans);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.mapa-marca-origen,
+.mapa-marca-destino {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px 9999px 9999px 0;
+  transform: rotate(-45deg);
+  font-size: 13px;
+}
+.mapa-marca-origen {
+  background: var(--ok-foreground);
+}
+.mapa-marca-destino {
+  background: var(--destructive);
+}
+/* La letra queda derecha dentro del pin girado. */
+.mapa-marca-origen .mapa-marca-texto,
+.mapa-marca-destino .mapa-marca-texto {
+  transform: rotate(45deg);
+}
+.mapa-marca-frontera {
+  background: var(--alerta-borde);
+  color: var(--primary);
+}
+.mapa-marca-leyenda {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+.mapa-marca-leyenda.mapa-marca-origen,
+.mapa-marca-leyenda.mapa-marca-destino {
+  width: 18px;
+  height: 18px;
+}

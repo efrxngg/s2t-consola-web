@@ -2,7 +2,17 @@ import { lazy, Suspense } from "react";
 import type { Localidad } from "@/api/tipos";
 
 export type TipoPunto = "origen" | "destino" | "parada" | "frontera" | "elegido";
-export type PuntoMapa = { id: string | number; latitud: number; longitud: number; etiqueta: string; tipo: TipoPunto };
+export type PuntoMapa = {
+  id: string | number;
+  latitud: number;
+  longitud: number;
+  etiqueta: string;
+  tipo: TipoPunto;
+  /** Nombre siempre visible; por defecto, todos menos las paradas (que lo muestran al pasar el mouse). */
+  etiquetaFija?: boolean;
+  /** Número de la parada en el recorrido (1, 2…). */
+  orden?: number;
+};
 
 export type PropsMapa = {
   puntos: PuntoMapa[];
@@ -10,6 +20,10 @@ export type PropsMapa = {
   recorrido?: [number, number][];
   /** Con esto el mapa es editable: un clic elige ese punto. */
   alElegir?: (latitud: number, longitud: number) => void;
+  /** Con esto cada punto se elige con un clic (por ejemplo, una localidad del catálogo). */
+  alElegirPunto?: (id: string | number) => void;
+  /** Muestra qué significa cada marcador del recorrido. */
+  leyenda?: boolean;
   /** Nombre accesible del mapa. */
   etiqueta: string;
   className?: string;
