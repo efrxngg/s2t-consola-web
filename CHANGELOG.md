@@ -2,6 +2,12 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.13.0] - 2026-11-02
+
+### Cambiado
+
+- Las secciones de Parametrización que agrupan varias tablas las muestran como pestañas superiores: Tarifas e IVA (Tarifas, IVA), Transportistas (Transportistas, Documentos requeridos), Vehículos (Tipos de vehículo, Unidades, Documentos requeridos) y Choferes (Choferes, Reglas de calificación, Documentos requeridos). La pestaña elegida queda en la dirección con `?sub=`.
+
 ## [0.12.0] - 2026-11-02
 
 ### Añadido
