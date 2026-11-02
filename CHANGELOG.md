@@ -2,6 +2,13 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.12.0] - 2026-11-02
+
+### Añadido
+
+- Localidades con filtros (búsqueda sin tildes, tipo, país, estado y ubicación en el mapa) y paginación en el servidor.
+- Componente de paginación reutilizable con total, filas por página y navegación por número.
+
 ## [0.11.0] - 2026-11-02
 
 ### Añadido
