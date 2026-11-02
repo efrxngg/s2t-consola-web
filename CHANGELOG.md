@@ -2,6 +2,13 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.15.0] - 2026-11-02
+
+### Cambiado
+
+- «Usuarios y roles» se llama «Seguridad» en el menú superior y en su página, que agrupa usuarios, roles, permisos, asignación de roles y la auditoría de todo el sistema. Los avisos de Parametrización que la mencionan dicen «Seguridad → Roles» y «Seguridad → Auditoría».
+- Sale la miga de pan «Parametrización / …»: Seguridad es una sección propia del menú.
+
 ## [0.14.0] - 2026-11-02
 
 ### Cambiado
