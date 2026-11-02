@@ -2,6 +2,13 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.8.2] - 2026-11-02
+
+### Corregido
+
+- En la solicitud, el ícono de ubicación del origen y el destino no abría el mapa: era solo decorativo. Ahora es un botón cuando la ciudad elegida tiene coordenadas.
+- El mapa abierto con un solo extremo elegido muestra esa ciudad y pide el otro, en vez de un título incompleto.
+
 ## [0.8.1] - 2026-11-02
 
 ### Corregido
