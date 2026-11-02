@@ -2,6 +2,14 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.9.0] - 2026-11-02
+
+### Añadido
+
+- Elegir en el mapa: sin ciudad elegida, el ícono de ubicación del origen, el destino (en la solicitud) o una parada (en las rutas) abre el mapa del catálogo y un clic en un punto la elige.
+- El mapa de la ruta distingue el origen (pin verde «O»), el destino (pin rojo «D») y las paradas numeradas en orden, en ámbar si son paso de frontera; cada rótulo dice su papel y una leyenda explica los marcadores.
+- Debajo del mapa, el recorrido completo con los mismos marcadores.
+
 ## [0.8.2] - 2026-11-02
 
 ### Corregido
