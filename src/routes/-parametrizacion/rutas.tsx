@@ -9,7 +9,12 @@ import { api, mensajeDeError } from "@/api/cliente";
 import type { Localidad, Ruta } from "@/api/tipos";
 import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando, Dato } from "@/components/comunes";
-import { nombreLocalidad, SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalidad";
+import {
+  type DatosParaCrear,
+  nombreLocalidad,
+  SelectorLocalidad,
+  useLocalidades,
+} from "@/components/SelectorLocalidad";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
@@ -187,7 +192,7 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
   });
   const [paradas, setParadas] = useState<Parada[]>(() => paradasIniciales(ruta, lista));
   const [errorParadas, setErrorParadas] = useState<string | null>(null);
-  const [creando, setCreando] = useState<{ texto: string; destino: Destino } | null>(null);
+  const [creando, setCreando] = useState<{ texto: string; datos?: DatosParaCrear; destino: Destino } | null>(null);
 
   const accion = useAccion((d: Datos) => {
     const cuerpo = {
@@ -270,7 +275,7 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
                 localidades={lista}
                 excluir={usadas}
                 elegirEnMapa
-                onCrear={(texto) => setCreando({ texto, destino: "origen" })}
+                onCrear={(texto, datos) => setCreando({ texto, datos, destino: "origen" })}
                 error={e.origen?.message}
               />
             </FilaParada>
@@ -287,7 +292,7 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
                     localidades={lista}
                     excluir={usadas}
                     elegirEnMapa
-                    onCrear={(texto) => setCreando({ texto, destino: p.clave })}
+                    onCrear={(texto, datos) => setCreando({ texto, datos, destino: p.clave })}
                     placeholder="Ciudad o paso de frontera"
                   />
                   <Button
@@ -343,7 +348,7 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
                 localidades={lista}
                 excluir={usadas}
                 elegirEnMapa
-                onCrear={(texto) => setCreando({ texto, destino: "destino" })}
+                onCrear={(texto, datos) => setCreando({ texto, datos, destino: "destino" })}
                 error={e.destino?.message}
               />
             </FilaParada>
@@ -400,7 +405,13 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
       {creando && (
         <FormularioLocalidad
           localidad={null}
-          inicial={{ ciudad: creando.texto }}
+          inicial={{
+            ciudad: creando.texto,
+            provincia: creando.datos?.provincia,
+            pais: creando.datos?.pais,
+            latitud: creando.datos?.latitud?.toFixed(6),
+            longitud: creando.datos?.longitud?.toFixed(6),
+          }}
           alCerrar={() => setCreando(null)}
           alGuardar={(l) => asignarCreada(l, creando.destino)}
         />

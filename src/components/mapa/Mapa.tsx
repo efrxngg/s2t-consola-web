@@ -10,8 +10,9 @@ const CENTRO_INICIAL: [number, number] = [-1.5, -78.5];
 const RADIO = { origen: 9, destino: 9, elegido: 9, parada: 6, frontera: 7 } as const;
 
 /** Encuadra los puntos y el recorrido; con uno solo se acerca a nivel de ciudad. */
-function Encuadre({ puntos, recorrido }: Pick<PropsMapa, "puntos" | "recorrido">) {
+function Encuadre({ puntos: todos, recorrido }: Pick<PropsMapa, "puntos" | "recorrido">) {
   const mapa = useMap();
+  const puntos = todos.filter((p) => !p.sinEncuadre);
   const claves = JSON.stringify([puntos.map((p) => [p.latitud, p.longitud]), recorrido]);
   // Se vuelve a encuadrar solo cuando cambian las coordenadas (claves), no en cada render.
   useEffect(() => {
@@ -94,6 +95,7 @@ export default function Mapa({ puntos, recorrido, alElegir, alElegirPunto, leyen
                 className: cn("mapa-punto", `mapa-${p.tipo}`, alElegirPunto && "mapa-elegible"),
                 weight: 2,
                 fillOpacity: 1,
+                bubblingMouseEvents: !alElegirPunto,
               }}
               eventHandlers={alElegirPunto ? { click: () => alElegirPunto(p.id) } : undefined}
             >

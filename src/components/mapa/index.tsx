@@ -12,6 +12,8 @@ export type PuntoMapa = {
   etiquetaFija?: boolean;
   /** Número de la parada en el recorrido (1, 2…). */
   orden?: number;
+  /** El punto no cambia el encuadre (p. ej. el que se acaba de marcar con un clic). */
+  sinEncuadre?: boolean;
 };
 
 export type PropsMapa = {

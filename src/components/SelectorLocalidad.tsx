@@ -1,13 +1,26 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { MapIcon, MapPinIcon, SearchIcon, XIcon } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
-import { api } from "@/api/cliente";
+import { api, mensajeDeError } from "@/api/cliente";
 import type { Localidad } from "@/api/tipos";
 import { MapaDiferido } from "@/components/mapa";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+
+/** Lo que hay en un punto del mapa según OpenStreetMap (lo responde el BFF). */
+export type LugarDelPunto = {
+  nombre: string;
+  ciudad: string | null;
+  provincia: string | null;
+  pais: string | null;
+  latitud: number;
+  longitud: number;
+};
+
+/** Datos extra para el alta de una localidad que se eligió en el mapa. */
+export type DatosParaCrear = { provincia?: string; pais?: string; latitud?: number; longitud?: number };
 
 /** Lo elegido: una localidad del catálogo (id) o, si se permite, una ciudad escrita (id null). */
 export type ValorLocalidad = { id: number | null; texto: string };
@@ -66,7 +79,7 @@ export function SelectorLocalidad({
   onCambio: (v: ValorLocalidad) => void;
   localidades: Localidad[];
   permitirTexto?: boolean;
-  onCrear?: (texto: string) => void;
+  onCrear?: (texto: string, datos?: DatosParaCrear) => void;
   onVerMapa?: (l: Localidad) => void;
   elegirEnMapa?: boolean;
   excluir?: number[];
@@ -335,9 +348,9 @@ export function SelectorLocalidad({
           }}
           alCrear={
             onCrear &&
-            ((texto) => {
+            ((texto, datos) => {
               setEligiendoEnMapa(false);
-              onCrear(texto);
+              onCrear(texto, datos);
             })
           }
           alCerrar={() => setEligiendoEnMapa(false)}
@@ -368,10 +381,30 @@ function ElegirEnMapa({
   permitirTexto: boolean;
   alElegir: (l: Localidad) => void;
   alUsarTexto: (texto: string) => void;
-  alCrear?: (texto: string) => void;
+  alCrear?: (texto: string, datos?: DatosParaCrear) => void;
   alCerrar: () => void;
 }) {
   const [consulta, setConsulta] = useState("");
+  // Punto elegido con un clic fuera de los del catálogo, y lo que OpenStreetMap dice que hay ahí.
+  const [libre, setLibre] = useState<{ latitud: number; longitud: number } | null>(null);
+  const lugar = useMutation({
+    mutationFn: (p: { latitud: number; longitud: number }) =>
+      api.get<LugarDelPunto | null>(`/geocodificacion/punto?lat=${p.latitud}&lon=${p.longitud}`),
+  });
+  const elegirLibre = (latitud: number, longitud: number) => {
+    setLibre({ latitud, longitud });
+    lugar.mutate({ latitud, longitud });
+  };
+  const encontrado = lugar.data;
+  // Si el lugar ya está en el catálogo, se ofrece esa localidad en vez de crear otra.
+  const delCatalogo =
+    encontrado?.ciudad && encontrado.pais
+      ? localidades.find(
+          (l) =>
+            normalizar(l.ciudad) === normalizar(encontrado.ciudad ?? "") &&
+            normalizar(l.pais) === normalizar(encontrado.pais ?? ""),
+        )
+      : undefined;
   const q = normalizar(consulta);
   const coinciden = useMemo(() => {
     if (!q) return localidades;
@@ -398,8 +431,8 @@ function ElegirEnMapa({
               reemplazarla.{" "}
             </>
           )}
-          Busque la ciudad o haga clic en un punto del mapa. Los puntos son las ciudades y pasos de frontera del
-          catálogo que tienen ubicación.
+          Busque la ciudad, haga clic en un punto del catálogo o en cualquier lugar del mapa para usar una ciudad que no
+          está en el catálogo.
         </DialogDescription>
         <div className="mt-4 flex flex-col gap-3">
           <div className="relative">
@@ -463,29 +496,106 @@ function ElegirEnMapa({
               )}
             </div>
           )}
+          {libre && (
+            <div
+              aria-live="polite"
+              className="flex flex-wrap items-center gap-2 rounded-md border bg-muted px-3 py-2 text-sm"
+            >
+              {lugar.isPending && <span className="text-muted-foreground">Buscando qué lugar es…</span>}
+              {lugar.error && <span className="text-destructive">{mensajeDeError(lugar.error)}</span>}
+              {lugar.isSuccess && !encontrado?.ciudad && (
+                <span>No hay una ciudad o poblado en ese punto; haga clic más cerca de uno.</span>
+              )}
+              {encontrado?.ciudad && (
+                <>
+                  <span>
+                    Punto elegido: <strong>{encontrado.ciudad}</strong>
+                    {[encontrado.provincia, encontrado.pais].filter(Boolean).length > 0 &&
+                      ` · ${[encontrado.provincia, encontrado.pais].filter(Boolean).join(" · ")}`}
+                  </span>
+                  {delCatalogo ? (
+                    <Button type="button" size="sm" onClick={() => alElegir(delCatalogo)}>
+                      Usar {delCatalogo.ciudad} del catálogo
+                    </Button>
+                  ) : (
+                    <>
+                      {permitirTexto && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => alUsarTexto([encontrado.ciudad, encontrado.pais].filter(Boolean).join(", "))}
+                        >
+                          Usar «{encontrado.ciudad}» (no catalogada)
+                        </Button>
+                      )}
+                      {alCrear && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            alCrear(encontrado.ciudad ?? "", {
+                              provincia: encontrado.provincia ?? undefined,
+                              pais: encontrado.pais ?? undefined,
+                              latitud: encontrado.latitud,
+                              longitud: encontrado.longitud,
+                            })
+                          }
+                        >
+                          Agregar «{encontrado.ciudad}» al catálogo…
+                        </Button>
+                      )}
+                      {!permitirTexto && !alCrear && (
+                        <span className="text-muted-foreground">
+                          No está en el catálogo; agréguelo en Parametrización → Localidades.
+                        </span>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           <MapaDiferido
             etiqueta={`Localidades del catálogo para elegir ${que}`}
             className="h-[min(55vh,440px)]"
-            puntos={enMapa.map((l) =>
-              l.id === actual?.id
-                ? {
-                    id: l.id,
-                    latitud: l.latitud as number,
-                    longitud: l.longitud as number,
-                    etiqueta: `Actual · ${l.ciudad}`,
-                    tipo: "elegido",
-                    etiquetaFija: true,
-                  }
-                : {
-                    id: l.id,
-                    latitud: l.latitud as number,
-                    longitud: l.longitud as number,
-                    etiqueta: `${l.ciudad} · ${detalleLocalidad(l)}`,
-                    tipo: l.tipo === "FRONTERA" ? "frontera" : "parada",
-                    // Con pocos resultados, sus nombres se ven sin pasar el mouse.
-                    etiquetaFija: !!q && enMapa.length <= 5,
-                  },
-            )}
+            alElegir={elegirLibre}
+            puntos={[
+              ...(libre
+                ? [
+                    {
+                      id: "libre",
+                      latitud: libre.latitud,
+                      longitud: libre.longitud,
+                      etiqueta: encontrado?.ciudad ? `Elegido · ${encontrado.ciudad}` : "Punto elegido",
+                      tipo: "frontera" as const,
+                      etiquetaFija: true,
+                      sinEncuadre: true,
+                    },
+                  ]
+                : []),
+              ...enMapa.map((l) =>
+                l.id === actual?.id
+                  ? {
+                      id: l.id,
+                      latitud: l.latitud as number,
+                      longitud: l.longitud as number,
+                      etiqueta: `Actual · ${l.ciudad}`,
+                      tipo: "elegido" as const,
+                      etiquetaFija: true,
+                    }
+                  : {
+                      id: l.id,
+                      latitud: l.latitud as number,
+                      longitud: l.longitud as number,
+                      etiqueta: `${l.ciudad} · ${detalleLocalidad(l)}`,
+                      tipo: l.tipo === "FRONTERA" ? ("frontera" as const) : ("parada" as const),
+                      // Con pocos resultados, sus nombres se ven sin pasar el mouse.
+                      etiquetaFija: !!q && enMapa.length <= 5,
+                    },
+              ),
+            ]}
             alElegirPunto={(id) => {
               const l = localidades.find((x) => x.id === id);
               if (l) alElegir(l);

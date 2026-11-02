@@ -265,7 +265,7 @@ export function FormularioLocalidad({
   alGuardar,
 }: {
   localidad: Localidad | null;
-  inicial?: Partial<Pick<Datos, "ciudad" | "provincia" | "pais" | "tipo">>;
+  inicial?: Partial<Datos>;
   alCerrar: () => void;
   alGuardar?: (l: Localidad) => void;
 }) {
