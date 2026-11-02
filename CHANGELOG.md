@@ -2,6 +2,12 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.8.1] - 2026-11-02
+
+### Corregido
+
+- «Buscar en el mapa» quedaba desactivado sin explicación mientras el nombre de la localidad estaba vacío. Ahora tiene su propio campo de búsqueda (se llena con nombre, provincia y país), Enter busca sin guardar el formulario, un aviso pide el texto si falta y el primer lugar encontrado queda marcado en el mapa.
+
 ## [0.8.0] - 2026-11-02
 
 ### Añadido
