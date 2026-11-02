@@ -141,7 +141,20 @@ export function SelectorLocalidad({
         {etiqueta}
       </Label>
       <div className="relative">
-        <MapPinIcon className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden />
+        {/* Con una localidad ubicada, el ícono abre el mapa; si no, solo decora el campo. */}
+        {onVerMapa && elegida && elegida.latitud != null && elegida.longitud != null ? (
+          <button
+            type="button"
+            title="Ver en el mapa"
+            aria-label={`Ver ${elegida.ciudad} en el mapa`}
+            className="absolute top-1 left-1 z-10 flex size-8 items-center justify-center rounded text-[#1F5F8B] hover:bg-muted"
+            onClick={() => onVerMapa(elegida)}
+          >
+            <MapPinIcon className="size-4" aria-hidden />
+          </button>
+        ) : (
+          <MapPinIcon className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden />
+        )}
         <Input
           id={id}
           role="combobox"
