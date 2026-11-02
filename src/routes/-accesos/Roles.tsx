@@ -22,7 +22,7 @@ export function PestanaRoles({ puedeEditar }: { puedeEditar: boolean }) {
   if (roles.error) return <Aviso tono="no">{mensajeDeError(roles.error)}</Aviso>;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
       <section aria-labelledby="roles-h" className="flex flex-col gap-2">
         <h2 id="roles-h" className="text-base font-semibold">
           Roles

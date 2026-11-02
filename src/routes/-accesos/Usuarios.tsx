@@ -30,7 +30,7 @@ export function PestanaUsuarios({ puedeEditar }: { puedeEditar: boolean }) {
   const [cambiandoEstado, setCambiandoEstado] = useState<UsuarioAcceso | null>(null);
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <Card className="p-0">
         <div className="border-b p-4">
           <CardTitle>Usuarios</CardTitle>

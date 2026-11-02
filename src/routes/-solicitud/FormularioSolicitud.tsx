@@ -264,7 +264,11 @@ export function FormularioSolicitud({
     );
 
   return (
-    <form onSubmit={handleSubmit(guardar)} noValidate className="grid gap-6 xl:grid-cols-[1fr_340px]">
+    <form
+      onSubmit={handleSubmit(guardar)}
+      noValidate
+      className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_340px]"
+    >
       <div className="flex flex-col gap-6">
         <Card aria-labelledby="cli-h">
           <CardHeader>
