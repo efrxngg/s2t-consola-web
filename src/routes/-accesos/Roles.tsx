@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, mensajeDeError } from "@/api/cliente";
-import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
+import { Aviso, Campo, Cargando, Dato, Mono } from "@/components/comunes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input, Textarea } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { BotonEstado, DialogoFormulario, EstadoActivo, useAccion } from "../-parametrizacion/comun";
 import { agruparPorModulo, type PermisoCatalogo, type RolAcceso, usePermisos, useRoles } from "./tipos";
 
 export function PestanaRoles({ puedeEditar }: { puedeEditar: boolean }) {
@@ -154,16 +155,27 @@ function EditorRol({
             <legend className="mb-2 text-sm font-semibold">{g.modulo}</legend>
             <div className="flex flex-col divide-y divide-linea rounded-md border">
               {g.items.map((p) => (
-                <label key={p.codigo} className="flex items-start gap-3 px-3 py-2.5 text-sm">
+                <label
+                  key={p.codigo}
+                  className={cn("flex items-start gap-3 px-3 py-2.5 text-sm", !p.activo && "text-muted-foreground")}
+                >
                   <input
                     type="checkbox"
                     className="mt-0.5 size-4"
                     checked={marcados.has(p.codigo)}
-                    disabled={!puedeEditar}
+                    // Un permiso desactivado se puede quitar del rol, pero no marcar.
+                    disabled={!puedeEditar || (!p.activo && !marcados.has(p.codigo))}
                     onChange={() => alternar(p.codigo)}
                   />
                   <span className="flex flex-1 flex-col">
-                    <span className="font-medium">{p.accion}</span>
+                    <span className="font-medium">
+                      {p.accion}
+                      {!p.activo && (
+                        <Badge variant="neutro" className="ml-2">
+                          Desactivado: no cuenta
+                        </Badge>
+                      )}
+                    </span>
                     <span className="text-xs text-muted-foreground">{p.descripcion}</span>
                   </span>
                   <Mono className="text-muted-foreground">{p.codigo}</Mono>
@@ -211,18 +223,31 @@ function NuevoRol({ alTerminar }: { alTerminar: (id: number | null) => void }) {
   );
 }
 
-export function PestanaPermisos() {
+// Los dos permisos sin los que nadie podría administrar usuarios ni roles: no se desactivan.
+const PROTEGIDOS = ["seguridad.usuarios", "seguridad.roles"];
+
+/** Catálogo de permisos: los del sistema los exige el código; los propios se crean aquí. */
+export function PestanaPermisos({ puedeEditar }: { puedeEditar: boolean }) {
   const catalogo = usePermisos();
+  const [edicion, setEdicion] = useState<PermisoCatalogo | "nuevo" | null>(null);
   if (catalogo.isLoading) return <Cargando />;
   if (catalogo.error) return <Aviso tono="no">{mensajeDeError(catalogo.error)}</Aviso>;
+  const modulos = [...new Set((catalogo.data ?? []).map((p) => p.modulo))];
   return (
     <Card className="p-0">
-      <div className="border-b p-4">
-        <CardTitle>Catálogo de permisos</CardTitle>
-        <CardDescription>
-          Los permisos los define el sistema, uno por acción en cada pantalla. Se asignan a roles, nunca directo a una
-          persona.
-        </CardDescription>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b p-4">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Catálogo de permisos</CardTitle>
+          <CardDescription>
+            Los permisos del sistema son las acciones que la consola controla. Los propios se agregan para funciones
+            nuevas. Se asignan a roles, nunca directo a una persona; uno desactivado deja de contar en todos los roles.
+          </CardDescription>
+        </div>
+        {puedeEditar && (
+          <Button size="sm" variant="outline" onClick={() => setEdicion("nuevo")}>
+            Agregar permiso
+          </Button>
+        )}
       </div>
       <Table>
         <thead>
@@ -231,18 +256,22 @@ export function PestanaPermisos() {
             <Th>Módulo</Th>
             <Th>Acción</Th>
             <Th>Descripción</Th>
+            <Th>Origen</Th>
             <Th>Roles que lo tienen</Th>
+            <Th>Estado</Th>
+            {puedeEditar && <Th className="sr-only">Acciones</Th>}
           </tr>
         </thead>
         <tbody>
           {catalogo.data?.map((p) => (
-            <tr key={p.codigo}>
+            <tr key={p.codigo} className={p.activo ? undefined : "text-muted-foreground"}>
               <Td>
                 <Mono>{p.codigo}</Mono>
               </Td>
               <Td>{p.modulo}</Td>
               <Td>{p.accion}</Td>
               <Td className="text-muted-foreground">{p.descripcion}</Td>
+              <Td>{p.sistema ? <Badge variant="neutro">Sistema</Badge> : <Badge variant="info">Propio</Badge>}</Td>
               <Td>
                 <div className="flex flex-wrap gap-1">
                   {p.roles.length ? (
@@ -256,10 +285,103 @@ export function PestanaPermisos() {
                   )}
                 </div>
               </Td>
+              <Td>
+                <EstadoActivo activo={p.activo} motivo={p.motivoEstado} />
+              </Td>
+              {puedeEditar && (
+                <Td className="text-right whitespace-nowrap">
+                  <Button size="sm" variant="ghost" aria-label={`Editar ${p.codigo}`} onClick={() => setEdicion(p)}>
+                    Editar
+                  </Button>
+                  {!PROTEGIDOS.includes(p.codigo) && (
+                    <BotonEstado
+                      ruta={`/accesos/permisos/${p.codigo}/estado`}
+                      activo={p.activo}
+                      nombre={`el permiso ${p.codigo}`}
+                    />
+                  )}
+                </Td>
+              )}
             </tr>
           ))}
         </tbody>
       </Table>
+      {edicion && (
+        <FormularioPermiso
+          permiso={edicion === "nuevo" ? null : edicion}
+          modulos={modulos}
+          alCerrar={() => setEdicion(null)}
+        />
+      )}
     </Card>
+  );
+}
+
+function FormularioPermiso({
+  permiso,
+  modulos,
+  alCerrar,
+}: {
+  permiso: PermisoCatalogo | null;
+  modulos: string[];
+  alCerrar: () => void;
+}) {
+  const [codigo, setCodigo] = useState("");
+  const [modulo, setModulo] = useState(permiso?.modulo ?? "");
+  const [accion, setAccion] = useState(permiso?.accion ?? "");
+  const [descripcion, setDescripcion] = useState(permiso?.descripcion ?? "");
+  const guardar = useAccion(() => {
+    const datos = { modulo, accion, descripcion };
+    return permiso
+      ? api.put(`/accesos/permisos/${permiso.codigo}`, datos)
+      : api.post("/accesos/permisos", { codigo, ...datos });
+  }, alCerrar);
+  const completo = (permiso || codigo.trim()) && modulo.trim() && accion.trim() && descripcion.trim();
+
+  return (
+    <DialogoFormulario
+      abierto
+      onOpenChange={(a) => !a && alCerrar()}
+      titulo={permiso ? `Editar ${permiso.codigo}` : "Agregar permiso"}
+      descripcion={
+        permiso?.sistema
+          ? "Es un permiso del sistema: su código lo usa la consola y no cambia."
+          : "El permiso queda disponible para marcarlo en los roles."
+      }
+      enviando={guardar.enviando}
+      error={guardar.error}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (completo) guardar.ejecutar(undefined);
+      }}
+    >
+      {permiso ? (
+        <dl>
+          <Dato etiqueta="Código">
+            <Mono>{permiso.codigo}</Mono>
+          </Dato>
+        </dl>
+      ) : (
+        <Campo etiqueta="Código" ayuda="Módulo y acción en minúsculas, separados por punto. Ej.: flota.exportar">
+          <Input value={codigo} onChange={(e) => setCodigo(e.target.value)} className="font-mono" required />
+        </Campo>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo etiqueta="Módulo">
+          <Input value={modulo} onChange={(e) => setModulo(e.target.value)} list="modulos-permiso" required />
+          <datalist id="modulos-permiso">
+            {modulos.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+        </Campo>
+        <Campo etiqueta="Acción">
+          <Input value={accion} onChange={(e) => setAccion(e.target.value)} required />
+        </Campo>
+      </div>
+      <Campo etiqueta="Descripción">
+        <Textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} required />
+      </Campo>
+    </DialogoFormulario>
   );
 }

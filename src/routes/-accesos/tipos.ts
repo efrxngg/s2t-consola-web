@@ -33,6 +33,10 @@ export type PermisoCatalogo = {
   accion: string;
   descripcion: string;
   orden: number;
+  // true = lo exige el código; false = creado desde la consola
+  sistema: boolean;
+  activo: boolean;
+  motivoEstado: string | null;
   roles: string[];
 };
 

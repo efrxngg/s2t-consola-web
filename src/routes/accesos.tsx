@@ -63,7 +63,7 @@ function Accesos() {
         onCambio={(id) => navigate({ search: { pestana: id }, replace: true })}
       >
         <TabsContent value="permisos">
-          <PestanaPermisos />
+          <PestanaPermisos puedeEditar={roles} />
         </TabsContent>
         <TabsContent value="roles">
           <PestanaRoles puedeEditar={roles} />
