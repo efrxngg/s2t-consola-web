@@ -1,10 +1,12 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useQuery } from "@tanstack/react-query";
+import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
 import { clasesParaElegir } from "@/api/tipos";
+import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -99,7 +101,7 @@ function TablaChoferes({ editable }: { editable: boolean }) {
           <tbody>
             {choferes.data.map((c) => (
               <tr key={c.id} className={c.activo ? undefined : "text-muted-foreground"}>
-                <Td className="font-medium">{c.nombre}</Td>
+                <Td className="min-w-40 font-medium">{c.nombre}</Td>
                 <Td>
                   <Mono>{c.documento}</Mono>
                   {c.tipoDocumento !== "CEDULA" && (
@@ -130,9 +132,7 @@ function TablaChoferes({ editable }: { editable: boolean }) {
                   <BotonDocumentos titular={{ clase: "choferes", id: c.id, nombre: c.nombre }} editable={editable} />
                   {editable && (
                     <>
-                      <Button size="sm" variant="ghost" aria-label={`Editar ${c.nombre}`} onClick={() => setEdicion(c)}>
-                        Editar
-                      </Button>
+                      <BotonIcono icono={PencilIcon} etiqueta={`Editar ${c.nombre}`} onClick={() => setEdicion(c)} />
                       <BotonEstado ruta={`/choferes/${c.id}/estado`} activo={c.activo} nombre={c.nombre} />
                     </>
                   )}
@@ -362,14 +362,11 @@ function TablaReglas({ editable }: { editable: boolean }) {
                 </Td>
                 {editable && (
                   <Td className="text-right whitespace-nowrap">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label={`Editar regla ${nombreTipo(r.tipoVehiculoId)} · ${nombreClase(r.claseCarga)}`}
+                    <BotonIcono
+                      icono={PencilIcon}
+                      etiqueta={`Editar regla ${nombreTipo(r.tipoVehiculoId)} · ${nombreClase(r.claseCarga)}`}
                       onClick={() => setEdicion(r)}
-                    >
-                      Editar
-                    </Button>
+                    />
                     <BotonEstado ruta={`/reglas-chofer/${r.id}/estado`} activo={r.activo} nombre="la regla" />
                   </Td>
                 )}

@@ -13,7 +13,8 @@ function Th({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
       className={cn(
-        "border-b px-3 py-2.5 text-left text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-muted-foreground uppercase",
+        // Un encabezado largo pasa a dos renglones en vez de ensanchar la tabla.
+        "border-b px-3 py-2.5 text-left align-bottom text-[11px] font-semibold tracking-[0.08em] text-balance text-muted-foreground uppercase",
         className,
       )}
       {...props}

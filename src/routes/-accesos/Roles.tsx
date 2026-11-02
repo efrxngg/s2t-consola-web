@@ -1,6 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
+import { PencilIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, mensajeDeError } from "@/api/cliente";
+import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando, Dato, Mono } from "@/components/comunes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -290,9 +292,7 @@ export function PestanaPermisos({ puedeEditar }: { puedeEditar: boolean }) {
               </Td>
               {puedeEditar && (
                 <Td className="text-right whitespace-nowrap">
-                  <Button size="sm" variant="ghost" aria-label={`Editar ${p.codigo}`} onClick={() => setEdicion(p)}>
-                    Editar
-                  </Button>
+                  <BotonIcono icono={PencilIcon} etiqueta={`Editar ${p.codigo}`} onClick={() => setEdicion(p)} />
                   {!PROTEGIDOS.includes(p.codigo) && (
                     <BotonEstado
                       ruta={`/accesos/permisos/${p.codigo}/estado`}

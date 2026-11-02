@@ -1,6 +1,8 @@
+import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 import { api, mensajeDeError } from "@/api/cliente";
 import type { ClaseCarga } from "@/api/tipos";
+import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +19,7 @@ export function PestanaClasesCarga({ editable }: { editable: boolean }) {
   const [edicion, setEdicion] = useState<ClaseCarga | "nueva" | null>(null);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="flex flex-col gap-6">
       <Seccion
         titulo="Clases de carga"
         descripcion="Se eligen en la solicitud y limitan los tipos de vehículo y las reglas de chofer que aplican"
@@ -58,9 +60,7 @@ export function PestanaClasesCarga({ editable }: { editable: boolean }) {
                   </Td>
                   {editable && (
                     <Td className="text-right whitespace-nowrap">
-                      <Button size="sm" variant="ghost" aria-label={`Editar ${c.nombre}`} onClick={() => setEdicion(c)}>
-                        Editar
-                      </Button>
+                      <BotonIcono icono={PencilIcon} etiqueta={`Editar ${c.nombre}`} onClick={() => setEdicion(c)} />
                       <BotonEstado
                         ruta={`/clases-carga/${c.codigo}/estado`}
                         activo={c.activo}

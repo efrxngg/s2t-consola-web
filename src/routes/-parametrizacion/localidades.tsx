@@ -1,11 +1,12 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { MapPinIcon, SearchIcon } from "lucide-react";
+import { MapPinIcon, PencilIcon, SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
 import type { Localidad } from "@/api/tipos";
+import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando } from "@/components/comunes";
 import { MapaDiferido, textoCoordenadas } from "@/components/mapa";
 import { type Pagina, Paginacion } from "@/components/Paginacion";
@@ -55,7 +56,7 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
   const conFiltros = Object.values(filtros).some(Boolean);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="flex flex-col gap-6">
       <Seccion
         titulo="Localidades"
         descripcion="Ciudades de cargue y entrega; la pareja origen → destino define la ruta autorizada"
@@ -168,9 +169,7 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
                   </Td>
                   {editable && (
                     <Td className="text-right whitespace-nowrap">
-                      <Button size="sm" variant="ghost" aria-label={`Editar ${l.ciudad}`} onClick={() => setEdicion(l)}>
-                        Editar
-                      </Button>
+                      <BotonIcono icono={PencilIcon} etiqueta={`Editar ${l.ciudad}`} onClick={() => setEdicion(l)} />
                       <BotonEstado
                         ruta={`/localidades/${l.id}/estado`}
                         activo={l.activo}

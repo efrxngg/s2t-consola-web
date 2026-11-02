@@ -1,9 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { FileTextIcon, PowerIcon, PowerOffIcon } from "lucide-react";
 import type * as React from "react";
 import { useEffect, useState } from "react";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
+import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando } from "@/components/comunes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -235,17 +237,15 @@ export function BotonEstado({ ruta, activo, nombre }: { ruta: string; activo: bo
   );
   return (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-label={`${activo ? "Desactivar" : "Activar"} ${nombre}`}
+      <BotonIcono
+        icono={activo ? PowerOffIcon : PowerIcon}
+        etiqueta={`${activo ? "Desactivar" : "Activar"} ${nombre}`}
+        peligro={activo}
         onClick={() => {
           accion.limpiar();
           setAbierto(true);
         }}
-      >
-        {activo ? "Desactivar" : "Activar"}
-      </Button>
+      />
       <DialogoFormulario
         abierto={abierto}
         onOpenChange={setAbierto}
@@ -280,9 +280,7 @@ export function BotonDocumentos({ titular, editable }: { titular: Titular; edita
   const [abierto, setAbierto] = useState(false);
   return (
     <>
-      <Button size="sm" variant="ghost" aria-label={`Documentos de ${titular.nombre}`} onClick={() => setAbierto(true)}>
-        Documentos
-      </Button>
+      <BotonIcono icono={FileTextIcon} etiqueta={`Documentos de ${titular.nombre}`} onClick={() => setAbierto(true)} />
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="w-[min(860px,calc(100vw-2rem))]">
           <DialogTitle>Documentos · {titular.nombre}</DialogTitle>

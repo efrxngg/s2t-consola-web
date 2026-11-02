@@ -1,10 +1,12 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useQuery } from "@tanstack/react-query";
+import { ImagesIcon, PencilIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
 import { type ClaseCarga, clasesParaElegir, type TipoVehiculo } from "@/api/tipos";
+import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -117,9 +119,7 @@ function TablaTipos({ editable }: { editable: boolean }) {
                 </Td>
                 {editable && (
                   <Td className="text-right whitespace-nowrap">
-                    <Button size="sm" variant="ghost" aria-label={`Editar ${t.nombre}`} onClick={() => setEdicion(t)}>
-                      Editar
-                    </Button>
+                    <BotonIcono icono={PencilIcon} etiqueta={`Editar ${t.nombre}`} onClick={() => setEdicion(t)} />
                     <BotonEstado ruta={`/tipos-vehiculo/${t.id}/estado`} activo={t.activo} nombre={t.nombre} />
                   </Td>
                 )}
@@ -299,14 +299,11 @@ function TablaUnidades({ editable }: { editable: boolean }) {
                   <BotonFotos unidad={u} editable={editable} />
                   {editable && (
                     <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label={`Editar ${u.placaTracto}`}
+                      <BotonIcono
+                        icono={PencilIcon}
+                        etiqueta={`Editar ${u.placaTracto}`}
                         onClick={() => setEdicion(u)}
-                      >
-                        Editar
-                      </Button>
+                      />
                       <BotonEstado
                         ruta={`/unidades/${u.id}/estado`}
                         activo={u.activo}
@@ -539,9 +536,7 @@ function BotonFotos({ unidad, editable }: { unidad: Unidad; editable: boolean })
   const [abierto, setAbierto] = useState(false);
   return (
     <>
-      <Button size="sm" variant="ghost" aria-label={`Fotos de ${unidad.placaTracto}`} onClick={() => setAbierto(true)}>
-        Fotos
-      </Button>
+      <BotonIcono icono={ImagesIcon} etiqueta={`Fotos de ${unidad.placaTracto}`} onClick={() => setAbierto(true)} />
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent>
           <DialogTitle>Fotos · {unidad.placaTracto}</DialogTitle>

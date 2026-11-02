@@ -1,9 +1,11 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useQuery } from "@tanstack/react-query";
+import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api } from "@/api/cliente";
+import { BotonIcono } from "@/components/BotonIcono";
 import { Campo } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,9 +74,7 @@ export function TablaTiposDocumento({ aplicaA, editable }: { aplicaA: AplicaA; e
                 </Td>
                 {editable && (
                   <Td className="text-right whitespace-nowrap">
-                    <Button size="sm" variant="ghost" aria-label={`Editar ${t.nombre}`} onClick={() => setEdicion(t)}>
-                      Editar
-                    </Button>
+                    <BotonIcono icono={PencilIcon} etiqueta={`Editar ${t.nombre}`} onClick={() => setEdicion(t)} />
                     <BotonEstado ruta={`/tipos-documento/${t.id}/estado`} activo={t.activo} nombre={t.nombre} />
                   </Td>
                 )}

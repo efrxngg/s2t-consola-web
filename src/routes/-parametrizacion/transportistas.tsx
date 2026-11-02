@@ -1,8 +1,10 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
+import { BadgeCheckIcon, PencilIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
+import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -79,7 +81,7 @@ export function PestanaTransportistas({ editable }: { editable: boolean }) {
                     <tbody>
                       {transportistas.data.map((t) => (
                         <tr key={t.id} className={t.activo ? undefined : "text-muted-foreground"}>
-                          <Td className="font-medium">{t.razonSocial}</Td>
+                          <Td className="min-w-40 font-medium">{t.razonSocial}</Td>
                           <Td>{t.tipo === "PROPIO" ? "Propia" : "Tercero"}</Td>
                           <Td>{t.ruc ? <Mono>{t.ruc}</Mono> : <SinDato />}</Td>
                           <Td>{t.permisoOperacion ?? <SinDato />}</Td>
@@ -105,18 +107,17 @@ export function PestanaTransportistas({ editable }: { editable: boolean }) {
                             {editable && (
                               <>
                                 {t.tipo === "TERCERO" && (
-                                  <Button size="sm" variant="ghost" onClick={() => setCalificando(t)}>
-                                    Calificar
-                                  </Button>
+                                  <BotonIcono
+                                    icono={BadgeCheckIcon}
+                                    etiqueta={`Calificar ${t.razonSocial}`}
+                                    onClick={() => setCalificando(t)}
+                                  />
                                 )}
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  aria-label={`Editar ${t.razonSocial}`}
+                                <BotonIcono
+                                  icono={PencilIcon}
+                                  etiqueta={`Editar ${t.razonSocial}`}
                                   onClick={() => setEdicion(t)}
-                                >
-                                  Editar
-                                </Button>
+                                />
                                 <BotonEstado
                                   ruta={`/transportistas/${t.id}/estado`}
                                   activo={t.activo}

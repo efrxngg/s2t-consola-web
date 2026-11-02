@@ -1,12 +1,13 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
 import type * as React from "react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
 import type { Localidad, Ruta } from "@/api/tipos";
+import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando, Dato } from "@/components/comunes";
 import { nombreLocalidad, SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalidad";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function PestanaRutas({ editable }: { editable: boolean }) {
   const [edicion, setEdicion] = useState<Ruta | "nueva" | null>(null);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="flex flex-col gap-6">
       <Seccion
         titulo="Rutas autorizadas"
         descripcion="Solo las rutas activas aparecen precargadas en la cotización"
@@ -88,9 +89,7 @@ export function PestanaRutas({ editable }: { editable: boolean }) {
                   </Td>
                   {editable && (
                     <Td className="text-right whitespace-nowrap">
-                      <Button size="sm" variant="ghost" aria-label={`Editar ${r.nombre}`} onClick={() => setEdicion(r)}>
-                        Editar
-                      </Button>
+                      <BotonIcono icono={PencilIcon} etiqueta={`Editar ${r.nombre}`} onClick={() => setEdicion(r)} />
                       <BotonEstado ruta={`/rutas/${r.id}/estado`} activo={r.activo} nombre={`la ruta ${r.nombre}`} />
                     </Td>
                   )}

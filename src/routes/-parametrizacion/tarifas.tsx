@@ -1,12 +1,13 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useQuery } from "@tanstack/react-query";
+import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
+import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando } from "@/components/comunes";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
 import { aDecimal, fecha, fechaHora, hoyEcuador, monto, SERVICIOS, usd } from "@/lib/formato";
@@ -280,14 +281,11 @@ function TablaIva({ editable }: { editable: boolean }) {
                     <Td>{fecha(i.vigenteDesde)}</Td>
                     {editable && (
                       <Td className="text-right">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`Editar IVA ${SERVICIOS[i.servicio].toLowerCase()}`}
+                        <BotonIcono
+                          icono={PencilIcon}
+                          etiqueta={`Editar IVA ${SERVICIOS[i.servicio].toLowerCase()}`}
                           onClick={() => setEditando(i)}
-                        >
-                          Editar
-                        </Button>
+                        />
                       </Td>
                     )}
                   </tr>
