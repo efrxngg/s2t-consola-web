@@ -2,6 +2,17 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.10.0] - 2026-11-02
+
+### Añadido
+
+- Buscador en «Elegir en el mapa»: filtra los puntos del mapa y lo acerca a los que coinciden, lista los resultados (incluidas las localidades sin ubicación) y Enter elige el primero. Sin resultados, ofrece usar el texto como ciudad no catalogada o agregarla al catálogo, según la pantalla.
+- Botón ✕ para limpiar el origen y el destino (y los campos de localidad de las rutas) sin perder el foco.
+
+### Corregido
+
+- Con pocos resultados en el mapa, sus nombres no quedaban visibles: Leaflet no cambia un rótulo ya creado de flotante a fijo.
+
 ## [0.9.0] - 2026-11-02
 
 ### Añadido
