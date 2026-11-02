@@ -5,7 +5,15 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, ErrorApi, mensajeDeError } from "@/api/cliente";
-import type { ClaseCarga, Cliente, Expediente, Localidad, RutaReciente, RutaSugerida } from "@/api/tipos";
+import {
+  type ClaseCarga,
+  type Cliente,
+  clasesParaElegir,
+  type Expediente,
+  type Localidad,
+  type RutaReciente,
+  type RutaSugerida,
+} from "@/api/tipos";
 import { Aviso, Campo } from "@/components/comunes";
 import { DialogoMapaRuta } from "@/components/mapa/DialogoMapaRuta";
 import { SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalidad";
@@ -549,7 +557,7 @@ export function FormularioSolicitud({
                 <Campo etiqueta="Clase de carga" error={errores.claseCarga?.message} className="lg:col-span-2">
                   <Select {...register("claseCarga")} aria-invalid={!!errores.claseCarga}>
                     <option value="">Elija…</option>
-                    {clases.data?.map((c) => (
+                    {clasesParaElegir(clases.data, [expediente?.solicitud.claseCarga]).map((c) => (
                       <option key={c.codigo} value={c.codigo}>
                         {c.nombre}
                       </option>

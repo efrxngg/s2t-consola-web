@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
+import { clasesParaElegir } from "@/api/tipos";
 import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -446,7 +447,7 @@ function FormularioRegla({ regla, alCerrar }: { regla: Regla | null; alCerrar: (
         <Campo etiqueta="Clase de carga">
           <Select {...form.register("claseCarga")}>
             <option value="">Cualquiera</option>
-            {clases.data?.map((c) => (
+            {clasesParaElegir(clases.data, [regla?.claseCarga]).map((c) => (
               <option key={c.codigo} value={c.codigo}>
                 {c.nombre}
               </option>

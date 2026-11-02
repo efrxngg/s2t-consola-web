@@ -40,19 +40,6 @@ export type PermisoCatalogo = {
   roles: string[];
 };
 
-export type FilaAuditoria = {
-  id: number;
-  usuarioId: number;
-  usuario: string;
-  rol: string | null;
-  accion: string;
-  entidad: string;
-  entidadId: string;
-  valorAnterior: unknown;
-  valorNuevo: unknown;
-  fecha: string;
-};
-
 export const useUsuarios = () =>
   useQuery({ queryKey: ["accesos", "usuarios"], queryFn: () => api.get<UsuarioAcceso[]>("/accesos/usuarios") });
 

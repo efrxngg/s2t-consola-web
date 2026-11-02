@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
-import type { ClaseCarga, TipoVehiculo } from "@/api/tipos";
+import { type ClaseCarga, clasesParaElegir, type TipoVehiculo } from "@/api/tipos";
 import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -194,7 +194,7 @@ function FormularioTipo({
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-[13px] font-medium text-muted-foreground">Clases de carga permitidas</legend>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          {clases.map((c) => (
+          {clasesParaElegir(clases, tipo?.clasesPermitidas).map((c) => (
             <label key={c.codigo} className="flex items-center gap-2">
               <input type="checkbox" value={c.codigo} {...form.register("clasesPermitidas")} /> {c.nombre}
             </label>

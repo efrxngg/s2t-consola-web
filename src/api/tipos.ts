@@ -332,7 +332,11 @@ export type TipoVehiculo = {
   activo: boolean;
 };
 
-export type ClaseCarga = { codigo: string; nombre: string };
+export type ClaseCarga = { codigo: string; nombre: string; activo: boolean; motivoEstado: string | null };
+
+/** Clases que se ofrecen para elegir: las activas y la que ya estaba elegida aunque se haya desactivado. */
+export const clasesParaElegir = (clases: ClaseCarga[] | undefined, elegidas: (string | null | undefined)[] = []) =>
+  (clases ?? []).filter((c) => c.activo || elegidas.includes(c.codigo));
 
 export type CalculoCotizacion = {
   ruta: RutaCotizada;

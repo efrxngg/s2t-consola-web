@@ -15,20 +15,21 @@ export function useTiposDocumento() {
   return useQuery({ queryKey: ["tipos-documento"], queryFn: () => api.get<TipoDocumento[]>("/tipos-documento") });
 }
 
-// Los documentos del cliente (CLIENTE) se configuran en la pantalla de Clientes.
-type AplicaFlota = Exclude<AplicaA, "CLIENTE">;
-
-const TITULOS: Record<AplicaFlota, [string, string]> = {
+const TITULOS: Record<AplicaA, [string, string]> = {
   UNIDAD: ["Documentos y equipos obligatorios del vehículo", "Un documento obligatorio vencido bloquea la unidad"],
   CHOFER: ["Documentos obligatorios del chofer", "Un documento obligatorio vencido deja al chofer como No cumple"],
   TRANSPORTISTA: [
     "Documentos del transportista tercero",
     "Plantilla de calificación: RUC, permiso de operación y póliza",
   ],
+  CLIENTE: [
+    "Documentos del cliente",
+    "Los del registro de cliente (formato 4): con todos los obligatorios vigentes, el prospecto pasa a Registrado",
+  ],
 };
 
 /** Tipos de documento configurables: obligatorio, solo internacional y días de alerta (R15). */
-export function TablaTiposDocumento({ aplicaA, editable }: { aplicaA: AplicaFlota; editable: boolean }) {
+export function TablaTiposDocumento({ aplicaA, editable }: { aplicaA: AplicaA; editable: boolean }) {
   const tipos = useTiposDocumento();
   const [edicion, setEdicion] = useState<TipoDocumento | "nuevo" | null>(null);
   const lista = (tipos.data ?? []).filter((t) => t.aplicaA === aplicaA);
