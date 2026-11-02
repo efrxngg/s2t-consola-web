@@ -232,17 +232,30 @@ export function FormularioLocalidad({
     form.setValue("longitud", lo.toFixed(6), { shouldValidate: true });
   };
 
+  // Lo que se busca sale del nombre, la provincia y el país hasta que se escribe otra cosa.
+  const [consulta, setConsulta] = useState<string | null>(null);
+  const sugerida = ciudad.trim() ? [ciudad, provincia, pais].filter((x) => x.trim()).join(", ") : "";
+  const textoBusqueda = consulta ?? sugerida;
+  const [aviso, setAviso] = useState<string | null>(null);
   const [encontrados, setEncontrados] = useState<Encontrado[] | null>(null);
   const buscar = useMutation({
-    mutationFn: () =>
-      api.get<Encontrado[]>(
-        `/geocodificacion?q=${encodeURIComponent([ciudad, provincia, pais].filter((x) => x.trim()).join(", "))}`,
-      ),
+    mutationFn: (q: string) => api.get<Encontrado[]>(`/geocodificacion?q=${encodeURIComponent(q)}`),
     onSuccess: (lista) => {
       setEncontrados(lista);
-      if (lista.length === 1 && lista[0]) fijar(lista[0].latitud, lista[0].longitud);
+      // El primero queda marcado; si hay más, se puede elegir otro de la lista.
+      if (lista[0]) fijar(lista[0].latitud, lista[0].longitud);
     },
   });
+  const iniciarBusqueda = () => {
+    const q = textoBusqueda.trim();
+    setEncontrados(null);
+    if (q.length < 3) {
+      setAviso("Escriba el nombre del lugar (al menos 3 letras) para buscarlo en el mapa.");
+      return;
+    }
+    setAviso(null);
+    buscar.mutate(q);
+  };
 
   return (
     <DialogoFormulario
@@ -281,21 +294,41 @@ export function FormularioLocalidad({
 
       <fieldset className="flex flex-col gap-3 rounded-md border p-3">
         <legend className="px-1 text-[13px] font-medium text-muted-foreground">Ubicación en el mapa</legend>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={ciudad.trim().length < 3 || buscar.isPending}
-            onClick={() => buscar.mutate()}
-          >
-            <SearchIcon aria-hidden /> {buscar.isPending ? "Buscando…" : "Buscar en el mapa"}
-          </Button>
-          <span className="text-xs text-muted-foreground">o haga clic en el mapa para marcar el punto</span>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <SearchIcon
+                className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                className="pl-9"
+                aria-label="Lugar a buscar en el mapa"
+                placeholder="Ciudad, provincia, país"
+                value={textoBusqueda}
+                onChange={(ev) => setConsulta(ev.target.value)}
+                onKeyDown={(ev) => {
+                  // Enter busca el lugar; no guarda el formulario.
+                  if (ev.key === "Enter") {
+                    ev.preventDefault();
+                    iniciarBusqueda();
+                  }
+                }}
+              />
+            </div>
+            <Button type="button" variant="outline" disabled={buscar.isPending} onClick={iniciarBusqueda}>
+              {buscar.isPending ? "Buscando…" : "Buscar en el mapa"}
+            </Button>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            O haga clic en el mapa para marcar el punto, o escriba las coordenadas.
+          </span>
         </div>
+        {aviso && <Aviso tono="info">{aviso}</Aviso>}
         {buscar.error && <Aviso tono="no">{mensajeDeError(buscar.error)}</Aviso>}
         {encontrados && encontrados.length === 0 && (
-          <Aviso>No se encontró «{ciudad}» en OpenStreetMap: marque el punto en el mapa.</Aviso>
+          <Aviso>No se encontró «{textoBusqueda}» en OpenStreetMap: marque el punto en el mapa.</Aviso>
         )}
         {encontrados && encontrados.length > 1 && (
           <ul aria-label="Lugares encontrados" className="flex flex-col divide-y rounded-md border text-sm">
