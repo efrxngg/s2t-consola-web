@@ -86,7 +86,8 @@ export default function Mapa({ puntos, recorrido, alElegir, alElegirPunto, leyen
           }
           return (
             <CircleMarker
-              key={p.id}
+              // Leaflet no cambia un rótulo ya creado de fijo a flotante: se vuelve a crear.
+              key={`${p.id}-${fija}`}
               center={[p.latitud, p.longitud]}
               radius={RADIO[p.tipo]}
               pathOptions={{

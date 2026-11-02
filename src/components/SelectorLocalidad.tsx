@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { MapIcon, MapPinIcon } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { MapIcon, MapPinIcon, SearchIcon, XIcon } from "lucide-react";
+import { useId, useMemo, useRef, useState } from "react";
 import { api } from "@/api/cliente";
 import type { Localidad } from "@/api/tipos";
 import { MapaDiferido } from "@/components/mapa";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ export function SelectorLocalidad({
   elegirEnMapa = false,
   excluir = [],
   etiquetaOculta = false,
+  limpiable = true,
   error,
   placeholder = "Escriba la ciudad",
   className,
@@ -69,12 +71,15 @@ export function SelectorLocalidad({
   elegirEnMapa?: boolean;
   excluir?: number[];
   etiquetaOculta?: boolean;
+  /** Botón para vaciar el campo; las paradas de una ruta ya tienen el suyo para quitarse. */
+  limpiable?: boolean;
   error?: string;
   placeholder?: string;
   className?: string;
 }) {
   const id = useId();
   const [eligiendoEnMapa, setEligiendoEnMapa] = useState(false);
+  const campo = useRef<HTMLInputElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [activa, setActiva] = useState(0);
   const elegida = valor.id != null ? localidades.find((l) => l.id === valor.id) : undefined;
@@ -175,6 +180,7 @@ export function SelectorLocalidad({
           <MapPinIcon className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden />
         )}
         <Input
+          ref={campo}
           id={id}
           role="combobox"
           aria-expanded={abierto}
@@ -184,7 +190,7 @@ export function SelectorLocalidad({
           aria-invalid={!!error}
           aria-describedby={ayuda || error ? `${id}-nota` : undefined}
           autoComplete="off"
-          className="pl-9"
+          className={cn("pl-9", limpiable && valor.texto && "pr-9")}
           placeholder={placeholder}
           value={valor.texto}
           // La lista se abre al hacer clic, escribir o bajar con la flecha; no con el foco
@@ -215,6 +221,23 @@ export function SelectorLocalidad({
             }
           }}
         />
+        {limpiable && valor.texto && (
+          <button
+            type="button"
+            title={`Limpiar ${etiqueta.toLowerCase()}`}
+            aria-label={`Limpiar ${etiqueta.toLowerCase()}`}
+            className="absolute top-1 right-1 flex size-8 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+            // Sin quitar el foco del campo, para seguir escribiendo después de limpiar.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              onCambio(VACIO);
+              setAbierto(false);
+              campo.current?.focus();
+            }}
+          >
+            <XIcon className="size-4" aria-hidden />
+          </button>
+        )}
       </div>
       {abierto && total > 0 && (
         <div
@@ -295,38 +318,157 @@ export function SelectorLocalidad({
           )}
         </span>
       )}
-      {elegirEnMapa && (
-        <Dialog open={eligiendoEnMapa} onOpenChange={setEligiendoEnMapa}>
-          <DialogContent className="w-[min(900px,calc(100vw-2rem))]">
-            <DialogTitle>Elegir {etiqueta.toLowerCase()} en el mapa</DialogTitle>
-            <DialogDescription>
-              Haga clic en una ciudad o paso de frontera del catálogo. Las que todavía no tienen ubicación no aparecen:
-              búsquelas escribiendo su nombre.
-            </DialogDescription>
-            <div className="mt-4">
-              <MapaDiferido
-                etiqueta={`Localidades del catálogo para elegir ${etiqueta.toLowerCase()}`}
-                className="h-[min(60vh,480px)]"
-                puntos={localidades
-                  .filter((l) => l.latitud != null && l.longitud != null && !excluir.includes(l.id))
-                  .map((l) => ({
-                    id: l.id,
-                    latitud: l.latitud as number,
-                    longitud: l.longitud as number,
-                    etiqueta: `${l.ciudad} · ${detalleLocalidad(l)}`,
-                    tipo: l.tipo === "FRONTERA" ? "frontera" : "parada",
-                    etiquetaFija: false,
-                  }))}
-                alElegirPunto={(idPunto) => {
-                  const l = localidades.find((x) => x.id === idPunto);
-                  if (l) elegir(l);
-                  setEligiendoEnMapa(false);
-                }}
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
+      {elegirEnMapa && eligiendoEnMapa && (
+        <ElegirEnMapa
+          etiqueta={etiqueta}
+          localidades={localidades.filter((l) => !excluir.includes(l.id))}
+          permitirTexto={permitirTexto}
+          alElegir={(l) => {
+            elegir(l);
+            setEligiendoEnMapa(false);
+          }}
+          alUsarTexto={(texto) => {
+            onCambio({ id: null, texto });
+            setEligiendoEnMapa(false);
+          }}
+          alCrear={
+            onCrear &&
+            ((texto) => {
+              setEligiendoEnMapa(false);
+              onCrear(texto);
+            })
+          }
+          alCerrar={() => setEligiendoEnMapa(false)}
+        />
       )}
     </div>
+  );
+}
+
+/**
+ * Elegir una localidad en el mapa del catálogo. El buscador filtra los puntos del mapa (que se
+ * acerca a los que coinciden) y lista los resultados, incluso los que aún no tienen ubicación.
+ */
+function ElegirEnMapa({
+  etiqueta,
+  localidades,
+  permitirTexto,
+  alElegir,
+  alUsarTexto,
+  alCrear,
+  alCerrar,
+}: {
+  etiqueta: string;
+  localidades: Localidad[];
+  permitirTexto: boolean;
+  alElegir: (l: Localidad) => void;
+  alUsarTexto: (texto: string) => void;
+  alCrear?: (texto: string) => void;
+  alCerrar: () => void;
+}) {
+  const [consulta, setConsulta] = useState("");
+  const q = normalizar(consulta);
+  const coinciden = useMemo(() => {
+    if (!q) return localidades;
+    const empieza = localidades.filter((l) => normalizar(l.ciudad).startsWith(q));
+    const contiene = localidades.filter(
+      (l) => !empieza.includes(l) && normalizar(`${l.ciudad} ${l.provincia} ${l.pais}`).includes(q),
+    );
+    return [...empieza, ...contiene];
+  }, [localidades, q]);
+  const enMapa = coinciden.filter((l) => l.latitud != null && l.longitud != null);
+  const texto = consulta.trim();
+  const que = etiqueta.toLowerCase();
+
+  return (
+    <Dialog open onOpenChange={(a) => !a && alCerrar()}>
+      <DialogContent className="w-[min(900px,calc(100vw-2rem))]">
+        <DialogTitle>Elegir {que} en el mapa</DialogTitle>
+        <DialogDescription>
+          Busque la ciudad o haga clic en un punto del mapa. Los puntos son las ciudades y pasos de frontera del
+          catálogo que tienen ubicación.
+        </DialogDescription>
+        <div className="mt-4 flex flex-col gap-3">
+          <div className="relative">
+            <SearchIcon
+              className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              className="pl-9"
+              aria-label={`Buscar ${que} en el catálogo`}
+              placeholder="Ciudad, provincia o país"
+              value={consulta}
+              onChange={(e) => setConsulta(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter elige el primer resultado.
+                if (e.key === "Enter" && q && coinciden[0]) {
+                  e.preventDefault();
+                  alElegir(coinciden[0]);
+                }
+              }}
+            />
+          </div>
+          {q && (
+            <div aria-live="polite" className="flex flex-col gap-2">
+              {coinciden.length > 0 ? (
+                <ul
+                  aria-label="Resultados"
+                  className="flex max-h-40 flex-col divide-y overflow-y-auto rounded-md border text-sm"
+                >
+                  {coinciden.slice(0, 8).map((l) => (
+                    <li key={l.id}>
+                      <button
+                        type="button"
+                        className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left hover:bg-muted"
+                        onClick={() => alElegir(l)}
+                      >
+                        <span className="font-medium">{l.ciudad}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {detalleLocalidad(l)}
+                          {(l.latitud == null || l.longitud == null) && " · sin ubicación en el mapa"}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted px-3 py-2 text-sm">
+                  <span>No hay «{texto}» en el catálogo.</span>
+                  {permitirTexto && texto.length > 1 && (
+                    <Button type="button" size="sm" variant="outline" onClick={() => alUsarTexto(texto)}>
+                      Usar «{texto}» (no catalogada)
+                    </Button>
+                  )}
+                  {alCrear && texto.length > 1 && (
+                    <Button type="button" size="sm" variant="outline" onClick={() => alCrear(texto)}>
+                      Agregar «{texto}» al catálogo…
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+          <MapaDiferido
+            etiqueta={`Localidades del catálogo para elegir ${que}`}
+            className="h-[min(55vh,440px)]"
+            puntos={enMapa.map((l) => ({
+              id: l.id,
+              latitud: l.latitud as number,
+              longitud: l.longitud as number,
+              etiqueta: `${l.ciudad} · ${detalleLocalidad(l)}`,
+              tipo: l.tipo === "FRONTERA" ? "frontera" : "parada",
+              // Con pocos resultados, sus nombres se ven sin pasar el mouse.
+              etiquetaFija: !!q && enMapa.length <= 5,
+            }))}
+            alElegirPunto={(id) => {
+              const l = localidades.find((x) => x.id === id);
+              if (l) alElegir(l);
+            }}
+          />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

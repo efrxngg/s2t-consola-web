@@ -282,6 +282,7 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
                     className="flex-1"
                     etiqueta={`Parada ${i + 1}`}
                     etiquetaOculta
+                    limpiable={false}
                     valor={{ id: p.id, texto: p.texto }}
                     onCambio={(x) => cambiarParada(p.clave, x)}
                     localidades={lista}
