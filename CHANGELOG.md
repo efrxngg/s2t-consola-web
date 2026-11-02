@@ -2,6 +2,20 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.11.0] - 2026-11-02
+
+### Añadido
+
+- Parametrización: secciones Clases de carga (alta, nombre y desactivación), Documentos de cliente y Auditoría (R15, R26).
+- Auditoría con filtros por dominio, registro, usuario y fecha y un diálogo con el registro antes y después campo por campo, resaltando lo que cambió (R22).
+- Cada sección que el rol solo puede consultar avisa qué permiso falta para editarla.
+
+### Cambiado
+
+- Usuarios y roles → Auditoría junta los dominios de parámetros y expedientes.
+- Las clases de carga desactivadas dejan de ofrecerse en la solicitud, los tipos de vehículo y las reglas, salvo la que ya estaba elegida.
+- PRD v1.6.
+
 ## [0.10.0] - 2026-11-02
 
 ### Añadido
