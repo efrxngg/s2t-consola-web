@@ -36,6 +36,9 @@ export type Localidad = {
   provincia: string;
   pais: string;
   tipo: "CIUDAD" | "FRONTERA";
+  // Grados decimales (OpenStreetMap); null = sin ubicar en el mapa
+  latitud: number | null;
+  longitud: number | null;
   activo: boolean;
   motivoEstado: string | null;
 };
@@ -280,6 +283,9 @@ export type Tablero = {
 export type RutaSugerida = {
   id: number;
   nombre: string;
+  origenId: number | null;
+  intermedioIds: number[];
+  destinoId: number | null;
   tramos: string[];
   servicio: Servicio;
   frontera: string | null;

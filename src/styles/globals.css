@@ -105,3 +105,31 @@
     text-wrap: balance;
   }
 }
+
+/* Mapa (Leaflet): los puntos y el recorrido toman los colores del tema. */
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+.leaflet-interactive.mapa-punto {
+  stroke: var(--card);
+}
+.leaflet-interactive.mapa-origen,
+.leaflet-interactive.mapa-destino,
+.leaflet-interactive.mapa-elegido {
+  fill: var(--primary);
+}
+.leaflet-interactive.mapa-destino {
+  fill: var(--accent);
+  stroke: var(--primary);
+}
+.leaflet-interactive.mapa-parada {
+  fill: var(--ring);
+}
+.leaflet-interactive.mapa-frontera {
+  fill: var(--alerta-borde);
+  stroke: var(--primary);
+}
+.leaflet-interactive.mapa-recorrido {
+  stroke: var(--ring);
+  stroke-dasharray: 6 6;
+}

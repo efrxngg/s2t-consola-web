@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { MapPinIcon } from "lucide-react";
+import { MapIcon, MapPinIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { api } from "@/api/cliente";
 import type { Localidad } from "@/api/tipos";
@@ -38,7 +38,8 @@ export const detalleLocalidad = (l: Localidad) =>
  * Campo con búsqueda (combobox) para elegir una ciudad del catálogo de localidades.
  * Busca por ciudad, provincia o país, sin importar tildes. Con permitirTexto acepta una
  * ciudad que no está en el catálogo, marcada como no catalogada; con onCrear ofrece
- * agregarla al catálogo. excluir oculta las localidades ya elegidas en otro campo.
+ * agregarla al catálogo. excluir oculta las localidades ya elegidas en otro campo. Con
+ * onVerMapa, la localidad elegida que tiene coordenadas ofrece verla en el mapa.
  */
 export function SelectorLocalidad({
   etiqueta,
@@ -47,6 +48,7 @@ export function SelectorLocalidad({
   localidades,
   permitirTexto = false,
   onCrear,
+  onVerMapa,
   excluir = [],
   etiquetaOculta = false,
   error,
@@ -59,6 +61,7 @@ export function SelectorLocalidad({
   localidades: Localidad[];
   permitirTexto?: boolean;
   onCrear?: (texto: string) => void;
+  onVerMapa?: (l: Localidad) => void;
   excluir?: number[];
   etiquetaOculta?: boolean;
   error?: string;
@@ -241,12 +244,23 @@ export function SelectorLocalidad({
         </p>
       )}
       {(error || ayuda) && (
-        <span
-          id={`${id}-nota`}
-          role={error ? "alert" : undefined}
-          className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}
-        >
-          {error ?? ayuda}
+        <span className="flex flex-wrap items-center gap-x-2 text-xs">
+          <span
+            id={`${id}-nota`}
+            role={error ? "alert" : undefined}
+            className={error ? "text-destructive" : "text-muted-foreground"}
+          >
+            {error ?? ayuda}
+          </span>
+          {!error && elegida && onVerMapa && elegida.latitud != null && elegida.longitud != null && (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 font-medium text-[#1F5F8B] hover:underline"
+              onClick={() => onVerMapa(elegida)}
+            >
+              <MapIcon className="size-3.5" aria-hidden /> Ver en el mapa
+            </button>
+          )}
         </span>
       )}
     </div>

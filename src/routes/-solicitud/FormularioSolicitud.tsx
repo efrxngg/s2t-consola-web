@@ -7,6 +7,7 @@ import * as v from "valibot";
 import { api, ErrorApi, mensajeDeError } from "@/api/cliente";
 import type { ClaseCarga, Cliente, Expediente, Localidad, RutaReciente, RutaSugerida } from "@/api/tipos";
 import { Aviso, Campo } from "@/components/comunes";
+import { DialogoMapaRuta } from "@/components/mapa/DialogoMapaRuta";
 import { SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalidad";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -217,6 +218,14 @@ export function FormularioSolicitud({
     queryFn: () => api.get<RutaReciente[]>(`/clientes/${clienteId}/rutas-recientes`),
     enabled: tipoCliente === "registrado" && clienteId != null,
   });
+
+  // Mapa de la solicitud: se abre con «Ver en el mapa» bajo el origen o el destino.
+  const [mapa, setMapa] = useState(false);
+  const lugarOrigen = lista.find((l) => l.id === origenId);
+  const lugarDestino = lista.find((l) => l.id === destinoId);
+  const paradasRuta = (sugerida.data?.intermedioIds ?? [])
+    .map((id) => lista.find((l) => l.id === id))
+    .filter((l): l is Localidad => !!l);
 
   const fijarLugar = (lado: "origen" | "destino", id: number | null, texto: string) => {
     setValue(`${lado}Id`, id);
@@ -451,6 +460,7 @@ export function FormularioSolicitud({
                 onCambio={(x) => fijarLugar("origen", x.id, x.texto)}
                 localidades={lista}
                 permitirTexto
+                onVerMapa={() => setMapa(true)}
                 error={errores.origen?.message}
                 placeholder="Ej.: Manta"
               />
@@ -471,10 +481,19 @@ export function FormularioSolicitud({
                 onCambio={(x) => fijarLugar("destino", x.id, x.texto)}
                 localidades={lista}
                 permitirTexto
+                onVerMapa={() => setMapa(true)}
                 error={errores.destino?.message}
                 placeholder="Ej.: Cali"
               />
             </div>
+            <DialogoMapaRuta
+              abierto={mapa}
+              alCerrar={() => setMapa(false)}
+              origen={lugarOrigen ?? origen}
+              destino={lugarDestino ?? destino}
+              paradas={paradasRuta}
+              ruta={sugerida.data?.nombre}
+            />
             <EstadoRuta
               origenId={origenId}
               destinoId={destinoId}

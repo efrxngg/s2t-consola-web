@@ -1,16 +1,18 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
-import { useQuery } from "@tanstack/react-query";
-import { SearchIcon } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { MapPinIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
 import type { Localidad } from "@/api/tipos";
 import { Aviso, Campo, Cargando } from "@/components/comunes";
+import { MapaDiferido, textoCoordenadas } from "@/components/mapa";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { BotonEstado, DialogoFormulario, EstadoActivo, obligatorio, Seccion, useAccion, Vacio } from "./comun";
 
 const sinTildes = (s: string) =>
@@ -78,6 +80,7 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
                 <Th>Tipo</Th>
                 <Th>Provincia o departamento</Th>
                 <Th>País</Th>
+                <Th>Ubicación</Th>
                 <Th>Estado</Th>
                 {editable && <Th className="sr-only">Acciones</Th>}
               </tr>
@@ -89,6 +92,16 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
                   <Td>{l.tipo === "FRONTERA" ? <Badge variant="info">Paso de frontera</Badge> : "Ciudad"}</Td>
                   <Td>{l.provincia}</Td>
                   <Td>{l.pais}</Td>
+                  <Td className="whitespace-nowrap">
+                    {l.latitud != null && l.longitud != null ? (
+                      <span className="flex items-center gap-1 font-mono text-xs">
+                        <MapPinIcon className="size-3.5 text-muted-foreground" aria-hidden />
+                        {textoCoordenadas(l.latitud, l.longitud)}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-alerta-texto">Sin ubicar</span>
+                    )}
+                  </Td>
                   <Td>
                     <EstadoActivo activo={l.activo} motivo={l.motivoEstado} />
                   </Td>
@@ -135,17 +148,41 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
   );
 }
 
-const Esquema = v.object({
-  ciudad: obligatorio(80),
-  provincia: obligatorio(80),
-  pais: obligatorio(60),
-  tipo: v.picklist(["CIUDAD", "FRONTERA"]),
-});
+// Latitud y longitud llegan como texto con coma o punto; vacías = sin ubicar.
+const coordenada = (min: number, max: number, nombre: string) =>
+  v.pipe(
+    v.string(),
+    v.trim(),
+    v.check((x) => {
+      if (!x) return true;
+      const n = Number(x.replace(",", "."));
+      return Number.isFinite(n) && n >= min && n <= max;
+    }, `${nombre} entre ${min} y ${max}`),
+  );
+const aNumero = (x: string) => (x.trim() ? Number(x.trim().replace(",", ".")) : null);
+
+const Esquema = v.pipe(
+  v.object({
+    ciudad: obligatorio(80),
+    provincia: obligatorio(80),
+    pais: obligatorio(60),
+    tipo: v.picklist(["CIUDAD", "FRONTERA"]),
+    latitud: coordenada(-90, 90, "Latitud"),
+    longitud: coordenada(-180, 180, "Longitud"),
+  }),
+  v.forward(
+    v.check((d) => !d.latitud.trim() === !d.longitud.trim(), "Indique latitud y longitud, o ninguna"),
+    ["longitud"],
+  ),
+);
 type Datos = v.InferOutput<typeof Esquema>;
 
+type Encontrado = { nombre: string; latitud: number; longitud: number };
+
 /**
- * Alta o edición de una localidad. Desde el formulario de rutas se abre con el nombre ya
- * escrito (inicial) y alGuardar recibe la localidad creada para dejarla elegida.
+ * Alta o edición de una localidad, con su ubicación en el mapa: se busca por nombre en
+ * OpenStreetMap, se hace clic en el mapa o se escriben las coordenadas. Desde el formulario
+ * de rutas se abre con el nombre ya escrito (inicial) y alGuardar recibe la localidad creada.
  */
 export function FormularioLocalidad({
   localidad,
@@ -154,7 +191,7 @@ export function FormularioLocalidad({
   alGuardar,
 }: {
   localidad: Localidad | null;
-  inicial?: Partial<Datos>;
+  inicial?: Partial<Pick<Datos, "ciudad" | "provincia" | "pais" | "tipo">>;
   alCerrar: () => void;
   alGuardar?: (l: Localidad) => void;
 }) {
@@ -165,16 +202,47 @@ export function FormularioLocalidad({
       provincia: localidad?.provincia ?? "",
       pais: localidad?.pais ?? "Ecuador",
       tipo: localidad?.tipo ?? "CIUDAD",
+      latitud: localidad?.latitud?.toString() ?? "",
+      longitud: localidad?.longitud?.toString() ?? "",
       ...inicial,
     },
   });
   const accion = useAccion(async (d: Datos) => {
+    const cuerpo = { ...d, latitud: aNumero(d.latitud), longitud: aNumero(d.longitud) };
     const guardada = localidad
-      ? await api.put<Localidad>(`/localidades/${localidad.id}`, d)
-      : await api.post<Localidad>("/localidades", d);
+      ? await api.put<Localidad>(`/localidades/${localidad.id}`, cuerpo)
+      : await api.post<Localidad>("/localidades", cuerpo);
     alGuardar?.(guardada);
   }, alCerrar);
   const e = form.formState.errors;
+
+  const [ciudad, provincia, pais, tipo, latitud, longitud] = form.watch([
+    "ciudad",
+    "provincia",
+    "pais",
+    "tipo",
+    "latitud",
+    "longitud",
+  ]);
+  const lat = aNumero(latitud);
+  const lon = aNumero(longitud);
+  const ubicada = lat != null && lon != null && Number.isFinite(lat) && Number.isFinite(lon);
+  const fijar = (la: number, lo: number) => {
+    form.setValue("latitud", la.toFixed(6), { shouldValidate: true });
+    form.setValue("longitud", lo.toFixed(6), { shouldValidate: true });
+  };
+
+  const [encontrados, setEncontrados] = useState<Encontrado[] | null>(null);
+  const buscar = useMutation({
+    mutationFn: () =>
+      api.get<Encontrado[]>(
+        `/geocodificacion?q=${encodeURIComponent([ciudad, provincia, pais].filter((x) => x.trim()).join(", "))}`,
+      ),
+    onSuccess: (lista) => {
+      setEncontrados(lista);
+      if (lista.length === 1 && lista[0]) fijar(lista[0].latitud, lista[0].longitud);
+    },
+  });
 
   return (
     <DialogoFormulario
@@ -210,6 +278,89 @@ export function FormularioLocalidad({
           </datalist>
         </Campo>
       </div>
+
+      <fieldset className="flex flex-col gap-3 rounded-md border p-3">
+        <legend className="px-1 text-[13px] font-medium text-muted-foreground">Ubicación en el mapa</legend>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={ciudad.trim().length < 3 || buscar.isPending}
+            onClick={() => buscar.mutate()}
+          >
+            <SearchIcon aria-hidden /> {buscar.isPending ? "Buscando…" : "Buscar en el mapa"}
+          </Button>
+          <span className="text-xs text-muted-foreground">o haga clic en el mapa para marcar el punto</span>
+        </div>
+        {buscar.error && <Aviso tono="no">{mensajeDeError(buscar.error)}</Aviso>}
+        {encontrados && encontrados.length === 0 && (
+          <Aviso>No se encontró «{ciudad}» en OpenStreetMap: marque el punto en el mapa.</Aviso>
+        )}
+        {encontrados && encontrados.length > 1 && (
+          <ul aria-label="Lugares encontrados" className="flex flex-col divide-y rounded-md border text-sm">
+            {encontrados.map((x) => (
+              <li key={`${x.latitud},${x.longitud}`}>
+                <button
+                  type="button"
+                  className={cn(
+                    "w-full px-3 py-2 text-left hover:bg-muted",
+                    lat === Number(x.latitud.toFixed(6)) && lon === Number(x.longitud.toFixed(6)) && "bg-muted",
+                  )}
+                  onClick={() => fijar(x.latitud, x.longitud)}
+                >
+                  {x.nombre}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <MapaDiferido
+          etiqueta={`Ubicación de ${ciudad || "la localidad"}; haga clic para marcarla`}
+          className="h-64"
+          puntos={
+            ubicada
+              ? [
+                  {
+                    id: "elegido",
+                    latitud: lat,
+                    longitud: lon,
+                    etiqueta: ciudad || "Ubicación",
+                    tipo: tipo === "FRONTERA" ? "frontera" : "elegido",
+                  },
+                ]
+              : []
+          }
+          alElegir={fijar}
+        />
+        <div className="grid items-start gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <Campo etiqueta="Latitud" error={e.latitud?.message}>
+            <Input inputMode="decimal" {...form.register("latitud")} placeholder="-0,9677" aria-invalid={!!e.latitud} />
+          </Campo>
+          <Campo etiqueta="Longitud" error={e.longitud?.message}>
+            <Input
+              inputMode="decimal"
+              {...form.register("longitud")}
+              placeholder="-80,7089"
+              aria-invalid={!!e.longitud}
+            />
+          </Campo>
+          {ubicada && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="sm:mt-6"
+              onClick={() => {
+                form.setValue("latitud", "");
+                form.setValue("longitud", "", { shouldValidate: form.formState.isSubmitted });
+              }}
+            >
+              Quitar ubicación
+            </Button>
+          )}
+        </div>
+      </fieldset>
     </DialogoFormulario>
   );
 }
