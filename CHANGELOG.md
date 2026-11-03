@@ -2,6 +2,18 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.18.0] - 2026-11-02
+
+### Añadido
+
+- Rutas: la preferida entre las mismas ciudades lleva la marca «Preferida» y la estrella ★ la cambia.
+- Cotización: si hay varias rutas autorizadas entre el origen y el destino, se comparan lado a lado (paradas, tránsito, distancia y tarifa del tipo de vehículo) y se elige una; «Otras rutas del servicio» muestra el resto.
+- La cotización muestra el error del cálculo (por ejemplo, servicio distinto al de la solicitud, con enlace a la solicitud).
+
+### Corregido
+
+- Solicitud: el servicio sale de los países también con una ciudad no catalogada escrita como «Ciudad, País». Ya no se marca «Internacional» por defecto: si no se reconoce un país, hay que elegirlo.
+
 ## [0.17.0] - 2026-11-02
 
 ### Añadido
