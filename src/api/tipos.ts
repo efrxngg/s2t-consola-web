@@ -41,6 +41,8 @@ export type Localidad = {
   longitud: number | null;
   activo: boolean;
   motivoEstado: string | null;
+  /** Qué hay en el lugar: «Hotel», «Gasolinera»… */
+  etiquetas: string[];
 };
 
 export type Solicitud = {

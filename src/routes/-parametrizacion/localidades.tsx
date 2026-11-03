@@ -7,6 +7,7 @@ import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
 import type { Localidad } from "@/api/tipos";
 import { BotonIcono } from "@/components/BotonIcono";
+import { CampoEtiquetas } from "@/components/CampoEtiquetas";
 import { Aviso, Campo, Cargando } from "@/components/comunes";
 import { MapaDiferido, textoCoordenadas } from "@/components/mapa";
 import { type Pagina, Paginacion } from "@/components/Paginacion";
@@ -17,8 +18,29 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { BotonEstado, DialogoFormulario, EstadoActivo, obligatorio, Seccion, useAccion, Vacio } from "./comun";
 
-type Filtros = { q: string; tipo: string; pais: string; estado: string; ubicacion: string };
-const SIN_FILTROS: Filtros = { q: "", tipo: "", pais: "", estado: "", ubicacion: "" };
+type Filtros = { q: string; tipo: string; pais: string; estado: string; ubicacion: string; etiqueta: string };
+const SIN_FILTROS: Filtros = { q: "", tipo: "", pais: "", estado: "", ubicacion: "", etiqueta: "" };
+
+/** Lo que suele haber en una parada; se suman las etiquetas que ya se usan en el catálogo. */
+const ETIQUETAS_HABITUALES = [
+  "Hotel",
+  "Gasolinera",
+  "Restaurante",
+  "Parqueadero",
+  "Taller mecánico",
+  "Báscula",
+  "Aduana",
+  "Bodega",
+];
+
+type EtiquetaEnUso = { nombre: string; localidades: number };
+
+function useEtiquetasEnUso() {
+  return useQuery({
+    queryKey: ["localidades", "etiquetas"],
+    queryFn: () => api.get<EtiquetaEnUso[]>("/localidades/etiquetas"),
+  });
+}
 
 type PaginaLocalidades = Pagina<Localidad> & { paises: string[] };
 
@@ -48,6 +70,7 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
     placeholderData: keepPreviousData,
   });
   const datos = consulta.data;
+  const enUso = useEtiquetasEnUso();
   // Cambiar un filtro vuelve a la primera página.
   const filtrar = (cambio: Partial<Filtros>) => {
     setFiltros((x) => ({ ...x, ...cambio }));
@@ -68,8 +91,8 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
           )
         }
       >
-        <div className="grid gap-3 border-b p-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Campo etiqueta="Buscar" className="sm:col-span-2 lg:col-span-4">
+        <div className="grid gap-3 border-b p-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Campo etiqueta="Buscar" className="sm:col-span-2 lg:col-span-5">
             <div className="relative">
               <SearchIcon
                 className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground"
@@ -78,7 +101,7 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
               <Input
                 type="search"
                 className="pl-9"
-                placeholder="Ciudad, provincia o país"
+                placeholder="Ciudad, provincia, país o etiqueta"
                 value={filtros.q}
                 onChange={(e) => filtrar({ q: e.target.value })}
               />
@@ -115,8 +138,18 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
               <option value="SIN">Sin ubicar</option>
             </Select>
           </Campo>
+          <Campo etiqueta="Etiqueta">
+            <Select value={filtros.etiqueta} onChange={(e) => filtrar({ etiqueta: e.target.value })}>
+              <option value="">Todas</option>
+              {enUso.data?.map((x) => (
+                <option key={x.nombre} value={x.nombre}>
+                  {x.nombre} ({x.localidades})
+                </option>
+              ))}
+            </Select>
+          </Campo>
           {conFiltros && (
-            <div className="sm:col-span-2 lg:col-span-4">
+            <div className="sm:col-span-2 lg:col-span-5">
               <Button size="sm" variant="ghost" onClick={() => filtrar(SIN_FILTROS)}>
                 Quitar filtros
               </Button>
@@ -150,7 +183,18 @@ export function PestanaLocalidades({ editable }: { editable: boolean }) {
             <tbody>
               {datos.items.map((l) => (
                 <tr key={l.id} className={l.activo ? undefined : "text-muted-foreground"}>
-                  <Td className="font-medium">{l.ciudad}</Td>
+                  <Td className="font-medium">
+                    {l.ciudad}
+                    {l.etiquetas.length > 0 && (
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {l.etiquetas.map((x) => (
+                          <Badge key={x} variant="neutro" className="font-normal">
+                            {x}
+                          </Badge>
+                        ))}
+                      </span>
+                    )}
+                  </Td>
                   <Td>{l.tipo === "FRONTERA" ? <Badge variant="info">Paso de frontera</Badge> : "Ciudad"}</Td>
                   <Td>{l.provincia}</Td>
                   <Td>{l.pais}</Td>
@@ -281,8 +325,14 @@ export function FormularioLocalidad({
       ...inicial,
     },
   });
+  // Etiquetas libres: lo que hay en el lugar (hotel, gasolinera…).
+  const [etiquetas, setEtiquetas] = useState<string[]>(localidad?.etiquetas ?? []);
+  const enUso = useEtiquetasEnUso();
+  const sugeridas = [...(enUso.data ?? []).map((x) => x.nombre), ...ETIQUETAS_HABITUALES].filter(
+    (x, i, todas) => todas.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i,
+  );
   const accion = useAccion(async (d: Datos) => {
-    const cuerpo = { ...d, latitud: aNumero(d.latitud), longitud: aNumero(d.longitud) };
+    const cuerpo = { ...d, latitud: aNumero(d.latitud), longitud: aNumero(d.longitud), etiquetas };
     const guardada = localidad
       ? await api.put<Localidad>(`/localidades/${localidad.id}`, cuerpo)
       : await api.post<Localidad>("/localidades", cuerpo);
@@ -365,6 +415,14 @@ export function FormularioLocalidad({
           </datalist>
         </Campo>
       </div>
+
+      <CampoEtiquetas
+        etiqueta="Etiquetas"
+        valor={etiquetas}
+        onCambio={setEtiquetas}
+        sugerencias={sugeridas}
+        ayuda="Qué hay en el lugar: hotel, gasolinera, báscula… Sirve para buscarla y para elegir paradas."
+      />
 
       <fieldset className="flex flex-col gap-3 rounded-md border p-3">
         <legend className="px-1 text-[13px] font-medium text-muted-foreground">Ubicación en el mapa</legend>

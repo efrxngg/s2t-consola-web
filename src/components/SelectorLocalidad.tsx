@@ -52,7 +52,9 @@ export function useLocalidades() {
 
 /** «Manabí · Ecuador» o, si es paso de frontera, «Paso de frontera · Carchi · Ecuador». */
 export const detalleLocalidad = (l: Localidad) =>
-  [l.tipo === "FRONTERA" && "Paso de frontera", l.provincia, l.pais].filter(Boolean).join(" · ");
+  [l.tipo === "FRONTERA" && "Paso de frontera", l.provincia, l.pais, l.etiquetas?.join(", ")]
+    .filter(Boolean)
+    .join(" · ");
 
 /**
  * Campo con búsqueda (combobox) para elegir una ciudad del catálogo de localidades.
