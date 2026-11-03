@@ -363,6 +363,8 @@ export function SelectorLocalidad({
 /**
  * Elegir una localidad en el mapa del catálogo. El buscador filtra los puntos del mapa (que se
  * acerca a los que coinciden) y lista los resultados, incluso los que aún no tienen ubicación.
+ * Lo que no está en el catálogo se busca en OpenStreetMap a pedido (Nominatim no admite una
+ * consulta por tecla) y se marca como un punto elegido en el mapa.
  */
 function ElegirEnMapa({
   etiqueta,
@@ -385,17 +387,32 @@ function ElegirEnMapa({
   alCerrar: () => void;
 }) {
   const [consulta, setConsulta] = useState("");
-  // Punto elegido con un clic fuera de los del catálogo, y lo que OpenStreetMap dice que hay ahí.
-  const [libre, setLibre] = useState<{ latitud: number; longitud: number } | null>(null);
+  // Punto elegido fuera de los del catálogo (con un clic o desde la búsqueda), y lo que
+  // OpenStreetMap dice que hay ahí. Si llega de la búsqueda, el mapa se acerca a él.
+  const [libre, setLibre] = useState<{ latitud: number; longitud: number; encuadrar: boolean } | null>(null);
   const lugar = useMutation({
     mutationFn: (p: { latitud: number; longitud: number }) =>
       api.get<LugarDelPunto | null>(`/geocodificacion/punto?lat=${p.latitud}&lon=${p.longitud}`),
   });
+  // Un resultado de la búsqueda ya trae ciudad, provincia y país: no se vuelve a preguntar qué
+  // hay en su punto (el centro de un cantón puede caer en otra parroquia).
+  const [deLaBusqueda, setDeLaBusqueda] = useState<LugarDelPunto | null>(null);
   const elegirLibre = (latitud: number, longitud: number) => {
-    setLibre({ latitud, longitud });
+    setDeLaBusqueda(null);
+    setLibre({ latitud, longitud, encuadrar: false });
     lugar.mutate({ latitud, longitud });
   };
-  const encontrado = lugar.data;
+  const buscarEnMapa = useMutation({
+    mutationFn: (q: string) => api.get<LugarDelPunto[]>(`/geocodificacion?q=${encodeURIComponent(q)}`),
+  });
+  const buscados = buscarEnMapa.data;
+  const elegirBuscado = (b: LugarDelPunto) => {
+    lugar.reset();
+    setDeLaBusqueda(b);
+    setLibre({ latitud: b.latitud, longitud: b.longitud, encuadrar: true });
+    buscarEnMapa.reset();
+  };
+  const encontrado = deLaBusqueda ?? lugar.data;
   // Si el lugar ya está en el catálogo, se ofrece esa localidad en vez de crear otra.
   const delCatalogo =
     encontrado?.ciudad && encontrado.pais
@@ -431,8 +448,8 @@ function ElegirEnMapa({
               reemplazarla.{" "}
             </>
           )}
-          Busque la ciudad, haga clic en un punto del catálogo o en cualquier lugar del mapa para usar una ciudad que no
-          está en el catálogo.
+          Busque la ciudad o haga clic en un punto del catálogo. Si no está en el catálogo, búsquela en el mapa
+          (OpenStreetMap) o haga clic en cualquier lugar del mapa.
         </DialogDescription>
         <div className="mt-4 flex flex-col gap-3">
           <div className="relative">
@@ -443,16 +460,19 @@ function ElegirEnMapa({
             <Input
               type="search"
               className="pl-9"
-              aria-label={`Buscar ${que} en el catálogo`}
+              aria-label={`Buscar ${que}`}
               placeholder="Ciudad, provincia o país"
               value={consulta}
-              onChange={(e) => setConsulta(e.target.value)}
+              onChange={(e) => {
+                setConsulta(e.target.value);
+                buscarEnMapa.reset();
+              }}
               onKeyDown={(e) => {
-                // Enter elige el primer resultado.
-                if (e.key === "Enter" && q && coinciden[0]) {
-                  e.preventDefault();
-                  alElegir(coinciden[0]);
-                }
+                // Enter elige el primer resultado del catálogo o, si no hay, busca en OpenStreetMap.
+                if (e.key !== "Enter" || !q) return;
+                e.preventDefault();
+                if (coinciden[0]) alElegir(coinciden[0]);
+                else if (texto.length >= 3) buscarEnMapa.mutate(texto);
               }}
             />
           </div>
@@ -494,6 +514,45 @@ function ElegirEnMapa({
                   )}
                 </div>
               )}
+              {texto.length >= 3 && !buscados && (
+                <div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={buscarEnMapa.isPending}
+                    onClick={() => buscarEnMapa.mutate(texto)}
+                  >
+                    <MapPinIcon aria-hidden />
+                    {buscarEnMapa.isPending ? "Buscando en el mapa…" : `Buscar «${texto}» en el mapa (OpenStreetMap)`}
+                  </Button>
+                </div>
+              )}
+              {buscarEnMapa.error && <p className="text-sm text-destructive">{mensajeDeError(buscarEnMapa.error)}</p>}
+              {buscados && buscados.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  OpenStreetMap no encontró «{texto}». Pruebe con la provincia o el país, o haga clic en el mapa.
+                </p>
+              )}
+              {buscados && buscados.length > 0 && (
+                <ul
+                  aria-label="Lugares en OpenStreetMap"
+                  className="flex max-h-40 flex-col divide-y overflow-y-auto rounded-md border text-sm"
+                >
+                  {buscados.map((b) => (
+                    <li key={`${b.latitud},${b.longitud}`}>
+                      <button
+                        type="button"
+                        className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-muted"
+                        onClick={() => elegirBuscado(b)}
+                      >
+                        <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                        <span>{b.nombre}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
           {libre && (
@@ -526,7 +585,7 @@ function ElegirEnMapa({
                           variant="outline"
                           onClick={() => alUsarTexto([encontrado.ciudad, encontrado.pais].filter(Boolean).join(", "))}
                         >
-                          Usar «{encontrado.ciudad}» (no catalogada)
+                          Usar «{[encontrado.ciudad, encontrado.pais].filter(Boolean).join(", ")}» (no catalogada)
                         </Button>
                       )}
                       {alCrear && (
@@ -571,7 +630,7 @@ function ElegirEnMapa({
                       etiqueta: encontrado?.ciudad ? `Elegido · ${encontrado.ciudad}` : "Punto elegido",
                       tipo: "frontera" as const,
                       etiquetaFija: true,
-                      sinEncuadre: true,
+                      sinEncuadre: !libre.encuadrar,
                     },
                   ]
                 : []),
