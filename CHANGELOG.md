@@ -2,6 +2,12 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.17.0] - 2026-11-02
+
+### Añadido
+
+- Condiciones comerciales con sugerencias de un clic: vigencia y forma de pago de la última cotización al cliente (con «Usar las mismas condiciones»), valores habituales (8, 15 o 30 días; contado, crédito 15 o 30 días, 50 % anticipo) y el tránsito de la ruta autorizada.
+
 ## [0.16.0] - 2026-11-02
 
 ### Añadido
