@@ -52,7 +52,8 @@ const Esquema = v.pipe(
     correo: v.string(),
     direccion: v.string(),
     canal: v.picklist(["CORREO", "TELEFONO", "WHATSAPP", "PORTAL"]),
-    servicio: v.picklist(["NACIONAL", "INTERNACIONAL"]),
+    // Nulo hasta que se elija, si no sale de los países de origen y destino.
+    servicio: v.nullable(v.picklist(["NACIONAL", "INTERNACIONAL"])),
     // Origen y destino: localidad del catálogo (id) o ciudad escrita que no está en él (id null).
     origenId: v.nullable(v.number()),
     origen: v.string(),
@@ -108,10 +109,29 @@ type Valores = v.InferOutput<typeof Esquema>;
 
 const vacio = (x: string) => (x.trim() ? x.trim() : null);
 
-/** Entre ciudades del catálogo el servicio sale de los países; si falta una, lo elige el usuario. */
-function servicioDeducido(origen: Localidad | undefined, destino: Localidad | undefined) {
-  if (!origen || !destino) return null;
-  return origen.pais === destino.pais ? ("NACIONAL" as const) : ("INTERNACIONAL" as const);
+const sinTildes = (x: string) =>
+  x
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .trim()
+    .toLowerCase();
+
+/**
+ * País de origen o destino: el de la localidad del catálogo o, si es una ciudad escrita como
+ * «Guaranda, Ecuador» (así queda al elegirla en el mapa), el de su texto si es un país conocido.
+ */
+function paisDe(localidad: Localidad | undefined, texto: string, paises: string[]) {
+  if (localidad) return localidad.pais;
+  const partes = texto.split(",");
+  if (partes.length < 2) return null;
+  const ultimo = sinTildes(partes.at(-1) ?? "");
+  return paises.find((p) => sinTildes(p) === ultimo) ?? null;
+}
+
+/** Con los dos países conocidos el servicio sale de ellos; si falta uno, lo elige el usuario. */
+function servicioDeducido(paisOrigen: string | null, paisDestino: string | null) {
+  if (!paisOrigen || !paisDestino) return null;
+  return sinTildes(paisOrigen) === sinTildes(paisDestino) ? ("NACIONAL" as const) : ("INTERNACIONAL" as const);
 }
 
 function aCuerpo(d: Valores) {
@@ -163,7 +183,7 @@ function valoresIniciales(exp?: Expediente): Valores {
     correo: "",
     direccion: "",
     canal: s?.canal ?? "CORREO",
-    servicio: s?.servicio ?? "INTERNACIONAL",
+    servicio: s?.servicio ?? null,
     origenId: s?.origenId ?? null,
     origen: s?.origen ?? "",
     destinoId: s?.destinoId ?? null,
@@ -211,9 +231,18 @@ export function FormularioSolicitud({
 
   const localidades = useLocalidades();
   const lista = localidades.data ?? [];
+  const paises = [...new Set(lista.map((l) => l.pais))];
   const deducido = servicioDeducido(
-    lista.find((l) => l.id === origenId),
-    lista.find((l) => l.id === destinoId),
+    paisDe(
+      lista.find((l) => l.id === origenId),
+      origen,
+      paises,
+    ),
+    paisDe(
+      lista.find((l) => l.id === destinoId),
+      destino,
+      paises,
+    ),
   );
   const servicio = deducido ?? watch("servicio");
   const sugerida = useQuery({
@@ -253,6 +282,12 @@ export function FormularioSolicitud({
 
   async function guardar(d: Valores) {
     setErrorGeneral(null);
+    if (!servicio) {
+      setErrorGeneral(
+        "Indique si el servicio es nacional o internacional: no se reconoce el país de origen o destino.",
+      );
+      return;
+    }
     try {
       const cuerpo = aCuerpo({ ...d, servicio });
       let exp = expediente
@@ -415,7 +450,7 @@ export function FormularioSolicitud({
               <p className="mt-1 text-[13px] text-muted-foreground">
                 {deducido
                   ? "El servicio sale de los países de origen y destino."
-                  : "Elija las ciudades del catálogo; si una no está, indique el servicio."}
+                  : "Si una ciudad no está en el catálogo ni dice su país, indique el servicio."}
               </p>
             </div>
             <fieldset className="flex gap-1" disabled={!!deducido}>
@@ -652,11 +687,13 @@ export function FormularioSolicitud({
             ))}
           </ol>
         </Card>
-        <Aviso tono="info" titulo={servicio === "INTERNACIONAL" ? "Ruta internacional" : "Ruta nacional"}>
-          {servicio === "INTERNACIONAL"
-            ? "Se pedirá habilitación CAN para el vehículo y la cotización va con IVA 0 %."
-            : "El IVA nacional lo fija Contabilidad; si no está definido, la cotización no se podrá enviar."}
-        </Aviso>
+        {servicio && (
+          <Aviso tono="info" titulo={servicio === "INTERNACIONAL" ? "Ruta internacional" : "Ruta nacional"}>
+            {servicio === "INTERNACIONAL"
+              ? "Se pedirá habilitación CAN para el vehículo y la cotización va con IVA 0 %."
+              : "El IVA nacional lo fija Contabilidad; si no está definido, la cotización no se podrá enviar."}
+          </Aviso>
+        )}
         {errorGeneral && <Aviso tono="no">{errorGeneral}</Aviso>}
         <div className="flex flex-col gap-2">
           <Button
