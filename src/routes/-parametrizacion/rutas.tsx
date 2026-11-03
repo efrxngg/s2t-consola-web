@@ -31,6 +31,7 @@ import {
   useAccion,
   Vacio,
 } from "./comun";
+import { useCondicionesPago } from "./condiciones";
 import { FormularioLocalidad } from "./localidades";
 
 const OPERACION = { PROPIA: "Propia", SUBCONTRATADA: "Subcontratada", MIXTA: "Mixta" } as const;
@@ -353,6 +354,9 @@ export function FormularioRuta({
       : paradasIniciales(ruta, lista),
   );
   const [errorParadas, setErrorParadas] = useState<string | null>(null);
+  // Formas de pago con que la ruta es viable; ninguna marcada = admite todas.
+  const [admitidas, setAdmitidas] = useState<number[]>(previa?.condicionesPagoIds ?? ruta?.condicionesPagoIds ?? []);
+  const condicionesPago = useCondicionesPago();
   const [creando, setCreando] = useState<{ texto: string; datos?: DatosParaCrear; destino: Destino } | null>(null);
 
   const accion = useAccion((d: Datos) => {
@@ -366,6 +370,7 @@ export function FormularioRuta({
       paradas: entero(d.paradas),
       vigenciaDesde: d.vigenciaDesde || null,
       vigenciaHasta: d.vigenciaHasta || null,
+      condicionesPagoIds: admitidas,
     };
     if (proponer) {
       return proponer.enviar({
@@ -635,6 +640,29 @@ export function FormularioRuta({
             <Input inputMode="numeric" {...form.register("paradas")} aria-invalid={!!e.paradas} />
           </Campo>
         </div>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-[13px] font-medium text-muted-foreground">Formas de pago admitidas</legend>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {condicionesPago.data
+              ?.filter((c) => c.activo || admitidas.includes(c.id))
+              .map((c) => (
+                <label key={c.id} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={admitidas.includes(c.id)}
+                    onChange={(e) =>
+                      setAdmitidas((xs) => (e.target.checked ? [...xs, c.id] : xs.filter((x) => x !== c.id)))
+                    }
+                  />
+                  {c.nombre}
+                </label>
+              ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Ninguna marcada = admite todas. Marque solo las que hacen viable la ruta (p. ej. solo contado); otra forma
+            de pago pasa por la aprobación de Gerencia.
+          </p>
+        </fieldset>
         {proponer && (
           <fieldset className="grid gap-4 sm:grid-cols-2">
             <legend className="mb-2 text-[13px] font-medium text-muted-foreground">

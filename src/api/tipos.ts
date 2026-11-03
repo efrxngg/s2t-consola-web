@@ -27,7 +27,24 @@ export type Cliente = {
   telefono: string | null;
   correo: string | null;
   estado: "PROSPECTO" | "REGISTRADO";
+  /** Condiciones de pago a crédito que Gerencia le autorizó (las de contado valen siempre). */
+  condicionesPagoIds: number[];
 };
+
+/** Forma de pago del catálogo: el plazo que se ofrece al cliente. */
+export type CondicionPago = {
+  id: number;
+  nombre: string;
+  /** Días de crédito; 0 = contado o anticipo. */
+  dias: number;
+  recargoPorcentaje: string | null;
+  codigoSri: string | null;
+  activo: boolean;
+  motivoEstado: string | null;
+};
+
+/** Vigencia de las ofertas que fija Gerencia, en días. */
+export type AjustesOferta = { vigenciaPorDefecto: number; vigenciaMaxima: number };
 
 /** Ciudad o paso de frontera del catálogo; la pareja origen → destino define la ruta autorizada. */
 export type Localidad = {
@@ -105,6 +122,11 @@ export type Cotizacion = {
   aprobacionManualPor: UsuarioRef;
   aprobacionManualEn: string | null;
   aprobacionManualNota: string | null;
+  condicionPagoId: number | null;
+  recargoPorcentaje: string | null;
+  recargo: string | null;
+  /** Por qué la forma de pago pasó por Gerencia; null = estaba dentro de lo autorizado. */
+  excepcionPago: string | null;
   // Ruta especial: el recorrido que propuso Operaciones y, si Gerencia lo devolvió, por qué.
   recorridoPropuesto: RecorridoPropuesto | null;
   recorridoPropuestoPor: UsuarioRef;
@@ -137,6 +159,7 @@ export type RecorridoPropuesto = {
     distanciaKm: number | null;
     transitoDias: number | null;
     paradas: number | null;
+    condicionesPagoIds?: number[];
   };
   nombre: string;
   tramos: string[];
@@ -353,6 +376,7 @@ export type UltimasCondiciones = {
   numero: string;
   estado: "BORRADOR" | "ENVIADA" | "ACEPTADA";
   vigenciaDias: number | null;
+  condicionPagoId: number | null;
   formaPago: string | null;
   transitoDias: number | null;
   fecha: string;
@@ -390,6 +414,8 @@ export type Ruta = {
   // Recorrido de un solo uso: solo vale para el expediente cuya ruta especial lo originó.
   expedienteId: number | null;
   expedienteNumero: string | null;
+  /** Condiciones de pago con que la ruta es viable; vacía = todas. */
+  condicionesPagoIds: number[];
   activo: boolean;
   motivoEstado: string | null;
 };
@@ -425,11 +451,26 @@ export type CalculoCotizacion = {
   calculo: {
     flete: string | null;
     lineas: LineaCotizacion[];
+    recargo: string | null;
     subtotal: string | null;
     ivaPorcentaje: string | null;
     iva: string | null;
     total: string | null;
   };
   transitoDias: number | null;
+  condicionPago: { id: number; nombre: string; recargoPorcentaje: string | null } | null;
+  /** Por qué la forma de pago necesita la aprobación de Gerencia; null = está permitida. */
+  excepcionPago: string | null;
+  /** Formas de pago que se pueden ofrecer y si están dentro de lo autorizado. */
+  opcionesPago: {
+    id: number;
+    nombre: string;
+    dias: number;
+    recargoPorcentaje: string | null;
+    permitida: boolean;
+    motivo: string | null;
+  }[];
+  /** Vigencia sugerida y máxima de la oferta, y de dónde sale el tope. */
+  vigencia: { porDefecto: number; maxima: number; motivo: string };
   faltantes: string[];
 };

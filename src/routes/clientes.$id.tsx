@@ -12,6 +12,7 @@ import { fecha, fechaHora } from "@/lib/formato";
 import { DialogoCliente, EstadoClienteBadge, EstadoDocumentoBadge } from "./-clientes/comun";
 import { DialogoDocumento } from "./-clientes/DialogoDocumento";
 import type { DocumentoCliente, FichaCliente } from "./-clientes/tipos";
+import { useCondicionesPago } from "./-parametrizacion/condiciones";
 
 export const Route = createFileRoute("/clientes/$id")({ component: FichaClientePagina });
 
@@ -239,6 +240,7 @@ function FichaClientePagina() {
                 : "Sus documentos obligatorios están al día."}
             </Aviso>
           )}
+          <CreditoAutorizado cliente={c} editable={puede("param.tarifas.editar")} />
           <Card>
             <CardTitle className="mb-2 flex items-center gap-2">
               <CheckCircle2Icon className="size-4 text-ok-foreground" aria-hidden /> Formato 4 · Registro cliente
@@ -264,5 +266,65 @@ function FichaClientePagina() {
         onGuardar={(datos) => api.put(`/clientes/${c.id}/documentos`, datos)}
       />
     </>
+  );
+}
+
+/**
+ * Formas de pago a crédito que Gerencia le autoriza al cliente (su límite de crédito). Las de
+ * contado o anticipo valen siempre; otra forma de pago en una cotización pasa por Gerencia.
+ */
+function CreditoAutorizado({ cliente, editable }: { cliente: FichaCliente; editable: boolean }) {
+  const condiciones = useCondicionesPago();
+  const [marcadas, setMarcadas] = useState<number[]>(cliente.condicionesPagoIds);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const guardar = useMutation({
+    mutationFn: () => api.put(`/clientes/${cliente.id}/condiciones-pago`, { condicionesPagoIds: marcadas }),
+    onSuccess: () => setAviso("Crédito guardado."),
+    onError: (e) => setAviso(mensajeDeError(e)),
+  });
+  const credito = (condiciones.data ?? []).filter(
+    (x) => x.dias > 0 && (x.activo || cliente.condicionesPagoIds.includes(x.id)),
+  );
+  const cambiado = [...marcadas].sort().join() !== [...cliente.condicionesPagoIds].sort().join();
+  return (
+    <Card>
+      <CardTitle className="mb-2">Crédito autorizado</CardTitle>
+      <CardDescription className="mb-3">
+        Formas de pago a crédito que se le pueden ofrecer sin aprobación. Contado y anticipo valen siempre.
+      </CardDescription>
+      {credito.length === 0 && <p className="text-sm text-muted-foreground">No hay formas de pago a crédito.</p>}
+      <div className="flex flex-col gap-2">
+        {credito.map((x) => (
+          <label key={x.id} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              disabled={!editable}
+              checked={marcadas.includes(x.id)}
+              onChange={(e) => setMarcadas((xs) => (e.target.checked ? [...xs, x.id] : xs.filter((y) => y !== x.id)))}
+            />
+            {x.nombre}
+            {x.recargoPorcentaje && (
+              <span className="text-xs text-muted-foreground">· recargo {x.recargoPorcentaje.replace(".", ",")} %</span>
+            )}
+          </label>
+        ))}
+      </div>
+      {editable ? (
+        <Button
+          size="sm"
+          className="mt-3"
+          disabled={!cambiado || guardar.isPending}
+          onClick={() => {
+            setAviso(null);
+            guardar.mutate();
+          }}
+        >
+          Guardar crédito
+        </Button>
+      ) : (
+        <p className="mt-3 text-xs text-muted-foreground">Lo autoriza Gerencia (permiso param.tarifas.editar).</p>
+      )}
+      {aviso && <p className="mt-2 text-xs text-muted-foreground">{aviso}</p>}
+    </Card>
   );
 }

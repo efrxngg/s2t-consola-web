@@ -124,6 +124,14 @@ export function VistaImprimible({ exp }: { exp: Expediente }) {
         </table>
         <table className="mt-2 ml-auto w-64 border-collapse">
           <tbody>
+            {c.recargo && (
+              <tr>
+                <th scope="row" className="py-0.5 text-left font-medium">
+                  Recargo financiero ({c.formaPago}, {c.recargoPorcentaje?.replace(".", ",")} %)
+                </th>
+                <td className="text-right">{usd(c.recargo)}</td>
+              </tr>
+            )}
             <tr>
               <th scope="row" className="py-0.5 text-left font-medium">
                 Subtotal

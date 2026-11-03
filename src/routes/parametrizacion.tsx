@@ -9,6 +9,7 @@ import {
   RouteIcon,
   TruckIcon,
   UsersIcon,
+  WalletIcon,
 } from "lucide-react";
 import type * as React from "react";
 import * as v from "valibot";
@@ -19,6 +20,7 @@ import { TabsContent } from "@/components/ui/tabs";
 import { useSesion } from "@/hooks/sesion";
 import { PestanaChoferes } from "./-parametrizacion/choferes";
 import { PestanaClasesCarga } from "./-parametrizacion/clases";
+import { PestanaCondiciones } from "./-parametrizacion/condiciones";
 import { TablaTiposDocumento } from "./-parametrizacion/documentos";
 import { PestanaLocalidades } from "./-parametrizacion/localidades";
 import { PestanaRutas } from "./-parametrizacion/rutas";
@@ -31,6 +33,7 @@ const PESTANAS = [
   "localidades",
   "rutas",
   "tarifas",
+  "condiciones",
   "clases",
   "transportistas",
   "vehiculos",
@@ -75,6 +78,7 @@ function Parametrizacion() {
     { id: "localidades", etiqueta: "Localidades", icono: MapPinIcon, grupo: rutas, ver: verRutas },
     { id: "rutas", etiqueta: "Rutas", icono: RouteIcon, grupo: rutas, ver: verRutas },
     { id: "tarifas", etiqueta: "Tarifas e IVA", icono: CoinsIcon, grupo: rutas, ver: verTarifas },
+    { id: "condiciones", etiqueta: "Condiciones comerciales", icono: WalletIcon, grupo: rutas, ver: verTarifas },
     { id: "clases", etiqueta: "Clases de carga", icono: PackageIcon, grupo: flota, ver: verOperacion },
     { id: "transportistas", etiqueta: "Transportistas", icono: Building2Icon, grupo: flota, ver: verOperacion },
     { id: "vehiculos", etiqueta: "Vehículos", icono: TruckIcon, grupo: flota, ver: verOperacion },
@@ -141,6 +145,7 @@ function Parametrizacion() {
         {seccion("localidades", editaRutas, PERMISO_EDITAR.rutas, <PestanaLocalidades editable={editaRutas} />)}
         {seccion("rutas", editaRutas, PERMISO_EDITAR.rutas, <PestanaRutas editable={editaRutas} />)}
         {seccion("tarifas", editaTarifas, PERMISO_EDITAR.tarifas, <PestanaTarifas editable={editaTarifas} />)}
+        {seccion("condiciones", editaTarifas, PERMISO_EDITAR.tarifas, <PestanaCondiciones editable={editaTarifas} />)}
         {seccion("clases", editaOperacion, PERMISO_EDITAR.operacion, <PestanaClasesCarga editable={editaOperacion} />)}
         {seccion(
           "transportistas",

@@ -38,4 +38,6 @@ export type FichaCliente = DatosCliente & {
   registradoPorNombre: string | null;
   documentos: DocumentoCliente[];
   faltantesParaRegistrar: string[];
+  /** Formas de pago a crédito que Gerencia le autorizó. */
+  condicionesPagoIds: number[];
 };

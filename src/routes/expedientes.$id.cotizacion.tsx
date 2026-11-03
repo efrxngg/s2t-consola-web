@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Input, Textarea } from "@/components/ui/input";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
 import { aDecimal, cantidad, fecha, fechaHora, hoyEcuador, monto, SERVICIOS, toneladas, usd } from "@/lib/formato";
 import { cn } from "@/lib/utils";
@@ -44,8 +44,8 @@ type Borrador = {
   valorAjustado: string;
   lineas: Linea[];
   vigenciaDias: string;
-  formaPago: string;
-  transitoDias: string;
+  /** Forma de pago del catálogo; las que no están autorizadas pasan por Gerencia. */
+  condicionPagoId: number | null;
 };
 
 type Punto = { latitud: number; longitud: number };
@@ -90,19 +90,12 @@ function borradorInicial(exp: Expediente): Borrador {
         }))
       : rubrosSugeridos(exp.solicitud.requiereCustodia),
     vigenciaDias: c?.vigenciaDias != null ? String(c.vigenciaDias) : "",
-    formaPago: c?.formaPago ?? "",
-    transitoDias: c?.transitoDias != null ? String(c.transitoDias) : "",
+    condicionPagoId: c?.condicionPagoId ?? null,
   };
 }
 
 /** Valores habituales para lo que el formato «2. Modelo cotización» deja en blanco. */
 const VIGENCIAS_HABITUALES = [8, 15, 30];
-const FORMAS_DE_PAGO_HABITUALES = [
-  "Contado",
-  "Crédito 15 días",
-  "Crédito 30 días",
-  "50 % anticipo y 50 % contra entrega",
-];
 
 type Sugerencia = { valor: string; etiqueta: string; titulo?: string };
 
@@ -185,8 +178,8 @@ function aCuerpo(b: Borrador, servicio: Expediente["solicitud"]["servicio"]) {
         valorUnitario: aDecimal(l.valorUnitario) as string,
       })),
     vigenciaDias: entero(b.vigenciaDias),
-    formaPago: b.formaPago.trim() || null,
-    transitoDias: entero(b.transitoDias),
+    condicionPagoId: b.condicionPagoId,
+    formaPago: null,
   };
 }
 
@@ -312,25 +305,30 @@ function PasoCotizacion() {
   const r = editable ? calculo.data : undefined;
   const u = ultimas.data;
   const deLaUltima = u ? `De la última cotización al cliente (${u.numero}, ${fecha(u.fecha)})` : undefined;
+  // La vigencia se sugiere dentro del tope: el máximo de Gerencia o lo que les queda a la ruta y la tarifa.
+  const tope = r?.vigencia.maxima;
+  const dentroDelTope = (d: number) => tope == null || d <= tope;
   const sugerirVigencia = sinRepetir([
-    ...(u?.vigenciaDias != null
+    ...(u?.vigenciaDias != null && dentroDelTope(u.vigenciaDias)
       ? [{ valor: String(u.vigenciaDias), etiqueta: `${u.vigenciaDias} días · la última`, titulo: deLaUltima }]
       : []),
-    ...VIGENCIAS_HABITUALES.map((d) => ({ valor: String(d), etiqueta: `${d} días` })),
+    ...(r ? [{ valor: String(r.vigencia.porDefecto), etiqueta: `${r.vigencia.porDefecto} días · sugerida` }] : []),
+    ...VIGENCIAS_HABITUALES.filter(dentroDelTope).map((d) => ({ valor: String(d), etiqueta: `${d} días` })),
+    ...(tope != null ? [{ valor: String(tope), etiqueta: `${tope} días · máximo` }] : []),
   ]);
-  const sugerirPago = sinRepetir([
-    ...(u?.formaPago ? [{ valor: u.formaPago, etiqueta: `${u.formaPago} · la última`, titulo: deLaUltima }] : []),
-    ...FORMAS_DE_PAGO_HABITUALES.map((f) => ({ valor: f, etiqueta: f })),
-  ]);
-  // El tránsito depende de la ruta, no del cliente: se sugiere el de la ruta autorizada.
-  const transitoRuta = r?.transitoDias ?? exp.rutaSugerida?.transitoDias ?? null;
-  const sugerirTransito =
-    transitoRuta != null ? [{ valor: String(transitoRuta), etiqueta: `${transitoRuta} días · según la ruta` }] : [];
-  // El aviso se va cuando lo que tenía la última cotización ya está escrito.
+  // El tránsito es de Operaciones: el de la ruta o el del recorrido propuesto.
+  const transito = r?.transitoDias ?? c?.transitoDias ?? null;
+  const opcionesPago = r?.opcionesPago ?? [];
+  const ultimaPermitida = u?.condicionPagoId != null && opcionesPago.some((o) => o.id === u.condicionPagoId);
+  // El aviso se va cuando lo que tenía la última cotización ya está elegido.
   const usarUltimas =
     u &&
-    ((u.vigenciaDias != null && String(u.vigenciaDias) !== b.vigenciaDias.trim()) ||
-      (!!u.formaPago && u.formaPago !== b.formaPago.trim()));
+    ((u.vigenciaDias != null && dentroDelTope(u.vigenciaDias) && String(u.vigenciaDias) !== b.vigenciaDias.trim()) ||
+      (ultimaPermitida && u.condicionPagoId !== b.condicionPagoId));
+  const porDefecto = r?.vigencia.porDefecto;
+  useEffect(() => {
+    if (!c && porDefecto != null) setB((x) => (x.vigenciaDias ? x : { ...x, vigenciaDias: String(porDefecto) }));
+  }, [c, porDefecto]);
   const ruta = r?.ruta ?? c?.ruta;
   const total = r?.calculo ?? (c ? { ...c, flete: c.valorAjustado ?? c.valorPropuesto, lineas: c.lineas } : null);
   const tipoNombre = r?.tipoVehiculo.nombre ?? c?.tipoVehiculoNombre;
@@ -685,6 +683,15 @@ function PasoCotizacion() {
             </tbody>
           </Table>
           <dl className="mt-4 ml-auto flex max-w-xs flex-col gap-1.5 text-sm">
+            {total?.recargo && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">
+                  Recargo financiero ({r?.condicionPago?.nombre ?? c?.formaPago},{" "}
+                  {(r?.condicionPago?.recargoPorcentaje ?? c?.recargoPorcentaje ?? "").replace(".", ",")} %)
+                </dt>
+                <dd>{monto(total.recargo)}</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Subtotal</dt>
               <dd>{monto(total?.subtotal)}</dd>
@@ -717,7 +724,10 @@ function PasoCotizacion() {
             <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border bg-muted px-3 py-2 text-sm">
               <span>
                 A este cliente se le cotizó por última vez con{" "}
-                {[u.vigenciaDias != null && `vigencia de ${u.vigenciaDias} días`, u.formaPago && `pago ${u.formaPago}`]
+                {[
+                  u.vigenciaDias != null && `vigencia de ${u.vigenciaDias} días`,
+                  u.formaPago && `pago ${u.formaPago.toLowerCase()}`,
+                ]
                   .filter(Boolean)
                   .join(" y ")}{" "}
                 <span className="text-muted-foreground">
@@ -731,8 +741,10 @@ function PasoCotizacion() {
                 variant="outline"
                 onClick={() =>
                   cambiar({
-                    ...(u.vigenciaDias != null ? { vigenciaDias: String(u.vigenciaDias) } : {}),
-                    ...(u.formaPago ? { formaPago: u.formaPago } : {}),
+                    ...(u.vigenciaDias != null && dentroDelTope(u.vigenciaDias)
+                      ? { vigenciaDias: String(u.vigenciaDias) }
+                      : {}),
+                    ...(ultimaPermitida ? { condicionPagoId: u.condicionPagoId } : {}),
                   })
                 }
               >
@@ -742,7 +754,10 @@ function PasoCotizacion() {
           )}
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <Campo etiqueta="Vigencia (días calendario)">
+              <Campo
+                etiqueta="Vigencia (días calendario)"
+                ayuda={editable && r ? `Hasta ${r.vigencia.maxima} días (${r.vigencia.motivo})` : undefined}
+              >
                 <Input
                   inputMode="numeric"
                   disabled={!editable}
@@ -760,40 +775,44 @@ function PasoCotizacion() {
               )}
             </div>
             <div>
-              <Campo etiqueta="Forma de pago">
-                <Input
-                  disabled={!editable}
-                  value={editable ? b.formaPago : (c?.formaPago ?? "")}
-                  onChange={(e) => cambiar({ formaPago: e.target.value })}
-                />
-              </Campo>
-              {editable && (
-                <Sugerencias
-                  campo="forma de pago"
-                  actual={b.formaPago}
-                  opciones={sugerirPago}
-                  alElegir={(formaPago) => cambiar({ formaPago })}
-                />
+              {editable ? (
+                <Campo
+                  etiqueta="Forma de pago"
+                  ayuda={
+                    r?.excepcionPago ? `Fuera de lo autorizado (${r.excepcionPago}): la aprueba Gerencia` : undefined
+                  }
+                >
+                  <Select
+                    value={b.condicionPagoId ?? ""}
+                    onChange={(e) => cambiar({ condicionPagoId: e.target.value ? Number(e.target.value) : null })}
+                  >
+                    <option value="">Elija…</option>
+                    {opcionesPago.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.nombre}
+                        {o.recargoPorcentaje ? ` (+${o.recargoPorcentaje.replace(".", ",")} %)` : ""}
+                        {o.permitida ? "" : " · requiere aprobación"}
+                      </option>
+                    ))}
+                  </Select>
+                </Campo>
+              ) : (
+                <Campo etiqueta="Forma de pago">
+                  <Input disabled value={c?.formaPago ?? ""} />
+                </Campo>
               )}
             </div>
             <div>
-              <Campo etiqueta="Tiempo estimado de tránsito (días)">
-                <Input
-                  inputMode="numeric"
-                  disabled={!editable}
-                  placeholder={transitoRuta != null ? String(transitoRuta) : ""}
-                  value={editable ? b.transitoDias : (c?.transitoDias ?? "")}
-                  onChange={(e) => cambiar({ transitoDias: e.target.value })}
-                />
+              <Campo
+                etiqueta="Tiempo estimado de tránsito (días)"
+                ayuda={
+                  b.especial
+                    ? "Lo define Operaciones con el recorrido"
+                    : "Sale de la ruta; si no es correcto, se corrige en la ruta"
+                }
+              >
+                <Input disabled value={transito ?? ""} placeholder={b.especial ? "Pendiente de Operaciones" : "—"} />
               </Campo>
-              {editable && (
-                <Sugerencias
-                  campo="tránsito"
-                  actual={b.transitoDias}
-                  opciones={sugerirTransito}
-                  alElegir={(transitoDias) => cambiar({ transitoDias })}
-                />
-              )}
             </div>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
@@ -1186,8 +1205,13 @@ function AprobacionManual({ exp, requiere }: { exp: Expediente; requiere: boolea
     <Card>
       <CardTitle className="mb-2">Aprobación de Gerencia</CardTitle>
       <CardDescription className="mb-3">
-        {c?.ruta.especial ? "Ruta especial" : "Valor manual sin tarifa vigente"}: no se envía hasta que Gerencia lo
-        apruebe.
+        {[
+          c?.ruta.especial ? "Ruta especial" : c?.valorManual ? "Valor manual sin tarifa vigente" : null,
+          c?.excepcionPago ? `Forma de pago fuera de lo autorizado (${c.excepcionPago})` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        : no se envía hasta que Gerencia lo apruebe.
       </CardDescription>
       {estado === "PENDIENTE" && <Badge variant="alerta">Pendiente</Badge>}
       {estado === "APROBADO" && (
