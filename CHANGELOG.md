@@ -2,6 +2,13 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.23.0] - 2026-11-02
+
+### Añadido
+
+- Localidades con etiquetas: en el formulario se escriben (Enter o coma) o se eligen de las sugeridas (las ya usadas y las habituales: hotel, gasolinera, restaurante, parqueadero, taller mecánico, báscula, aduana, bodega). La tabla las muestra bajo el nombre, se filtran por etiqueta y la búsqueda las encuentra.
+- Al elegir una localidad o una parada, la lista y el mapa muestran sus etiquetas.
+
 ## [0.22.1] - 2026-11-02
 
 ### Corregido
