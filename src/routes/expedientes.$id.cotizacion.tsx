@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckIcon, PlusIcon, PrinterIcon, SendIcon, Trash2Icon, UploadIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api, mensajeDeError } from "@/api/cliente";
-import type { CalculoCotizacion, Expediente, Ruta, TipoVehiculo } from "@/api/tipos";
+import type { CalculoCotizacion, Expediente, Ruta, TipoVehiculo, UltimasCondiciones } from "@/api/tipos";
 import { Aviso, Campo, Cargando, Dato, Mono } from "@/components/comunes";
 import { nombreLocalidad, SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalidad";
 import { Badge } from "@/components/ui/badge";
@@ -72,6 +72,67 @@ function borradorInicial(exp: Expediente): Borrador {
     formaPago: c?.formaPago ?? "",
     transitoDias: c?.transitoDias != null ? String(c.transitoDias) : "",
   };
+}
+
+/** Valores habituales para lo que el formato «2. Modelo cotización» deja en blanco. */
+const VIGENCIAS_HABITUALES = [8, 15, 30];
+const FORMAS_DE_PAGO_HABITUALES = [
+  "Contado",
+  "Crédito 15 días",
+  "Crédito 30 días",
+  "50 % anticipo y 50 % contra entrega",
+];
+
+type Sugerencia = { valor: string; etiqueta: string; titulo?: string };
+
+/** Sin repetir valores: queda la primera sugerencia de cada uno (la del cliente va antes). */
+function sinRepetir(lista: Sugerencia[]) {
+  const vistos = new Set<string>();
+  return lista.filter((s) => {
+    const clave = s.valor.trim().toLowerCase();
+    if (!clave || vistos.has(clave)) return false;
+    vistos.add(clave);
+    return true;
+  });
+}
+
+/** Valores para llenar un campo de un clic; el que ya está escrito se ve marcado. */
+function Sugerencias({
+  campo,
+  actual,
+  opciones,
+  alElegir,
+}: {
+  campo: string;
+  actual: string;
+  opciones: Sugerencia[];
+  alElegir: (valor: string) => void;
+}) {
+  if (!opciones.length) return null;
+  return (
+    <fieldset aria-label={`Sugerencias para ${campo}`} className="mt-2 flex flex-wrap gap-1.5">
+      {opciones.map((o) => {
+        const elegida = actual.trim().toLowerCase() === o.valor.toLowerCase();
+        return (
+          <button
+            key={o.valor}
+            type="button"
+            title={o.titulo}
+            aria-pressed={elegida}
+            onClick={() => alElegir(o.valor)}
+            className={cn(
+              "rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+              elegida
+                ? "border-primary bg-primary text-primary-foreground"
+                : "bg-background text-muted-foreground hover:border-primary hover:text-foreground",
+            )}
+          >
+            {o.etiqueta}
+          </button>
+        );
+      })}
+    </fieldset>
+  );
 }
 
 const entero = (x: string) => (/^\d+$/.test(x.trim()) ? Number(x.trim()) : null);
@@ -185,8 +246,37 @@ function PasoCotizacion() {
     onError: (e) => setError(mensajeDeError(e)),
   });
 
+  // Lo que se le dio al cliente la última vez es la mejor pista para vigencia y forma de pago.
+  const ultimas = useQuery({
+    queryKey: ["ultimas-condiciones", exp.cliente.id, exp.id],
+    queryFn: () =>
+      api.get<UltimasCondiciones | null>(`/clientes/${exp.cliente.id}/ultimas-condiciones?excluir=${exp.id}`),
+    enabled: editable,
+  });
+
   const c = exp.cotizacion;
   const r = editable ? calculo.data : undefined;
+  const u = ultimas.data;
+  const deLaUltima = u ? `De la última cotización al cliente (${u.numero}, ${fecha(u.fecha)})` : undefined;
+  const sugerirVigencia = sinRepetir([
+    ...(u?.vigenciaDias != null
+      ? [{ valor: String(u.vigenciaDias), etiqueta: `${u.vigenciaDias} días · la última`, titulo: deLaUltima }]
+      : []),
+    ...VIGENCIAS_HABITUALES.map((d) => ({ valor: String(d), etiqueta: `${d} días` })),
+  ]);
+  const sugerirPago = sinRepetir([
+    ...(u?.formaPago ? [{ valor: u.formaPago, etiqueta: `${u.formaPago} · la última`, titulo: deLaUltima }] : []),
+    ...FORMAS_DE_PAGO_HABITUALES.map((f) => ({ valor: f, etiqueta: f })),
+  ]);
+  // El tránsito depende de la ruta, no del cliente: se sugiere el de la ruta autorizada.
+  const transitoRuta = r?.transitoDias ?? exp.rutaSugerida?.transitoDias ?? null;
+  const sugerirTransito =
+    transitoRuta != null ? [{ valor: String(transitoRuta), etiqueta: `${transitoRuta} días · según la ruta` }] : [];
+  // El aviso se va cuando lo que tenía la última cotización ya está escrito.
+  const usarUltimas =
+    u &&
+    ((u.vigenciaDias != null && String(u.vigenciaDias) !== b.vigenciaDias.trim()) ||
+      (!!u.formaPago && u.formaPago !== b.formaPago.trim()));
   const ruta = r?.ruta ?? c?.ruta;
   const total = r?.calculo ?? (c ? { ...c, flete: c.valorAjustado ?? c.valorPropuesto, lineas: c.lineas } : null);
   const tipoNombre = r?.tipoVehiculo.nombre ?? c?.tipoVehiculoNombre;
@@ -505,31 +595,88 @@ function PasoCotizacion() {
           <CardTitle id="cond-h" className="mb-4">
             Condiciones comerciales
           </CardTitle>
+          {editable && u && usarUltimas && (
+            <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border bg-muted px-3 py-2 text-sm">
+              <span>
+                A este cliente se le cotizó por última vez con{" "}
+                {[u.vigenciaDias != null && `vigencia de ${u.vigenciaDias} días`, u.formaPago && `pago ${u.formaPago}`]
+                  .filter(Boolean)
+                  .join(" y ")}{" "}
+                <span className="text-muted-foreground">
+                  (<Mono>{u.numero}</Mono>, {fecha(u.fecha)})
+                </span>
+                .
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  cambiar({
+                    ...(u.vigenciaDias != null ? { vigenciaDias: String(u.vigenciaDias) } : {}),
+                    ...(u.formaPago ? { formaPago: u.formaPago } : {}),
+                  })
+                }
+              >
+                Usar las mismas condiciones
+              </Button>
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-3">
-            <Campo etiqueta="Vigencia (días calendario)">
-              <Input
-                inputMode="numeric"
-                disabled={!editable}
-                value={editable ? b.vigenciaDias : (c?.vigenciaDias ?? "")}
-                onChange={(e) => cambiar({ vigenciaDias: e.target.value })}
-              />
-            </Campo>
-            <Campo etiqueta="Forma de pago">
-              <Input
-                disabled={!editable}
-                value={editable ? b.formaPago : (c?.formaPago ?? "")}
-                onChange={(e) => cambiar({ formaPago: e.target.value })}
-              />
-            </Campo>
-            <Campo etiqueta="Tiempo estimado de tránsito (días)">
-              <Input
-                inputMode="numeric"
-                disabled={!editable}
-                placeholder={r?.transitoDias != null ? String(r.transitoDias) : ""}
-                value={editable ? b.transitoDias : (c?.transitoDias ?? "")}
-                onChange={(e) => cambiar({ transitoDias: e.target.value })}
-              />
-            </Campo>
+            <div>
+              <Campo etiqueta="Vigencia (días calendario)">
+                <Input
+                  inputMode="numeric"
+                  disabled={!editable}
+                  value={editable ? b.vigenciaDias : (c?.vigenciaDias ?? "")}
+                  onChange={(e) => cambiar({ vigenciaDias: e.target.value })}
+                />
+              </Campo>
+              {editable && (
+                <Sugerencias
+                  campo="vigencia"
+                  actual={b.vigenciaDias}
+                  opciones={sugerirVigencia}
+                  alElegir={(vigenciaDias) => cambiar({ vigenciaDias })}
+                />
+              )}
+            </div>
+            <div>
+              <Campo etiqueta="Forma de pago">
+                <Input
+                  disabled={!editable}
+                  value={editable ? b.formaPago : (c?.formaPago ?? "")}
+                  onChange={(e) => cambiar({ formaPago: e.target.value })}
+                />
+              </Campo>
+              {editable && (
+                <Sugerencias
+                  campo="forma de pago"
+                  actual={b.formaPago}
+                  opciones={sugerirPago}
+                  alElegir={(formaPago) => cambiar({ formaPago })}
+                />
+              )}
+            </div>
+            <div>
+              <Campo etiqueta="Tiempo estimado de tránsito (días)">
+                <Input
+                  inputMode="numeric"
+                  disabled={!editable}
+                  placeholder={transitoRuta != null ? String(transitoRuta) : ""}
+                  value={editable ? b.transitoDias : (c?.transitoDias ?? "")}
+                  onChange={(e) => cambiar({ transitoDias: e.target.value })}
+                />
+              </Campo>
+              {editable && (
+                <Sugerencias
+                  campo="tránsito"
+                  actual={b.transitoDias}
+                  opciones={sugerirTransito}
+                  alElegir={(transitoDias) => cambiar({ transitoDias })}
+                />
+              )}
+            </div>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
             Valores en dólares. Servicios adicionales se facturan por separado. El cliente entrega la documentación para

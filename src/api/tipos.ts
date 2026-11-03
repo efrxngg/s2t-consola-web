@@ -293,6 +293,16 @@ export type RutaSugerida = {
   transitoDias: number | null;
 };
 
+/** Condiciones de la última cotización al cliente, para sugerirlas en la siguiente. */
+export type UltimasCondiciones = {
+  numero: string;
+  estado: "BORRADOR" | "ENVIADA" | "ACEPTADA";
+  vigenciaDias: number | null;
+  formaPago: string | null;
+  transitoDias: number | null;
+  fecha: string;
+};
+
 export type RutaReciente = {
   origenId: number;
   origen: string;
