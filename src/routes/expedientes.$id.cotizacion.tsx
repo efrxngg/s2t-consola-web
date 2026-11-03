@@ -22,7 +22,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
-import { aDecimal, cantidad, fecha, fechaHora, monto, SERVICIOS, toneladas, usd } from "@/lib/formato";
+import { aDecimal, cantidad, fecha, fechaHora, hoyEcuador, monto, SERVICIOS, toneladas, usd } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import { useExpedienteActual } from "./-expediente/datos";
 import { VistaImprimible } from "./-expediente/VistaImprimible";
@@ -242,14 +242,13 @@ function PasoCotizacion() {
     }));
   }, [editable, rutasDelServicio, tipos.data, exp.rutaSugerida]);
 
-  // Al aprobar la ruta especial con su recorrido, la cotización ya no es especial: el borrador lo
-  // sigue para que guardar de nuevo no la vuelva a abrir.
-  const rutaGuardada = exp.cotizacion?.ruta;
+  // Cuando Operaciones propone el recorrido (con equipo y flete) o Gerencia lo aprueba, el borrador
+  // toma lo guardado: así guardar de nuevo no pisa esos valores ni vuelve a abrir la ruta.
+  const propuestoEn = exp.cotizacion?.recorridoPropuestoEn;
+  const rutaGuardadaId = exp.cotizacion?.ruta.rutaId;
   useEffect(() => {
-    if (rutaGuardada && !rutaGuardada.especial) {
-      setB((x) => (x.especial ? { ...x, especial: false, rutaId: rutaGuardada.rutaId } : x));
-    }
-  }, [rutaGuardada]);
+    if (exp.cotizacion) setB(borradorInicial(exp));
+  }, [propuestoEn, rutaGuardadaId]);
 
   const cuerpo = useDiferido(JSON.stringify(aCuerpo(b, exp.solicitud.servicio)));
   const listo = (b.especial ? b.especialOrigen && b.especialDestino : b.rutaId) && b.tipoVehiculoId;
@@ -527,8 +526,16 @@ function PasoCotizacion() {
           <CardTitle id="veh-h" className="mb-1">
             Tipo de vehículo
           </CardTitle>
-          <CardDescription className="mb-4">La tarifa se llena según la ruta y el tipo elegido.</CardDescription>
-          {editable ? (
+          <CardDescription className="mb-4">
+            {b.especial
+              ? "En la ruta especial, el equipo lo define Operaciones con el recorrido."
+              : "La tarifa se llena según la ruta y el tipo elegido."}
+          </CardDescription>
+          {editable && b.especial ? (
+            <p className="text-sm font-medium">
+              {c?.recorridoPropuesto ? c.recorridoPropuesto.tipoVehiculoNombre : "Pendiente de Operaciones"}
+            </p>
+          ) : editable ? (
             <fieldset aria-label="Tipos de vehículo" className="grid gap-2 sm:grid-cols-3">
               {tipos.data
                 ?.filter((t) => t.activo || t.id === c?.tipoVehiculoId)
@@ -587,12 +594,18 @@ function PasoCotizacion() {
                   <div className="text-xs text-muted-foreground">
                     {(r?.valorPropuesto ?? c?.valorPropuesto)
                       ? `Tarifa autorizada ${usd(r?.valorPropuesto ?? c?.valorPropuesto)}`
-                      : "Sin tarifa vigente para esta ruta y tipo: valor manual"}
+                      : (ruta?.especial ?? b.especial)
+                        ? c?.recorridoPropuesto
+                          ? `Flete propuesto por Operaciones (${c.recorridoPropuestoPor?.nombre})`
+                          : "Ruta especial: el flete lo propone Operaciones con el recorrido"
+                        : c?.aprobacionManual === "APROBADO"
+                          ? `Valor aprobado por Gerencia (${c.aprobacionManualPor?.nombre})`
+                          : "Sin tarifa vigente para esta ruta y tipo: valor manual"}
                   </div>
                 </Td>
                 <Td>1</Td>
                 <Td className="text-right">
-                  {editable && (exp.acciones.ajustarValor || r?.valorManual) ? (
+                  {editable && !b.especial && (exp.acciones.ajustarValor || r?.valorManual) ? (
                     <Input
                       aria-label={r?.valorManual ? "Valor manual del flete" : "Valor ajustado del flete"}
                       inputMode="decimal"
@@ -807,6 +820,7 @@ function PasoCotizacion() {
         {r?.faltantes.map((f) => (
           <Aviso key={f}>{f}</Aviso>
         ))}
+        <RecorridoEspecial exp={exp} />
         <AprobacionManual exp={exp} requiere={r?.requiereAprobacion ?? false} />
         {error && <Aviso tono="no">{error}</Aviso>}
         {aviso && !error && <Aviso tono="ok">{aviso}</Aviso>}
@@ -953,11 +967,211 @@ function OpcionAlternativa({
   );
 }
 
+/**
+ * Recorrido de la ruta especial: Operaciones lo propone (paradas, frontera, tránsito) y Gerencia
+ * lo aprueba o lo devuelve. Mientras no haya uno propuesto, la ruta no se puede aprobar.
+ */
+function RecorridoEspecial({ exp }: { exp: Expediente }) {
+  const c = exp.cotizacion;
+  const [editando, setEditando] = useState(false);
+  const [mapa, setMapa] = useState(false);
+  if (!c?.ruta.especial) return null;
+  const p = c.recorridoPropuesto;
+  const pendiente = c.aprobacionManual === "PENDIENTE";
+  return (
+    <Card>
+      <CardTitle className="mb-2">Recorrido de la ruta especial</CardTitle>
+      {!p && (
+        <CardDescription className="mb-3">
+          {pendiente
+            ? "Operaciones debe definir el recorrido real antes de que Gerencia apruebe la ruta."
+            : "Sin recorrido definido."}
+        </CardDescription>
+      )}
+      {c.recorridoDevueltoNota && (
+        <Aviso tono="no" titulo={`Devuelto por ${c.recorridoDevueltoPor?.nombre ?? "Gerencia"}`}>
+          {c.recorridoDevueltoNota}
+        </Aviso>
+      )}
+      {p && (
+        <div className="mt-2 flex flex-col gap-2 text-sm">
+          <p className="font-medium">{p.tramos.join(" → ")}</p>
+          <dl className="grid grid-cols-2 gap-2">
+            <Dato etiqueta="Equipo">{p.tipoVehiculoNombre}</Dato>
+            <Dato etiqueta="Flete">{usd(p.valorFlete)}</Dato>
+            <Dato etiqueta="Tránsito">{p.datos.transitoDias != null ? `${p.datos.transitoDias} días` : "—"}</Dato>
+            <Dato etiqueta="Distancia">{p.datos.distanciaKm != null ? `${p.datos.distanciaKm} km` : "—"}</Dato>
+            {p.frontera && <Dato etiqueta="Frontera">{p.frontera}</Dato>}
+          </dl>
+          <p className="text-xs text-muted-foreground">
+            Propuesto por {c.recorridoPropuestoPor?.nombre} · {fechaHora(c.recorridoPropuestoEn)}
+          </p>
+          {p.puntos.some((x) => x.latitud != null) && (
+            <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setMapa(true)}>
+              <MapIcon aria-hidden /> Ver en el mapa
+            </Button>
+          )}
+          <DialogoMapaRuta
+            abierto={mapa}
+            alCerrar={() => setMapa(false)}
+            origen={p.puntos[0] as PuntoRuta}
+            destino={p.puntos.at(-1) as PuntoRuta}
+            paradas={p.puntos.slice(1, -1).map((x) => ({
+              ...x,
+              frontera: !!p.frontera?.split(" · ").includes(x.nombre),
+            }))}
+            ruta={`propuesta ${p.nombre}`}
+          />
+        </div>
+      )}
+      {exp.acciones.proponerRecorrido && (
+        <Button size="sm" className="mt-3" variant={p ? "outline" : "default"} onClick={() => setEditando(true)}>
+          {!p ? "Definir recorrido…" : c.recorridoDevueltoNota ? "Corregir recorrido…" : "Cambiar recorrido…"}
+        </Button>
+      )}
+      {editando && (
+        <FormularioRuta
+          ruta={null}
+          alCerrar={() => setEditando(false)}
+          proponer={{
+            numero: exp.numero,
+            origen: extremoCotizado(c.ruta, 0),
+            destino: extremoCotizado(c.ruta, -1),
+            distanciaKm: c.ruta.distanciaKm,
+            transitoDias: c.transitoDias,
+            tipoVehiculoId: c.tipoVehiculoId,
+            anterior: p,
+            enviar: (datos) => api.put(`/expedientes/${exp.id}/cotizacion/recorrido`, datos),
+          }}
+        />
+      )}
+    </Card>
+  );
+}
+
+/** Gerencia decide cuánto tiempo vale el recorrido que propuso Operaciones y lo aprueba. */
+function DialogoAprobarRecorrido({ exp, nota, alCerrar }: { exp: Expediente; nota: string; alCerrar: () => void }) {
+  const c = exp.cotizacion;
+  const p = c?.recorridoPropuesto;
+  const [uso, setUso] = useState<"UNICO" | "VIGENCIA" | "PERMANENTE">("UNICO");
+  const [desde, setDesde] = useState(hoyEcuador());
+  const [hasta, setHasta] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const aprobar = useMutation({
+    mutationFn: () =>
+      api.post(`/expedientes/${exp.id}/cotizacion/valor-manual`, {
+        aprobado: true,
+        nota: nota || null,
+        vigencia: {
+          uso,
+          vigenciaDesde: uso === "VIGENCIA" ? desde || null : null,
+          vigenciaHasta: uso === "VIGENCIA" ? hasta || null : null,
+        },
+      }),
+    onSuccess: alCerrar,
+    onError: (e) => setError(mensajeDeError(e)),
+  });
+  if (!c || !p) return null;
+  const valor = usd(c.valorAjustado);
+  const opciones = [
+    [
+      "UNICO",
+      `Solo esta cotización (${exp.numero})`,
+      "Para un viaje puntual: no entra al catálogo ni se sugiere a otras solicitudes.",
+    ],
+    [
+      "VIGENCIA",
+      "Por rango de fechas",
+      `Para una temporada o un contrato: entra al catálogo con la tarifa de ${valor} para ${c.tipoVehiculoNombre} y deja de ofrecerse al vencer.`,
+    ],
+    [
+      "PERMANENTE",
+      "Sin vencimiento",
+      `Pasa a ser una ruta autorizada más, con la tarifa de ${valor} para ${c.tipoVehiculoNombre}.`,
+    ],
+  ] as const;
+  return (
+    <Dialog open onOpenChange={(a) => !a && alCerrar()}>
+      <DialogContent>
+        <DialogTitle>Aprobar la ruta especial de {exp.numero}</DialogTitle>
+        <DialogDescription>
+          {p.tramos.join(" → ")} · {valor} para {c.tipoVehiculoNombre}. Recorrido propuesto por{" "}
+          {c.recorridoPropuestoPor?.nombre}.
+        </DialogDescription>
+        <form
+          className="mt-5 flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (uso === "VIGENCIA" && !hasta) {
+              setError("Indique hasta cuándo vale el recorrido");
+              return;
+            }
+            aprobar.mutate();
+          }}
+        >
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-[13px] font-medium text-muted-foreground">¿Cuánto tiempo vale?</legend>
+            {opciones.map(([valorUso, titulo, detalle]) => (
+              <label
+                key={valorUso}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 text-sm",
+                  uso === valorUso && "border-primary bg-muted",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="uso"
+                  value={valorUso}
+                  className="mt-1"
+                  checked={uso === valorUso}
+                  onChange={() => setUso(valorUso)}
+                />
+                <span>
+                  <span className="font-medium">{titulo}</span>
+                  {valorUso === "UNICO" && <span className="text-muted-foreground"> · recomendado</span>}
+                  <span className="block text-xs text-muted-foreground">{detalle}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {uso === "VIGENCIA" && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo etiqueta="Vigente desde">
+                <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
+              </Campo>
+              <Campo etiqueta="Vigente hasta">
+                <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+              </Campo>
+            </div>
+          )}
+          {error && <Aviso tono="no">{error}</Aviso>}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={alCerrar}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={aprobar.isPending}>
+              <CheckIcon aria-hidden /> {aprobar.isPending ? "Aprobando…" : "Aprobar"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function AprobacionManual({ exp, requiere }: { exp: Expediente; requiere: boolean }) {
   const c = exp.cotizacion;
   const [nota, setNota] = useState("");
-  // Una ruta especial se aprueba definiendo su recorrido.
-  const [recorrido, setRecorrido] = useState(false);
+  const [aprobando, setAprobando] = useState(false);
+  const devolver = useMutation({
+    mutationFn: () => api.post(`/expedientes/${exp.id}/cotizacion/recorrido/devolucion`, { motivo: nota }),
+    onError: (e) => setError(mensajeDeError(e)),
+    onSuccess: () => {
+      setError(null);
+      setNota("");
+    },
+  });
   const [error, setError] = useState<string | null>(null);
   const decidir = useMutation({
     mutationFn: (aprobado: boolean) =>
@@ -1001,42 +1215,46 @@ function AprobacionManual({ exp, requiere }: { exp: Expediente; requiere: boolea
           />
           <div className="flex gap-2">
             {c?.ruta.especial ? (
-              <Button size="sm" onClick={() => setRecorrido(true)} disabled={decidir.isPending}>
-                <CheckIcon aria-hidden /> Aprobar con recorrido…
-              </Button>
+              exp.acciones.aprobarRecorrido && (
+                <Button size="sm" onClick={() => setAprobando(true)} disabled={decidir.isPending}>
+                  <CheckIcon aria-hidden /> Aprobar…
+                </Button>
+              )
             ) : (
               <Button size="sm" onClick={() => decidir.mutate(true)} disabled={decidir.isPending}>
                 <CheckIcon aria-hidden /> Aprobar valor
+              </Button>
+            )}
+            {exp.acciones.devolverRecorrido && (
+              <Button
+                size="sm"
+                variant="outline"
+                title="Devuelve el recorrido a Operaciones con la nota"
+                onClick={() =>
+                  nota.trim() ? devolver.mutate() : setError("Escriba en la nota qué debe corregir Operaciones")
+                }
+                disabled={devolver.isPending}
+              >
+                Devolver
               </Button>
             )}
             <Button size="sm" variant="outline" onClick={() => decidir.mutate(false)} disabled={decidir.isPending}>
               <XIcon aria-hidden /> Rechazar
             </Button>
           </div>
+          {c?.ruta.especial && !exp.acciones.aprobarRecorrido && (
+            <p className="text-xs text-muted-foreground">
+              {!c.recorridoPropuesto
+                ? "Se aprueba cuando Operaciones proponga el recorrido."
+                : c.recorridoDevueltoNota
+                  ? "Devuelto a Operaciones: se aprueba cuando lo corrija."
+                  : "Usted propuso el recorrido: lo aprueba otra persona de Gerencia."}
+            </p>
+          )}
           {error && <Aviso tono="no">{error}</Aviso>}
         </div>
       )}
-      {recorrido && c && (
-        <FormularioRuta
-          ruta={null}
-          alCerrar={() => setRecorrido(false)}
-          aprobar={{
-            numero: exp.numero,
-            valor: c.valorAjustado,
-            tipoVehiculo: c.tipoVehiculoNombre,
-            origen: extremoCotizado(c.ruta, 0),
-            destino: extremoCotizado(c.ruta, -1),
-            distanciaKm: c.ruta.distanciaKm,
-            transitoDias: c.transitoDias,
-            enviar: (datos) =>
-              api.post(`/expedientes/${exp.id}/cotizacion/valor-manual`, {
-                aprobado: true,
-                nota: nota || null,
-                recorrido: datos,
-              }),
-          }}
-        />
-      )}
+      {aprobando && <DialogoAprobarRecorrido exp={exp} nota={nota} alCerrar={() => setAprobando(false)} />}
     </Card>
   );
 }

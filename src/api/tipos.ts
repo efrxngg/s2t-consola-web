@@ -103,6 +103,13 @@ export type Cotizacion = {
   aprobacionManualPor: UsuarioRef;
   aprobacionManualEn: string | null;
   aprobacionManualNota: string | null;
+  // Ruta especial: el recorrido que propuso Operaciones y, si Gerencia lo devolvió, por qué.
+  recorridoPropuesto: RecorridoPropuesto | null;
+  recorridoPropuestoPor: UsuarioRef;
+  recorridoPropuestoEn: string | null;
+  recorridoDevueltoNota: string | null;
+  recorridoDevueltoPor: UsuarioRef;
+  recorridoDevueltoEn: string | null;
   ivaPorcentaje: string | null;
   subtotal: string | null;
   iva: string | null;
@@ -118,12 +125,40 @@ export type Cotizacion = {
   aceptadaEn: string | null;
 };
 
+/** Recorrido que Operaciones propone para una ruta especial, tal como se vio al proponerlo. */
+export type RecorridoPropuesto = {
+  datos: {
+    origenId: number;
+    destinoId: number;
+    intermedioIds: number[];
+    operacion: "PROPIA" | "SUBCONTRATADA" | "MIXTA";
+    distanciaKm: number | null;
+    transitoDias: number | null;
+    paradas: number | null;
+  };
+  nombre: string;
+  tramos: string[];
+  puntos: PuntoRuta[];
+  servicio: Servicio;
+  frontera: string | null;
+  // El equipo y el flete también los define Operaciones.
+  tipoVehiculoId: number;
+  tipoVehiculoNombre: string;
+  valorFlete: string;
+};
+
 export type Acciones = {
   editarSolicitud: boolean;
   adjuntar: boolean;
   cotizar: boolean;
   ajustarValor: boolean;
   decidirValorManual: boolean;
+  /** Operaciones define el recorrido de la ruta especial. */
+  proponerRecorrido: boolean;
+  /** Gerencia devuelve el recorrido propuesto a Operaciones. */
+  devolverRecorrido: boolean;
+  /** Gerencia aprueba el recorrido que propuso otra persona. */
+  aprobarRecorrido: boolean;
   enviarCotizacion: boolean;
   registrarAceptacion: boolean;
   verVerificacion: boolean;
@@ -256,7 +291,14 @@ export type FilaTablero = {
   rutaEspecial: boolean;
   tipoCarga: string;
   pesoKg: string;
-  cotizacion: { numero: string; estado: string; total: string | null; aprobacionManual: string | null } | null;
+  cotizacion: {
+    numero: string;
+    estado: string;
+    total: string | null;
+    aprobacionManual: string | null;
+    /** Ruta especial: SIN recorrido, PROPUESTO a Gerencia o DEVUELTO a Operaciones. */
+    recorrido: "SIN" | "PROPUESTO" | "DEVUELTO" | null;
+  } | null;
   verificacion: {
     unidad: string | null;
     remolque: string | null;
@@ -283,6 +325,7 @@ export type Tablero = {
     porVerificar: FilaTablero[];
     porAprobar: FilaTablero[];
     valoresManuales: FilaTablero[];
+    recorridosPorDefinir: FilaTablero[];
     documentosPorVencer: DocumentoPorVencer[];
   };
   alcance: "TODO" | "PROPIO";

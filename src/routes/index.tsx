@@ -232,7 +232,8 @@ function ItemAtencion({ fila, texto }: { fila: FilaTablero; texto: string }) {
 
 function RequiereAtencion({ datos }: { datos: Tablero | undefined }) {
   const a = datos?.atencion;
-  const vacio = a && !a.porVerificar.length && !a.porAprobar.length && !a.valoresManuales.length;
+  const vacio =
+    a && !a.porVerificar.length && !a.porAprobar.length && !a.valoresManuales.length && !a.recorridosPorDefinir.length;
   return (
     <Card>
       <CardTitle className="mb-3 flex items-center gap-2">
@@ -240,11 +241,26 @@ function RequiereAtencion({ datos }: { datos: Tablero | undefined }) {
       </CardTitle>
       {vacio && <CardDescription>No hay solicitudes pendientes.</CardDescription>}
       <ul className="flex flex-col gap-2">
+        {a?.recorridosPorDefinir.map((f) => (
+          <ItemAtencion
+            key={`r${f.id}`}
+            fila={f}
+            texto={
+              f.cotizacion?.recorrido === "DEVUELTO"
+                ? "Recorrido devuelto por Gerencia: Operaciones debe corregirlo."
+                : "Ruta especial: Operaciones debe definir el recorrido."
+            }
+          />
+        ))}
         {a?.valoresManuales.map((f) => (
           <ItemAtencion
             key={`m${f.id}`}
             fila={f}
-            texto="Valor manual o ruta especial pendiente de aprobación de Gerencia."
+            texto={
+              f.cotizacion?.recorrido === "PROPUESTO"
+                ? "Recorrido propuesto por Operaciones: pendiente de aprobación de Gerencia."
+                : "Valor manual pendiente de aprobación de Gerencia."
+            }
           />
         ))}
         {a?.porVerificar.map((f) => (

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, mensajeDeError } from "@/api/cliente";
-import type { Localidad, Ruta } from "@/api/tipos";
+import type { Localidad, RecorridoPropuesto, Ruta, TipoVehiculo } from "@/api/tipos";
 import { BotonIcono } from "@/components/BotonIcono";
 import { Aviso, Campo, Cargando, Dato } from "@/components/comunes";
 import {
@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
-import { cantidad, fecha, hoyEcuador, SERVICIOS, usd } from "@/lib/formato";
+import { aDecimal, cantidad, fecha, hoyEcuador, SERVICIOS } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import {
   BotonEstado,
@@ -201,11 +201,22 @@ const Esquema = v.pipe(
     distanciaKm: enteroOpcional,
     transitoDias: enteroOpcional,
     paradas: enteroOpcional,
-    // Al aprobar una ruta especial: solo esa cotización, por fechas o sin vencimiento.
     uso: v.picklist(["UNICO", "VIGENCIA", "PERMANENTE"]),
     vigenciaDesde: v.string(),
     vigenciaHasta: v.string(),
+    // Solo al proponer el recorrido de una ruta especial: el equipo y el flete.
+    proponiendo: v.boolean(),
+    tipoVehiculoId: v.string(),
+    valorFlete: v.string(),
   }),
+  v.forward(
+    v.check((d) => !d.proponiendo || !!d.tipoVehiculoId, "Elija el equipo"),
+    ["tipoVehiculoId"],
+  ),
+  v.forward(
+    v.check((d) => !d.proponiendo || Number(aDecimal(d.valorFlete) ?? 0) > 0, "Indique el flete en dólares"),
+    ["valorFlete"],
+  ),
   v.forward(
     v.check((d) => d.origenId != null, "Elija el origen de la lista de localidades"),
     ["origen"],
@@ -252,15 +263,17 @@ function paradasIniciales(ruta: Ruta | null, lista: Localidad[]): Parada[] {
 /** Un extremo de la ruta especial tal como se cotizó: el texto y, si se conoce, su punto. */
 export type ExtremoCotizado = { texto: string; latitud: number | null; longitud: number | null };
 
-/** Lo que el formulario necesita para aprobar una ruta especial definiendo su recorrido. */
-export type AprobarRutaEspecial = {
+/** Lo que el formulario necesita para que Operaciones proponga el recorrido de una ruta especial. */
+export type ProponerRecorrido = {
   numero: string;
-  valor: string | null;
-  tipoVehiculo: string;
   origen: ExtremoCotizado;
   destino: ExtremoCotizado;
   distanciaKm: number | null;
   transitoDias: number | null;
+  /** El equipo con que Comercial armó la cotización, como sugerencia. */
+  tipoVehiculoId: number | null;
+  /** La propuesta anterior (devuelta o por corregir), si hay. */
+  anterior: RecorridoPropuesto | null;
   enviar: (recorrido: Record<string, unknown>) => Promise<unknown>;
 };
 
@@ -274,38 +287,44 @@ function delCatalogo(lista: Localidad[], texto: string) {
 }
 
 /**
- * Alta o edición de una ruta autorizada. Con aprobar, es el recorrido con que Gerencia aprueba
- * una ruta especial: origen y destino vienen de la cotización y se elige cuánto tiempo vale.
+ * Alta o edición de una ruta autorizada. Con proponer, es el recorrido que Operaciones propone
+ * para una ruta especial: origen y destino vienen de la cotización (o de la propuesta anterior) y
+ * no crea la ruta; Gerencia la aprueba y decide cuánto tiempo vale.
  */
 export function FormularioRuta({
   ruta,
   alCerrar,
-  aprobar,
+  proponer,
 }: {
   ruta: Ruta | null;
   alCerrar: () => void;
-  aprobar?: AprobarRutaEspecial;
+  proponer?: ProponerRecorrido;
 }) {
   const localidades = useLocalidades();
   const lista = localidades.data ?? [];
-  const o0 = aprobar ? delCatalogo(lista, aprobar.origen.texto) : undefined;
-  const d0 = aprobar ? delCatalogo(lista, aprobar.destino.texto) : undefined;
+  const previa = proponer?.anterior?.datos;
+  const porId = (id: number | undefined) => (id == null ? undefined : lista.find((l) => l.id === id));
+  const o0 = proponer ? (porId(previa?.origenId) ?? delCatalogo(lista, proponer.origen.texto)) : undefined;
+  const d0 = proponer ? (porId(previa?.destinoId) ?? delCatalogo(lista, proponer.destino.texto)) : undefined;
   const form = useForm<Datos>({
     resolver: valibotResolver(Esquema),
-    defaultValues: aprobar
+    defaultValues: proponer
       ? {
           origenId: o0?.id ?? null,
-          origen: o0 ? nombreLocalidad(o0) : aprobar.origen.texto,
+          origen: o0 ? nombreLocalidad(o0) : proponer.origen.texto,
           destinoId: d0?.id ?? null,
-          destino: d0 ? nombreLocalidad(d0) : aprobar.destino.texto,
+          destino: d0 ? nombreLocalidad(d0) : proponer.destino.texto,
           servicio: null,
-          operacion: "PROPIA",
-          distanciaKm: aprobar.distanciaKm?.toString() ?? "",
-          transitoDias: aprobar.transitoDias?.toString() ?? "",
-          paradas: "",
-          uso: "UNICO",
-          vigenciaDesde: hoyEcuador(),
+          operacion: previa?.operacion ?? "PROPIA",
+          distanciaKm: (previa?.distanciaKm ?? proponer.distanciaKm)?.toString() ?? "",
+          transitoDias: (previa?.transitoDias ?? proponer.transitoDias)?.toString() ?? "",
+          paradas: previa?.paradas?.toString() ?? "",
+          uso: "PERMANENTE",
+          vigenciaDesde: "",
           vigenciaHasta: "",
+          proponiendo: true,
+          tipoVehiculoId: String(proponer.anterior?.tipoVehiculoId ?? proponer.tipoVehiculoId ?? ""),
+          valorFlete: proponer.anterior?.valorFlete.replace(".", ",") ?? "",
         }
       : {
           origenId: ruta?.origenId ?? null,
@@ -320,9 +339,19 @@ export function FormularioRuta({
           uso: "PERMANENTE",
           vigenciaDesde: ruta?.vigenciaDesde ?? "",
           vigenciaHasta: ruta?.vigenciaHasta ?? "",
+          proponiendo: false,
+          tipoVehiculoId: "",
+          valorFlete: "",
         },
   });
-  const [paradas, setParadas] = useState<Parada[]>(() => paradasIniciales(ruta, lista));
+  const [paradas, setParadas] = useState<Parada[]>(() =>
+    previa
+      ? previa.intermedioIds.map((id) => {
+          const l = lista.find((x) => x.id === id);
+          return { clave: ++secuencia, id, texto: l ? nombreLocalidad(l) : "" };
+        })
+      : paradasIniciales(ruta, lista),
+  );
   const [errorParadas, setErrorParadas] = useState<string | null>(null);
   const [creando, setCreando] = useState<{ texto: string; datos?: DatosParaCrear; destino: Destino } | null>(null);
 
@@ -338,10 +367,15 @@ export function FormularioRuta({
       vigenciaDesde: d.vigenciaDesde || null,
       vigenciaHasta: d.vigenciaHasta || null,
     };
-    if (aprobar) return aprobar.enviar({ ...cuerpo, uso: d.uso });
+    if (proponer) {
+      return proponer.enviar({
+        ...cuerpo,
+        tipoVehiculoId: Number(d.tipoVehiculoId),
+        valorFlete: aDecimal(d.valorFlete),
+      });
+    }
     return ruta ? api.put(`/rutas/${ruta.id}`, cuerpo) : api.post("/rutas", cuerpo);
   }, alCerrar);
-  const uso = form.watch("uso");
   // Un extremo cotizado que no está en el catálogo se agrega con su punto (y la provincia que
   // OpenStreetMap diga que hay ahí) antes de aprobar.
   const agregarExtremo = async (lado: "origen" | "destino", extremo: ExtremoCotizado) => {
@@ -364,6 +398,11 @@ export function FormularioRuta({
     });
   };
   const e = form.formState.errors;
+  const tipos = useQuery({
+    queryKey: ["tipos-vehiculo"],
+    queryFn: () => api.get<TipoVehiculo[]>("/tipos-vehiculo"),
+    enabled: !!proponer,
+  });
   const [origenId, origen, destinoId, destino] = form.watch(["origenId", "origen", "destinoId", "destino"]);
   const o = lista.find((l) => l.id === origenId);
   const d = lista.find((l) => l.id === destinoId);
@@ -416,25 +455,25 @@ export function FormularioRuta({
         abierto
         onOpenChange={(a) => !a && !creando && alCerrar()}
         titulo={
-          aprobar
-            ? `Aprobar la ruta especial de ${aprobar.numero}`
+          proponer
+            ? `Recorrido de la ruta especial de ${proponer.numero}`
             : ruta
               ? `Editar ${ruta.nombre}`
               : "Nueva ruta autorizada"
         }
         descripcion={
-          aprobar
-            ? `Valor ${usd(aprobar.valor)} para ${aprobar.tipoVehiculo}. Defina el recorrido real (paradas, frontera y tránsito) para que la ruta no quede abierta; la cotización pasa a usarlo.`
+          proponer
+            ? "Defina el recorrido real (paradas, frontera y tránsito) para que la ruta no quede abierta. No crea la ruta: Gerencia la aprueba y decide cuánto tiempo vale."
             : "Los cambios aplican a cotizaciones nuevas; las existentes conservan la ruta con que se cotizaron."
         }
-        textoGuardar={aprobar ? "Aprobar con este recorrido" : undefined}
+        textoGuardar={proponer ? "Proponer a Gerencia" : undefined}
         enviando={accion.enviando}
         error={accion.error}
         onSubmit={guardar}
       >
-        {aprobar &&
+        {proponer &&
           (["origen", "destino"] as const).map((lado) => {
-            const extremo = aprobar[lado];
+            const extremo = proponer[lado];
             const elegido = lado === "origen" ? origenId : destinoId;
             if (elegido != null) return null;
             return (
@@ -583,65 +622,37 @@ export function FormularioRuta({
             <Input inputMode="numeric" {...form.register("paradas")} aria-invalid={!!e.paradas} />
           </Campo>
         </div>
-        {aprobar ? (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-[13px] font-medium text-muted-foreground">¿Cuánto tiempo vale?</legend>
-            {(
-              [
-                [
-                  "UNICO",
-                  `Solo esta cotización (${aprobar.numero})`,
-                  "Para un viaje puntual: no entra al catálogo ni se sugiere a otras solicitudes.",
-                ],
-                [
-                  "VIGENCIA",
-                  "Por rango de fechas",
-                  `Para una temporada o un contrato: entra al catálogo con la tarifa de ${usd(aprobar.valor)} para ${aprobar.tipoVehiculo} y deja de ofrecerse al vencer.`,
-                ],
-                [
-                  "PERMANENTE",
-                  "Sin vencimiento",
-                  `Pasa a ser una ruta autorizada más, con la tarifa de ${usd(aprobar.valor)} para ${aprobar.tipoVehiculo}.`,
-                ],
-              ] as const
-            ).map(([valor, titulo, detalle]) => (
-              <label
-                key={valor}
-                className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 text-sm",
-                  uso === valor && "border-primary bg-muted",
-                )}
-              >
-                <input type="radio" value={valor} className="mt-1" {...form.register("uso")} />
-                <span>
-                  <span className="font-medium">{titulo}</span>
-                  {valor === "UNICO" && <span className="text-muted-foreground"> · recomendado</span>}
-                  <span className="block text-xs text-muted-foreground">{detalle}</span>
-                </span>
-              </label>
-            ))}
-            {uso === "VIGENCIA" && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Campo etiqueta="Vigente desde">
-                  <Input type="date" {...form.register("vigenciaDesde")} />
-                </Campo>
-                <Campo etiqueta="Vigente hasta" error={e.vigenciaHasta?.message}>
-                  <Input type="date" {...form.register("vigenciaHasta")} aria-invalid={!!e.vigenciaHasta} />
-                </Campo>
-              </div>
-            )}
+        {proponer && (
+          <fieldset className="grid gap-4 sm:grid-cols-2">
+            <legend className="mb-2 text-[13px] font-medium text-muted-foreground">
+              Equipo y flete (pasan a la cotización)
+            </legend>
+            <Campo etiqueta="Tipo de vehículo" error={e.tipoVehiculoId?.message}>
+              <Select {...form.register("tipoVehiculoId")} aria-invalid={!!e.tipoVehiculoId}>
+                <option value="">Elija…</option>
+                {tipos.data
+                  ?.filter((t) => t.activo)
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nombre}
+                    </option>
+                  ))}
+              </Select>
+            </Campo>
+            <Campo etiqueta="Flete (USD)" ayuda="Valor del servicio de transporte" error={e.valorFlete?.message}>
+              <Input inputMode="decimal" {...form.register("valorFlete")} aria-invalid={!!e.valorFlete} />
+            </Campo>
           </fieldset>
-        ) : (
-          !ruta?.expedienteId && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Campo etiqueta="Vigente desde" ayuda="Opcional: sin fechas, la ruta no vence">
-                <Input type="date" {...form.register("vigenciaDesde")} />
-              </Campo>
-              <Campo etiqueta="Vigente hasta" error={e.vigenciaHasta?.message}>
-                <Input type="date" {...form.register("vigenciaHasta")} aria-invalid={!!e.vigenciaHasta} />
-              </Campo>
-            </div>
-          )
+        )}
+        {!proponer && !ruta?.expedienteId && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo etiqueta="Vigente desde" ayuda="Opcional: sin fechas, la ruta no vence">
+              <Input type="date" {...form.register("vigenciaDesde")} />
+            </Campo>
+            <Campo etiqueta="Vigente hasta" error={e.vigenciaHasta?.message}>
+              <Input type="date" {...form.register("vigenciaHasta")} aria-invalid={!!e.vigenciaHasta} />
+            </Campo>
+          </div>
         )}
       </DialogoFormulario>
       {creando && (

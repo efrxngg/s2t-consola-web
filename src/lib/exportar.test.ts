@@ -15,7 +15,13 @@ const fila: FilaTablero = {
   rutaEspecial: false,
   tipoCarga: "Pegamentos; varios",
   pesoKg: "2743.39",
-  cotizacion: { numero: "COT-TB2026-001", estado: "ENVIADA", total: "2047.09", aprobacionManual: null },
+  cotizacion: {
+    numero: "COT-TB2026-001",
+    estado: "ENVIADA",
+    total: "2047.09",
+    aprobacionManual: null,
+    recorrido: null,
+  },
   verificacion: null,
 };
 
