@@ -2,6 +2,12 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.22.1] - 2026-11-02
+
+### Corregido
+
+- Al proponer el recorrido de una ruta especial, si el origen o el destino de la cotización es una ciudad no catalogada (elegida en el mapa en la solicitud), junto al campo se ofrece «Agregar al catálogo» con su punto y provincia, en vez del error «Elija el destino de la lista de localidades».
+
 ## [0.22.0] - 2026-11-02
 
 ### Cambiado
