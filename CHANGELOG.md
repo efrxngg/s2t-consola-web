@@ -2,6 +2,16 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.19.0] - 2026-11-02
+
+### Añadido
+
+- «Elegir en el mapa»: si la ciudad no está en el catálogo (p. ej. Guaranda), «Buscar en el mapa (OpenStreetMap)» o Enter la busca; al elegir un resultado el mapa se acerca y se puede usar como ciudad no catalogada («Guaranda, Ecuador») o agregarla al catálogo.
+
+### Corregido
+
+- El botón para usar un punto del mapa dice ciudad y país, y no se confunde con el de usar el texto escrito.
+
 ## [0.18.0] - 2026-11-02
 
 ### Añadido
