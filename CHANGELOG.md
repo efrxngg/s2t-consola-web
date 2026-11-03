@@ -2,6 +2,13 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.21.0] - 2026-11-02
+
+### Añadido
+
+- «Aprobar con recorrido…» en la ruta especial: Gerencia define origen, destino, paradas, frontera y tránsito, y elige si vale solo para esa cotización (recomendado), por rango de fechas o sin vencimiento. Si una ciudad cotizada no está en el catálogo, se agrega desde ahí con su punto y su provincia.
+- Rutas: vigencia opcional (desde y hasta) y marcas «Solo EXP-…», «Vence el …», «Venció el …» o «Desde el …».
+
 ## [0.20.0] - 2026-11-02
 
 ### Añadido
