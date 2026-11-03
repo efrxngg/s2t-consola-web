@@ -445,6 +445,31 @@ export function FormularioRuta({
   });
 
   const usadas = [origenId, destinoId, ...paradas.map((p) => p.id)].filter((x): x is number => x != null);
+  // Extremo cotizado como ciudad no catalogada (elegida en el mapa en la solicitud): la ruta necesita
+  // la localidad, así que junto al campo se ofrece agregarla con su punto en vez de un error.
+  const sinCatalogo = (lado: "origen" | "destino") =>
+    !!proponer &&
+    (lado === "origen" ? origenId : destinoId) == null &&
+    (lado === "origen" ? origen : destino) === proponer[lado].texto;
+  const avisoSinCatalogo = (lado: "origen" | "destino") =>
+    proponer &&
+    sinCatalogo(lado) && (
+      <div
+        role={e[lado] ? "alert" : undefined}
+        className={cn(
+          "mt-1.5 flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs",
+          e[lado] ? "border-destructive text-destructive" : "bg-muted",
+        )}
+      >
+        <span>
+          «{proponer[lado].texto}» no está en el catálogo de localidades; la ruta la necesita.
+          {proponer[lado].latitud != null && " Se agrega con el punto elegido en la solicitud."}
+        </span>
+        <Button type="button" size="sm" variant="outline" onClick={() => agregarExtremo(lado, proponer[lado])}>
+          <PlusIcon aria-hidden /> Agregar al catálogo
+        </Button>
+      </div>
+    );
   const recorrido = [o?.ciudad ?? origen, ...paradas.map((p) => p.texto.split(",")[0]), d?.ciudad ?? destino]
     .map((x) => x?.trim())
     .filter(Boolean);
@@ -471,20 +496,6 @@ export function FormularioRuta({
         error={accion.error}
         onSubmit={guardar}
       >
-        {proponer &&
-          (["origen", "destino"] as const).map((lado) => {
-            const extremo = proponer[lado];
-            const elegido = lado === "origen" ? origenId : destinoId;
-            if (elegido != null) return null;
-            return (
-              <Aviso key={lado} tono="info">
-                «{extremo.texto}» no está en el catálogo.{" "}
-                <Button type="button" size="sm" variant="outline" onClick={() => agregarExtremo(lado, extremo)}>
-                  Agregar al catálogo…
-                </Button>
-              </Aviso>
-            );
-          })}
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-[13px] font-medium text-muted-foreground">Recorrido</legend>
           <ol className="flex flex-col gap-2">
@@ -497,8 +508,9 @@ export function FormularioRuta({
                 excluir={usadas}
                 elegirEnMapa
                 onCrear={(texto, datos) => setCreando({ texto, datos, destino: "origen" })}
-                error={e.origen?.message}
+                error={sinCatalogo("origen") ? undefined : e.origen?.message}
               />
+              {avisoSinCatalogo("origen")}
             </FilaParada>
             {paradas.map((p, i) => (
               <FilaParada key={p.clave} numero={i + 2}>
@@ -570,8 +582,9 @@ export function FormularioRuta({
                 excluir={usadas}
                 elegirEnMapa
                 onCrear={(texto, datos) => setCreando({ texto, datos, destino: "destino" })}
-                error={e.destino?.message}
+                error={sinCatalogo("destino") ? undefined : e.destino?.message}
               />
+              {avisoSinCatalogo("destino")}
             </FilaParada>
           </ol>
           {recorrido.length > 1 && (
