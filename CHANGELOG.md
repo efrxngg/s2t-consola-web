@@ -2,6 +2,14 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.20.0] - 2026-11-02
+
+### Añadido
+
+- La ciudad no catalogada elegida en el mapa conserva su punto: se guarda con la solicitud, se ve en «Ver en el mapa» y la ayuda dice «ubicada en el mapa».
+- En la ruta especial de la cotización, origen y destino también se eligen en el mapa.
+- «Ver en el mapa» en la ruta cotizada: muestra los puntos tal como se cotizaron.
+
 ## [0.19.0] - 2026-11-02
 
 ### Añadido
