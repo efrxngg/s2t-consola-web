@@ -2,6 +2,18 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.24.0] - 2026-11-02
+
+### Añadido
+
+- Parametrización → Condiciones comerciales: formas de pago (plazo, recargo, código SRI) y vigencia de las ofertas.
+- Ficha del cliente: «Crédito autorizado» (lo marca Gerencia).
+- Rutas: formas de pago admitidas.
+
+### Cambiado
+
+- Cotización: la forma de pago se elige del catálogo (las no autorizadas dicen «requiere aprobación» y el motivo); el recargo financiero aparece en el detalle y en la vista PDF; la vigencia muestra su tope y las sugerencias lo respetan; el tránsito es de solo lectura.
+
 ## [0.23.0] - 2026-11-02
 
 ### Añadido
