@@ -66,6 +66,7 @@ const cotizacion = {
   tipoVehiculoId: 1,
   lineas: [{ descripcion: "Seguro de mercancías", cantidad: "1", valorUnitario: "217.09" }],
   vigenciaDias: 15,
+  formaPago: "Crédito 30 días",
 };
 
 comprobar("Sin X-User/X-Role el BFF rechaza", (await llamar(null, "GET", "/tablero")).status === 401);

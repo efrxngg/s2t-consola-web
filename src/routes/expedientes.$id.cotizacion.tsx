@@ -777,7 +777,8 @@ function PasoCotizacion() {
             <div>
               {editable ? (
                 <Campo
-                  etiqueta="Forma de pago"
+                  etiqueta="Forma de pago (obligatoria)"
+                  error={b.condicionPagoId == null ? "Elija la forma de pago: sin ella no se envía" : undefined}
                   ayuda={
                     r?.excepcionPago ? `Fuera de lo autorizado (${r.excepcionPago}): la aprueba Gerencia` : undefined
                   }
@@ -852,7 +853,10 @@ function PasoCotizacion() {
             {exp.acciones.enviarCotizacion || (!c && exp.acciones.cotizar) ? (
               <Button
                 variant="accent"
-                disabled={!c || sinCambiosGuardados ? !listo || enviar.isPending : enviar.isPending}
+                disabled={
+                  b.condicionPagoId == null ||
+                  (!c || sinCambiosGuardados ? !listo || enviar.isPending : enviar.isPending)
+                }
                 onClick={() => enviar.mutate()}
               >
                 <SendIcon aria-hidden /> Enviar al cliente
