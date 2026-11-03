@@ -3,9 +3,16 @@ import { Aviso } from "@/components/comunes";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MapaDiferido, type PuntoMapa, type TipoPunto, tieneUbicacion } from "./index";
 
+/** Un lugar fuera del catálogo con su punto: elegido en el mapa o copiado al cotizar. */
+export type PuntoLibre = { nombre: string; latitud: number | null; longitud: number | null; frontera?: boolean };
+
+type Lugar = Localidad | PuntoLibre | string;
+
+const esLocalidad = (l: Lugar): l is Localidad => typeof l !== "string" && "ciudad" in l;
+
 /**
- * Mapa de una solicitud: origen, destino y, si hay ruta autorizada, sus paradas en orden.
- * Las localidades sin coordenadas o escritas fuera del catálogo se nombran debajo.
+ * Mapa de una solicitud o de la ruta cotizada: origen, destino y sus paradas en orden. Los
+ * lugares sin coordenadas (escritos sin elegirlos en el mapa) se nombran debajo.
  */
 export function DialogoMapaRuta({
   abierto,
@@ -17,21 +24,32 @@ export function DialogoMapaRuta({
 }: {
   abierto: boolean;
   alCerrar: () => void;
-  origen: Localidad | string;
-  destino: Localidad | string;
-  /** Paradas intermedias de la ruta autorizada, en orden. */
-  paradas?: Localidad[];
+  origen: Lugar;
+  destino: Lugar;
+  /** Paradas intermedias de la ruta, en orden. */
+  paradas?: (Localidad | PuntoLibre)[];
   /** Nombre de la ruta autorizada; sin ella se traza una línea directa. */
   ruta?: string | null;
 }) {
-  const nombre = (l: Localidad | string) => (typeof l === "string" ? l.trim() : l.ciudad);
+  const nombre = (l: Lugar) => (typeof l === "string" ? l.trim() : esLocalidad(l) ? l.ciudad : l.nombre);
+  const ubicacion = (l: Lugar) =>
+    typeof l === "string"
+      ? null
+      : esLocalidad(l)
+        ? tieneUbicacion(l)
+          ? { latitud: l.latitud, longitud: l.longitud }
+          : null
+        : l.latitud != null && l.longitud != null
+          ? { latitud: l.latitud, longitud: l.longitud }
+          : null;
+  const esFrontera = (l: Localidad | PuntoLibre) => (esLocalidad(l) ? l.tipo === "FRONTERA" : !!l.frontera);
   // Un extremo sin elegir todavía (texto vacío) no se dibuja ni se nombra.
   const tramo = (
     [
       { lugar: origen, tipo: "origen" },
-      ...paradas.map((l) => ({ lugar: l, tipo: (l.tipo === "FRONTERA" ? "frontera" : "parada") as TipoPunto })),
+      ...paradas.map((l) => ({ lugar: l, tipo: (esFrontera(l) ? "frontera" : "parada") as TipoPunto })),
       { lugar: destino, tipo: "destino" },
-    ] as { lugar: Localidad | string; tipo: TipoPunto }[]
+    ] as { lugar: Lugar; tipo: TipoPunto }[]
   ).filter((t) => nombre(t.lugar));
   const completa = !!nombre(origen) && !!nombre(destino);
   const titulo = completa ? `${nombre(origen)} → ${nombre(destino)}` : nombre(origen) || nombre(destino);
@@ -40,29 +58,29 @@ export function DialogoMapaRuta({
   const puntos: PuntoMapa[] = tramo.flatMap(({ lugar, tipo }, i) => {
     const intermedia = tipo === "parada" || tipo === "frontera";
     if (intermedia) orden++;
-    if (typeof lugar === "string" || !tieneUbicacion(lugar)) return [];
+    const punto = ubicacion(lugar);
+    if (!punto) return [];
+    const n = nombre(lugar);
     const rotulo =
       tipo === "origen"
-        ? `Origen · ${lugar.ciudad}`
+        ? `Origen · ${n}`
         : tipo === "destino"
-          ? `Destino · ${lugar.ciudad}`
+          ? `Destino · ${n}`
           : tipo === "frontera"
-            ? `${orden} · Frontera · ${lugar.ciudad}`
-            : `${orden} · ${lugar.ciudad}`;
+            ? `${orden} · Frontera · ${n}`
+            : `${orden} · ${n}`;
     return [
       {
-        id: `${i}-${lugar.id}`,
-        latitud: lugar.latitud,
-        longitud: lugar.longitud,
+        id: `${i}-${n}`,
+        latitud: punto.latitud,
+        longitud: punto.longitud,
         etiqueta: rotulo,
         tipo,
         orden: intermedia ? orden : undefined,
       },
     ];
   });
-  const sinUbicar = tramo
-    .filter(({ lugar }) => typeof lugar === "string" || !tieneUbicacion(lugar))
-    .map((t) => nombre(t.lugar));
+  const sinUbicar = tramo.filter(({ lugar }) => !ubicacion(lugar)).map((t) => nombre(t.lugar));
 
   return (
     <Dialog open={abierto} onOpenChange={(a) => !a && alCerrar()}>
@@ -110,7 +128,8 @@ export function DialogoMapaRuta({
           )}
           {sinUbicar.length > 0 && (
             <Aviso tono="info">
-              Sin ubicación en el mapa: {sinUbicar.join(", ")}. Se ubican en Parametrización → Localidades.
+              Sin ubicación en el mapa: {sinUbicar.join(", ")}. Elíjalas en el mapa o ubíquelas en Parametrización →
+              Localidades.
             </Aviso>
           )}
         </div>

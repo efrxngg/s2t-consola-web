@@ -59,6 +59,9 @@ const Esquema = v.pipe(
     origen: v.string(),
     destinoId: v.nullable(v.number()),
     destino: v.string(),
+    // Punto elegido en el mapa para una ciudad que no está en el catálogo.
+    origenPunto: v.nullable(v.object({ latitud: v.number(), longitud: v.number() })),
+    destinoPunto: v.nullable(v.object({ latitud: v.number(), longitud: v.number() })),
     exportador: v.string(),
     direccionCargue: v.string(),
     direccionEntrega: v.string(),
@@ -109,6 +112,10 @@ type Valores = v.InferOutput<typeof Esquema>;
 
 const vacio = (x: string) => (x.trim() ? x.trim() : null);
 
+type Punto = { latitud: number; longitud: number };
+const punto = (latitud?: number | null, longitud?: number | null): Punto | null =>
+  latitud != null && longitud != null ? { latitud, longitud } : null;
+
 const sinTildes = (x: string) =>
   x
     .normalize("NFD")
@@ -153,8 +160,12 @@ function aCuerpo(d: Valores) {
     servicio: d.servicio,
     origenId: d.origenId,
     origen: vacio(d.origen),
+    origenLatitud: d.origenPunto?.latitud ?? null,
+    origenLongitud: d.origenPunto?.longitud ?? null,
     destinoId: d.destinoId,
     destino: vacio(d.destino),
+    destinoLatitud: d.destinoPunto?.latitud ?? null,
+    destinoLongitud: d.destinoPunto?.longitud ?? null,
     exportador: vacio(d.exportador),
     direccionCargue: vacio(d.direccionCargue),
     direccionEntrega: vacio(d.direccionEntrega),
@@ -186,8 +197,10 @@ function valoresIniciales(exp?: Expediente): Valores {
     servicio: s?.servicio ?? null,
     origenId: s?.origenId ?? null,
     origen: s?.origen ?? "",
+    origenPunto: s && s.origenId == null ? punto(s.origenLatitud, s.origenLongitud) : null,
     destinoId: s?.destinoId ?? null,
     destino: s?.destino ?? "",
+    destinoPunto: s && s.destinoId == null ? punto(s.destinoLatitud, s.destinoLongitud) : null,
     exportador: s?.exportador ?? "",
     direccionCargue: s?.direccionCargue ?? "",
     direccionEntrega: s?.direccionEntrega ?? "",
@@ -264,13 +277,16 @@ export function FormularioSolicitud({
     .map((id) => lista.find((l) => l.id === id))
     .filter((l): l is Localidad => !!l);
 
-  const fijarLugar = (lado: "origen" | "destino", id: number | null, texto: string) => {
+  const [origenPunto, destinoPunto] = watch(["origenPunto", "destinoPunto"]);
+  const fijarLugar = (lado: "origen" | "destino", id: number | null, texto: string, p: Punto | null = null) => {
     setValue(`${lado}Id`, id);
     setValue(lado, texto, { shouldValidate: formState.isSubmitted });
+    // El punto solo vale para una ciudad escrita; la del catálogo trae el suyo.
+    setValue(`${lado}Punto`, id == null ? p : null);
   };
   const invertir = () => {
-    fijarLugar("origen", destinoId, destino);
-    fijarLugar("destino", origenId, origen);
+    fijarLugar("origen", destinoId, destino, destinoPunto);
+    fijarLugar("destino", origenId, origen, origenPunto);
   };
 
   const clases = useQuery({ queryKey: ["clases-carga"], queryFn: () => api.get<ClaseCarga[]>("/clases-carga") });
@@ -499,8 +515,8 @@ export function FormularioSolicitud({
             <div className="grid items-start gap-3 sm:grid-cols-[1fr_auto_1fr]">
               <SelectorLocalidad
                 etiqueta="Origen"
-                valor={{ id: origenId, texto: origen }}
-                onCambio={(x) => fijarLugar("origen", x.id, x.texto)}
+                valor={{ id: origenId, texto: origen, ...origenPunto }}
+                onCambio={(x) => fijarLugar("origen", x.id, x.texto, punto(x.latitud, x.longitud))}
                 localidades={lista}
                 permitirTexto
                 onVerMapa={() => setMapa(true)}
@@ -521,8 +537,8 @@ export function FormularioSolicitud({
               </Button>
               <SelectorLocalidad
                 etiqueta="Destino"
-                valor={{ id: destinoId, texto: destino }}
-                onCambio={(x) => fijarLugar("destino", x.id, x.texto)}
+                valor={{ id: destinoId, texto: destino, ...destinoPunto }}
+                onCambio={(x) => fijarLugar("destino", x.id, x.texto, punto(x.latitud, x.longitud))}
                 localidades={lista}
                 permitirTexto
                 onVerMapa={() => setMapa(true)}
@@ -534,8 +550,8 @@ export function FormularioSolicitud({
             <DialogoMapaRuta
               abierto={mapa}
               alCerrar={() => setMapa(false)}
-              origen={lugarOrigen ?? origen}
-              destino={lugarDestino ?? destino}
+              origen={lugarOrigen ?? (origenPunto ? { nombre: origen, ...origenPunto } : origen)}
+              destino={lugarDestino ?? (destinoPunto ? { nombre: destino, ...destinoPunto } : destino)}
               paradas={paradasRuta}
               ruta={sugerida.data?.nombre}
             />

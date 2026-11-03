@@ -1,17 +1,19 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckIcon, PlusIcon, PrinterIcon, SendIcon, Trash2Icon, UploadIcon, XIcon } from "lucide-react";
+import { CheckIcon, MapIcon, PlusIcon, PrinterIcon, SendIcon, Trash2Icon, UploadIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api, ErrorApi, mensajeDeError } from "@/api/cliente";
 import type {
   CalculoCotizacion,
   Expediente,
+  PuntoRuta,
   Ruta,
   RutaAlternativa,
   TipoVehiculo,
   UltimasCondiciones,
 } from "@/api/tipos";
 import { Aviso, Campo, Cargando, Dato, Mono } from "@/components/comunes";
+import { DialogoMapaRuta } from "@/components/mapa/DialogoMapaRuta";
 import { nombreLocalidad, SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalidad";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +34,9 @@ type Borrador = {
   especial: boolean;
   especialOrigen: string;
   especialDestino: string;
+  // Punto elegido en el mapa para un extremo de la ruta especial que no está en el catálogo.
+  especialOrigenPunto: Punto | null;
+  especialDestinoPunto: Punto | null;
   especialFrontera: string;
   tipoVehiculoId: number | null;
   valorAjustado: string;
@@ -40,6 +45,10 @@ type Borrador = {
   formaPago: string;
   transitoDias: string;
 };
+
+type Punto = { latitud: number; longitud: number };
+const punto = (p?: { latitud?: number | null; longitud?: number | null } | null): Punto | null =>
+  p?.latitud != null && p.longitud != null ? { latitud: p.latitud, longitud: p.longitud } : null;
 
 let secuencia = 0;
 
@@ -64,6 +73,9 @@ function borradorInicial(exp: Expediente): Borrador {
     especial: c ? c.ruta.especial : !exp.rutaSugerida,
     especialOrigen: c?.ruta.especial ? (c.ruta.tramos[0] ?? "") : exp.solicitud.origen,
     especialDestino: c?.ruta.especial ? (c.ruta.tramos.at(-1) ?? "") : exp.solicitud.destino,
+    // Sin punto, la API toma el del catálogo o el que se guardó con la solicitud.
+    especialOrigenPunto: c?.ruta.especial ? punto(c.ruta.puntos?.[0]) : null,
+    especialDestinoPunto: c?.ruta.especial ? punto(c.ruta.puntos?.at(-1)) : null,
     especialFrontera: c?.ruta.frontera ?? "",
     tipoVehiculoId: c?.tipoVehiculoId ?? null,
     valorAjustado: c?.valorManual || c?.valorAjustado ? local(c?.valorAjustado) : "",
@@ -155,6 +167,10 @@ function aCuerpo(b: Borrador, servicio: Expediente["solicitud"]["servicio"]) {
           servicio,
           frontera: b.especialFrontera || null,
           distanciaKm: null,
+          origenLatitud: b.especialOrigenPunto?.latitud ?? null,
+          origenLongitud: b.especialOrigenPunto?.longitud ?? null,
+          destinoLatitud: b.especialDestinoPunto?.latitud ?? null,
+          destinoLongitud: b.especialDestinoPunto?.longitud ?? null,
         }
       : null,
     tipoVehiculoId: b.tipoVehiculoId as number,
@@ -188,6 +204,7 @@ function PasoCotizacion() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [imprimir, setImprimir] = useState(false);
+  const [verMapa, setVerMapa] = useState(false);
   // Con la ruta de la solicitud a la vista, las demás se muestran solo al pedir «Cambiar ruta».
   const [otraRuta, setOtraRuta] = useState(false);
   const cambiar = (parcial: Partial<Borrador>) => setB((x) => ({ ...x, ...parcial }));
@@ -415,17 +432,23 @@ function PasoCotizacion() {
                 <div className="grid gap-4 sm:grid-cols-3">
                   <SelectorLocalidad
                     etiqueta="Origen"
-                    valor={{ id: idLocalidad(b.especialOrigen), texto: b.especialOrigen }}
-                    onCambio={(x) => cambiar({ especialOrigen: x.texto })}
+                    valor={{ id: idLocalidad(b.especialOrigen), texto: b.especialOrigen, ...b.especialOrigenPunto }}
+                    onCambio={(x) =>
+                      cambiar({ especialOrigen: x.texto, especialOrigenPunto: x.id == null ? punto(x) : null })
+                    }
                     localidades={listaLocalidades}
                     permitirTexto
+                    elegirEnMapa
                   />
                   <SelectorLocalidad
                     etiqueta="Destino"
-                    valor={{ id: idLocalidad(b.especialDestino), texto: b.especialDestino }}
-                    onCambio={(x) => cambiar({ especialDestino: x.texto })}
+                    valor={{ id: idLocalidad(b.especialDestino), texto: b.especialDestino, ...b.especialDestinoPunto }}
+                    onCambio={(x) =>
+                      cambiar({ especialDestino: x.texto, especialDestinoPunto: x.id == null ? punto(x) : null })
+                    }
                     localidades={listaLocalidades}
                     permitirTexto
+                    elegirEnMapa
                   />
                   {exp.solicitud.servicio === "INTERNACIONAL" && (
                     <SelectorLocalidad
@@ -451,7 +474,28 @@ function PasoCotizacion() {
           ) : null}
           {ruta && (
             <div className="mt-4 rounded-md bg-muted p-4">
-              <p className="mb-3 text-sm font-medium">{ruta.tramos.join(" → ")}</p>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium">{ruta.tramos.join(" → ")}</p>
+                {ruta.puntos?.some((p) => p.latitud != null) && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setVerMapa(true)}>
+                    <MapIcon aria-hidden /> Ver en el mapa
+                  </Button>
+                )}
+              </div>
+              {ruta.puntos && ruta.puntos.length >= 2 && (
+                <DialogoMapaRuta
+                  abierto={verMapa}
+                  alCerrar={() => setVerMapa(false)}
+                  // Los puntos que se cotizaron: no cambian si después se mueve una localidad.
+                  origen={ruta.puntos[0] as PuntoRuta}
+                  destino={ruta.puntos.at(-1) as PuntoRuta}
+                  paradas={ruta.puntos.slice(1, -1).map((p) => ({
+                    ...p,
+                    frontera: !!ruta.frontera?.split(" · ").includes(p.nombre),
+                  }))}
+                  ruta={ruta.especial ? null : ruta.nombre}
+                />
+              )}
               <dl className="grid gap-3 sm:grid-cols-4">
                 <Dato etiqueta="Servicio">{SERVICIOS[ruta.servicio]}</Dato>
                 <Dato etiqueta="Frontera">{ruta.frontera ?? "—"}</Dato>

@@ -51,6 +51,11 @@ export type Solicitud = {
   origen: string;
   destinoId: number | null;
   destino: string;
+  // Ubicación de cada extremo al registrar: del catálogo o del punto elegido en el mapa.
+  origenLatitud: number | null;
+  origenLongitud: number | null;
+  destinoLatitud: number | null;
+  destinoLongitud: number | null;
   exportador: string | null;
   direccionCargue: string | null;
   direccionEntrega: string | null;
@@ -66,10 +71,15 @@ export type Solicitud = {
   clienteId: number;
 };
 
+/** Un punto del recorrido cotizado, con su ubicación si se conocía al cotizar. */
+export type PuntoRuta = { nombre: string; latitud: number | null; longitud: number | null };
+
 export type RutaCotizada = {
   rutaId: number | null;
   nombre: string;
   tramos: string[];
+  // Los tramos con sus coordenadas al cotizar; las cotizaciones anteriores no los tienen.
+  puntos?: PuntoRuta[];
   servicio: Servicio;
   frontera: string | null;
   distanciaKm: number | null;

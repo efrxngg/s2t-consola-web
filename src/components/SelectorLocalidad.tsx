@@ -23,7 +23,11 @@ export type LugarDelPunto = {
 export type DatosParaCrear = { provincia?: string; pais?: string; latitud?: number; longitud?: number };
 
 /** Lo elegido: una localidad del catálogo (id) o, si se permite, una ciudad escrita (id null). */
-export type ValorLocalidad = { id: number | null; texto: string };
+/**
+ * Lo elegido: una localidad del catálogo (id) o, si se permite, una ciudad escrita (id null).
+ * Una ciudad escrita que se eligió en el mapa trae además su punto.
+ */
+export type ValorLocalidad = { id: number | null; texto: string; latitud?: number | null; longitud?: number | null };
 
 export const VACIO: ValorLocalidad = { id: null, texto: "" };
 
@@ -80,7 +84,7 @@ export function SelectorLocalidad({
   localidades: Localidad[];
   permitirTexto?: boolean;
   onCrear?: (texto: string, datos?: DatosParaCrear) => void;
-  onVerMapa?: (l: Localidad) => void;
+  onVerMapa?: (l?: Localidad) => void;
   elegirEnMapa?: boolean;
   excluir?: number[];
   etiquetaOculta?: boolean;
@@ -153,10 +157,14 @@ export function SelectorLocalidad({
     if (iguales.length === 1 && iguales[0]) elegir(iguales[0]);
   };
 
+  // Una ciudad escrita que se eligió en el mapa conserva su punto.
+  const textoUbicado = !elegida && valor.id == null && valor.latitud != null && valor.longitud != null;
   const ayuda = elegida
     ? detalleLocalidad(elegida)
     : escrita && valor.id == null && permitirTexto && !abierto
-      ? "No está en el catálogo: se cotizará como ruta especial"
+      ? textoUbicado
+        ? "No está en el catálogo (ubicada en el mapa): se cotizará como ruta especial"
+        : "No está en el catálogo: se cotizará como ruta especial"
       : null;
 
   return (
@@ -321,7 +329,7 @@ export function SelectorLocalidad({
           >
             {error ?? ayuda}
           </span>
-          {!error && elegida && onVerMapa && elegida.latitud != null && elegida.longitud != null && (
+          {!error && onVerMapa && (textoUbicado || (elegida?.latitud != null && elegida.longitud != null)) && (
             <button
               type="button"
               className="inline-flex items-center gap-1 font-medium text-[#1F5F8B] hover:underline"
@@ -342,8 +350,8 @@ export function SelectorLocalidad({
             elegir(l);
             setEligiendoEnMapa(false);
           }}
-          alUsarTexto={(texto) => {
-            onCambio({ id: null, texto });
+          alUsarTexto={(texto, punto) => {
+            onCambio({ id: null, texto, latitud: punto?.latitud ?? null, longitud: punto?.longitud ?? null });
             setEligiendoEnMapa(false);
           }}
           alCrear={
@@ -382,7 +390,8 @@ function ElegirEnMapa({
   actual?: Localidad;
   permitirTexto: boolean;
   alElegir: (l: Localidad) => void;
-  alUsarTexto: (texto: string) => void;
+  /** Usar una ciudad que no está en el catálogo; si se eligió en el mapa, con su punto. */
+  alUsarTexto: (texto: string, punto?: { latitud: number; longitud: number }) => void;
   alCrear?: (texto: string, datos?: DatosParaCrear) => void;
   alCerrar: () => void;
 }) {
@@ -583,7 +592,12 @@ function ElegirEnMapa({
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => alUsarTexto([encontrado.ciudad, encontrado.pais].filter(Boolean).join(", "))}
+                          onClick={() =>
+                            alUsarTexto([encontrado.ciudad, encontrado.pais].filter(Boolean).join(", "), {
+                              latitud: encontrado.latitud,
+                              longitud: encontrado.longitud,
+                            })
+                          }
                         >
                           Usar «{[encontrado.ciudad, encontrado.pais].filter(Boolean).join(", ")}» (no catalogada)
                         </Button>
