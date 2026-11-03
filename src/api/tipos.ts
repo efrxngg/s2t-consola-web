@@ -339,6 +339,12 @@ export type Ruta = {
   paradas: number | null;
   /** Entre el mismo origen y destino puede haber varias rutas; la preferida es la que se sugiere. */
   preferida: boolean;
+  // Vigencia AAAA-MM-DD: fuera de ella no se cotiza. Sin fechas, no vence.
+  vigenciaDesde: string | null;
+  vigenciaHasta: string | null;
+  // Recorrido de un solo uso: solo vale para el expediente cuya ruta especial lo originó.
+  expedienteId: number | null;
+  expedienteNumero: string | null;
   activo: boolean;
   motivoEstado: string | null;
 };

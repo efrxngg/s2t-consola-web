@@ -9,6 +9,7 @@ import type {
   PuntoRuta,
   Ruta,
   RutaAlternativa,
+  RutaCotizada,
   TipoVehiculo,
   UltimasCondiciones,
 } from "@/api/tipos";
@@ -25,6 +26,7 @@ import { aDecimal, cantidad, fecha, fechaHora, monto, SERVICIOS, toneladas, usd 
 import { cn } from "@/lib/utils";
 import { useExpedienteActual } from "./-expediente/datos";
 import { VistaImprimible } from "./-expediente/VistaImprimible";
+import { FormularioRuta } from "./-parametrizacion/rutas";
 
 export const Route = createFileRoute("/expedientes/$id/cotizacion")({ component: PasoCotizacion });
 
@@ -209,7 +211,11 @@ function PasoCotizacion() {
   const [otraRuta, setOtraRuta] = useState(false);
   const cambiar = (parcial: Partial<Borrador>) => setB((x) => ({ ...x, ...parcial }));
 
-  const rutas = useQuery({ queryKey: ["rutas", "activas"], queryFn: () => api.get<Ruta[]>("/rutas?activas=true") });
+  // Las que se cotizan hoy, más el recorrido de un solo uso de este expediente si lo tiene.
+  const rutas = useQuery({
+    queryKey: ["rutas", "activas", exp.id],
+    queryFn: () => api.get<Ruta[]>(`/rutas?activas=true&expedienteId=${exp.id}`),
+  });
   const tipos = useQuery({ queryKey: ["tipos-vehiculo"], queryFn: () => api.get<TipoVehiculo[]>("/tipos-vehiculo") });
   const localidades = useLocalidades();
   const listaLocalidades = localidades.data ?? [];
@@ -235,6 +241,15 @@ function PasoCotizacion() {
       tipoVehiculoId: x.tipoVehiculoId ?? tipos.data?.find((t) => t.activo)?.id ?? null,
     }));
   }, [editable, rutasDelServicio, tipos.data, exp.rutaSugerida]);
+
+  // Al aprobar la ruta especial con su recorrido, la cotización ya no es especial: el borrador lo
+  // sigue para que guardar de nuevo no la vuelva a abrir.
+  const rutaGuardada = exp.cotizacion?.ruta;
+  useEffect(() => {
+    if (rutaGuardada && !rutaGuardada.especial) {
+      setB((x) => (x.especial ? { ...x, especial: false, rutaId: rutaGuardada.rutaId } : x));
+    }
+  }, [rutaGuardada]);
 
   const cuerpo = useDiferido(JSON.stringify(aCuerpo(b, exp.solicitud.servicio)));
   const listo = (b.especial ? b.especialOrigen && b.especialDestino : b.rutaId) && b.tipoVehiculoId;
@@ -941,6 +956,8 @@ function OpcionAlternativa({
 function AprobacionManual({ exp, requiere }: { exp: Expediente; requiere: boolean }) {
   const c = exp.cotizacion;
   const [nota, setNota] = useState("");
+  // Una ruta especial se aprueba definiendo su recorrido.
+  const [recorrido, setRecorrido] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const decidir = useMutation({
     mutationFn: (aprobado: boolean) =>
@@ -983,9 +1000,15 @@ function AprobacionManual({ exp, requiere }: { exp: Expediente; requiere: boolea
             onChange={(e) => setNota(e.target.value)}
           />
           <div className="flex gap-2">
-            <Button size="sm" onClick={() => decidir.mutate(true)} disabled={decidir.isPending}>
-              <CheckIcon aria-hidden /> Aprobar valor
-            </Button>
+            {c?.ruta.especial ? (
+              <Button size="sm" onClick={() => setRecorrido(true)} disabled={decidir.isPending}>
+                <CheckIcon aria-hidden /> Aprobar con recorrido…
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => decidir.mutate(true)} disabled={decidir.isPending}>
+                <CheckIcon aria-hidden /> Aprobar valor
+              </Button>
+            )}
             <Button size="sm" variant="outline" onClick={() => decidir.mutate(false)} disabled={decidir.isPending}>
               <XIcon aria-hidden /> Rechazar
             </Button>
@@ -993,8 +1016,35 @@ function AprobacionManual({ exp, requiere }: { exp: Expediente; requiere: boolea
           {error && <Aviso tono="no">{error}</Aviso>}
         </div>
       )}
+      {recorrido && c && (
+        <FormularioRuta
+          ruta={null}
+          alCerrar={() => setRecorrido(false)}
+          aprobar={{
+            numero: exp.numero,
+            valor: c.valorAjustado,
+            tipoVehiculo: c.tipoVehiculoNombre,
+            origen: extremoCotizado(c.ruta, 0),
+            destino: extremoCotizado(c.ruta, -1),
+            distanciaKm: c.ruta.distanciaKm,
+            transitoDias: c.transitoDias,
+            enviar: (datos) =>
+              api.post(`/expedientes/${exp.id}/cotizacion/valor-manual`, {
+                aprobado: true,
+                nota: nota || null,
+                recorrido: datos,
+              }),
+          }}
+        />
+      )}
     </Card>
   );
+}
+
+/** Origen (0) o destino (-1) de la ruta cotizada, con su punto si se guardó. */
+function extremoCotizado(ruta: RutaCotizada, i: 0 | -1) {
+  const p = ruta.puntos?.at(i);
+  return { texto: ruta.tramos.at(i) ?? "", latitud: p?.latitud ?? null, longitud: p?.longitud ?? null };
 }
 
 function Aceptacion({ exp }: { exp: Expediente }) {

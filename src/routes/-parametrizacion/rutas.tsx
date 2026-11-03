@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
-import { cantidad, SERVICIOS } from "@/lib/formato";
+import { cantidad, fecha, hoyEcuador, SERVICIOS, usd } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import {
   BotonEstado,
@@ -98,6 +98,7 @@ export function PestanaRutas({ editable }: { editable: boolean }) {
                         Preferida
                       </Badge>
                     )}
+                    <UsoDeRuta ruta={r} />
                     <div className="text-xs font-normal text-muted-foreground">
                       Operación {OPERACION[r.operacion].toLowerCase()}
                     </div>
@@ -149,6 +150,40 @@ export function PestanaRutas({ editable }: { editable: boolean }) {
   );
 }
 
+/** Para qué y hasta cuándo se ofrece la ruta: de un solo uso, con vigencia o vencida. */
+function UsoDeRuta({ ruta }: { ruta: Ruta }) {
+  const hoy = hoyEcuador();
+  if (ruta.expedienteNumero) {
+    return (
+      <Badge variant="neutro" className="ml-2 align-middle" title="Recorrido aprobado para una sola ruta especial">
+        Solo {ruta.expedienteNumero}
+      </Badge>
+    );
+  }
+  if (ruta.vigenciaHasta && ruta.vigenciaHasta < hoy) {
+    return (
+      <Badge variant="no" className="ml-2 align-middle">
+        Venció el {fecha(ruta.vigenciaHasta)}
+      </Badge>
+    );
+  }
+  if (ruta.vigenciaDesde && ruta.vigenciaDesde > hoy) {
+    return (
+      <Badge variant="alerta" className="ml-2 align-middle">
+        Desde el {fecha(ruta.vigenciaDesde)}
+      </Badge>
+    );
+  }
+  if (ruta.vigenciaHasta) {
+    return (
+      <Badge variant="alerta" className="ml-2 align-middle">
+        Vence el {fecha(ruta.vigenciaHasta)}
+      </Badge>
+    );
+  }
+  return null;
+}
+
 function Pendiente() {
   return <span className="text-muted-foreground">Por definir</span>;
 }
@@ -166,6 +201,10 @@ const Esquema = v.pipe(
     distanciaKm: enteroOpcional,
     transitoDias: enteroOpcional,
     paradas: enteroOpcional,
+    // Al aprobar una ruta especial: solo esa cotización, por fechas o sin vencimiento.
+    uso: v.picklist(["UNICO", "VIGENCIA", "PERMANENTE"]),
+    vigenciaDesde: v.string(),
+    vigenciaHasta: v.string(),
   }),
   v.forward(
     v.check((d) => d.origenId != null, "Elija el origen de la lista de localidades"),
@@ -178,6 +217,17 @@ const Esquema = v.pipe(
   v.forward(
     v.check((d) => d.origenId == null || d.origenId !== d.destinoId, "El destino debe ser otra ciudad"),
     ["destino"],
+  ),
+  v.forward(
+    v.check((d) => d.uso !== "VIGENCIA" || !!d.vigenciaHasta, "Indique hasta cuándo vale"),
+    ["vigenciaHasta"],
+  ),
+  v.forward(
+    v.check(
+      (d) => !d.vigenciaDesde || !d.vigenciaHasta || d.vigenciaDesde <= d.vigenciaHasta,
+      "Termina antes de empezar",
+    ),
+    ["vigenciaHasta"],
   ),
 );
 type Datos = v.InferOutput<typeof Esquema>;
@@ -199,22 +249,78 @@ function paradasIniciales(ruta: Ruta | null, lista: Localidad[]): Parada[] {
   });
 }
 
-function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () => void }) {
+/** Un extremo de la ruta especial tal como se cotizó: el texto y, si se conoce, su punto. */
+export type ExtremoCotizado = { texto: string; latitud: number | null; longitud: number | null };
+
+/** Lo que el formulario necesita para aprobar una ruta especial definiendo su recorrido. */
+export type AprobarRutaEspecial = {
+  numero: string;
+  valor: string | null;
+  tipoVehiculo: string;
+  origen: ExtremoCotizado;
+  destino: ExtremoCotizado;
+  distanciaKm: number | null;
+  transitoDias: number | null;
+  enviar: (recorrido: Record<string, unknown>) => Promise<unknown>;
+};
+
+/** La localidad del catálogo que corresponde al texto cotizado («Manta, Ecuador» o «Manta»). */
+function delCatalogo(lista: Localidad[], texto: string) {
+  const t = texto.trim().toLowerCase();
+  return (
+    lista.find((l) => nombreLocalidad(l).toLowerCase() === t) ??
+    lista.find((l) => l.ciudad.toLowerCase() === t.split(",")[0]?.trim())
+  );
+}
+
+/**
+ * Alta o edición de una ruta autorizada. Con aprobar, es el recorrido con que Gerencia aprueba
+ * una ruta especial: origen y destino vienen de la cotización y se elige cuánto tiempo vale.
+ */
+export function FormularioRuta({
+  ruta,
+  alCerrar,
+  aprobar,
+}: {
+  ruta: Ruta | null;
+  alCerrar: () => void;
+  aprobar?: AprobarRutaEspecial;
+}) {
   const localidades = useLocalidades();
   const lista = localidades.data ?? [];
+  const o0 = aprobar ? delCatalogo(lista, aprobar.origen.texto) : undefined;
+  const d0 = aprobar ? delCatalogo(lista, aprobar.destino.texto) : undefined;
   const form = useForm<Datos>({
     resolver: valibotResolver(Esquema),
-    defaultValues: {
-      origenId: ruta?.origenId ?? null,
-      origen: ruta?.origen ?? "",
-      destinoId: ruta?.destinoId ?? null,
-      destino: ruta?.destino ?? "",
-      servicio: ruta?.servicio ?? null,
-      operacion: ruta?.operacion ?? "PROPIA",
-      distanciaKm: ruta?.distanciaKm?.toString() ?? "",
-      transitoDias: ruta?.transitoDias?.toString() ?? "",
-      paradas: ruta?.paradas?.toString() ?? "",
-    },
+    defaultValues: aprobar
+      ? {
+          origenId: o0?.id ?? null,
+          origen: o0 ? nombreLocalidad(o0) : aprobar.origen.texto,
+          destinoId: d0?.id ?? null,
+          destino: d0 ? nombreLocalidad(d0) : aprobar.destino.texto,
+          servicio: null,
+          operacion: "PROPIA",
+          distanciaKm: aprobar.distanciaKm?.toString() ?? "",
+          transitoDias: aprobar.transitoDias?.toString() ?? "",
+          paradas: "",
+          uso: "UNICO",
+          vigenciaDesde: hoyEcuador(),
+          vigenciaHasta: "",
+        }
+      : {
+          origenId: ruta?.origenId ?? null,
+          origen: ruta?.origen ?? "",
+          destinoId: ruta?.destinoId ?? null,
+          destino: ruta?.destino ?? "",
+          servicio: ruta?.servicio ?? null,
+          operacion: ruta?.operacion ?? "PROPIA",
+          distanciaKm: ruta?.distanciaKm?.toString() ?? "",
+          transitoDias: ruta?.transitoDias?.toString() ?? "",
+          paradas: ruta?.paradas?.toString() ?? "",
+          uso: "PERMANENTE",
+          vigenciaDesde: ruta?.vigenciaDesde ?? "",
+          vigenciaHasta: ruta?.vigenciaHasta ?? "",
+        },
   });
   const [paradas, setParadas] = useState<Parada[]>(() => paradasIniciales(ruta, lista));
   const [errorParadas, setErrorParadas] = useState<string | null>(null);
@@ -229,9 +335,34 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
       distanciaKm: entero(d.distanciaKm),
       transitoDias: entero(d.transitoDias),
       paradas: entero(d.paradas),
+      vigenciaDesde: d.vigenciaDesde || null,
+      vigenciaHasta: d.vigenciaHasta || null,
     };
+    if (aprobar) return aprobar.enviar({ ...cuerpo, uso: d.uso });
     return ruta ? api.put(`/rutas/${ruta.id}`, cuerpo) : api.post("/rutas", cuerpo);
   }, alCerrar);
+  const uso = form.watch("uso");
+  // Un extremo cotizado que no está en el catálogo se agrega con su punto (y la provincia que
+  // OpenStreetMap diga que hay ahí) antes de aprobar.
+  const agregarExtremo = async (lado: "origen" | "destino", extremo: ExtremoCotizado) => {
+    const [ciudad = "", pais] = extremo.texto.split(",").map((x) => x.trim());
+    let provincia: string | undefined;
+    if (extremo.latitud != null && extremo.longitud != null) {
+      try {
+        const lugar = await api.get<{ provincia: string | null } | null>(
+          `/geocodificacion/punto?lat=${extremo.latitud}&lon=${extremo.longitud}`,
+        );
+        provincia = lugar?.provincia ?? undefined;
+      } catch {
+        // Sin mapa, la provincia se escribe a mano.
+      }
+    }
+    setCreando({
+      texto: ciudad,
+      datos: { provincia, pais, latitud: extremo.latitud ?? undefined, longitud: extremo.longitud ?? undefined },
+      destino: lado,
+    });
+  };
   const e = form.formState.errors;
   const [origenId, origen, destinoId, destino] = form.watch(["origenId", "origen", "destinoId", "destino"]);
   const o = lista.find((l) => l.id === origenId);
@@ -284,12 +415,37 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
       <DialogoFormulario
         abierto
         onOpenChange={(a) => !a && !creando && alCerrar()}
-        titulo={ruta ? `Editar ${ruta.nombre}` : "Nueva ruta autorizada"}
-        descripcion="Los cambios aplican a cotizaciones nuevas; las existentes conservan la ruta con que se cotizaron."
+        titulo={
+          aprobar
+            ? `Aprobar la ruta especial de ${aprobar.numero}`
+            : ruta
+              ? `Editar ${ruta.nombre}`
+              : "Nueva ruta autorizada"
+        }
+        descripcion={
+          aprobar
+            ? `Valor ${usd(aprobar.valor)} para ${aprobar.tipoVehiculo}. Defina el recorrido real (paradas, frontera y tránsito) para que la ruta no quede abierta; la cotización pasa a usarlo.`
+            : "Los cambios aplican a cotizaciones nuevas; las existentes conservan la ruta con que se cotizaron."
+        }
+        textoGuardar={aprobar ? "Aprobar con este recorrido" : undefined}
         enviando={accion.enviando}
         error={accion.error}
         onSubmit={guardar}
       >
+        {aprobar &&
+          (["origen", "destino"] as const).map((lado) => {
+            const extremo = aprobar[lado];
+            const elegido = lado === "origen" ? origenId : destinoId;
+            if (elegido != null) return null;
+            return (
+              <Aviso key={lado} tono="info">
+                «{extremo.texto}» no está en el catálogo.{" "}
+                <Button type="button" size="sm" variant="outline" onClick={() => agregarExtremo(lado, extremo)}>
+                  Agregar al catálogo…
+                </Button>
+              </Aviso>
+            );
+          })}
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-[13px] font-medium text-muted-foreground">Recorrido</legend>
           <ol className="flex flex-col gap-2">
@@ -427,6 +583,66 @@ function FormularioRuta({ ruta, alCerrar }: { ruta: Ruta | null; alCerrar: () =>
             <Input inputMode="numeric" {...form.register("paradas")} aria-invalid={!!e.paradas} />
           </Campo>
         </div>
+        {aprobar ? (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-[13px] font-medium text-muted-foreground">¿Cuánto tiempo vale?</legend>
+            {(
+              [
+                [
+                  "UNICO",
+                  `Solo esta cotización (${aprobar.numero})`,
+                  "Para un viaje puntual: no entra al catálogo ni se sugiere a otras solicitudes.",
+                ],
+                [
+                  "VIGENCIA",
+                  "Por rango de fechas",
+                  `Para una temporada o un contrato: entra al catálogo con la tarifa de ${usd(aprobar.valor)} para ${aprobar.tipoVehiculo} y deja de ofrecerse al vencer.`,
+                ],
+                [
+                  "PERMANENTE",
+                  "Sin vencimiento",
+                  `Pasa a ser una ruta autorizada más, con la tarifa de ${usd(aprobar.valor)} para ${aprobar.tipoVehiculo}.`,
+                ],
+              ] as const
+            ).map(([valor, titulo, detalle]) => (
+              <label
+                key={valor}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 text-sm",
+                  uso === valor && "border-primary bg-muted",
+                )}
+              >
+                <input type="radio" value={valor} className="mt-1" {...form.register("uso")} />
+                <span>
+                  <span className="font-medium">{titulo}</span>
+                  {valor === "UNICO" && <span className="text-muted-foreground"> · recomendado</span>}
+                  <span className="block text-xs text-muted-foreground">{detalle}</span>
+                </span>
+              </label>
+            ))}
+            {uso === "VIGENCIA" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Campo etiqueta="Vigente desde">
+                  <Input type="date" {...form.register("vigenciaDesde")} />
+                </Campo>
+                <Campo etiqueta="Vigente hasta" error={e.vigenciaHasta?.message}>
+                  <Input type="date" {...form.register("vigenciaHasta")} aria-invalid={!!e.vigenciaHasta} />
+                </Campo>
+              </div>
+            )}
+          </fieldset>
+        ) : (
+          !ruta?.expedienteId && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo etiqueta="Vigente desde" ayuda="Opcional: sin fechas, la ruta no vence">
+                <Input type="date" {...form.register("vigenciaDesde")} />
+              </Campo>
+              <Campo etiqueta="Vigente hasta" error={e.vigenciaHasta?.message}>
+                <Input type="date" {...form.register("vigenciaHasta")} aria-invalid={!!e.vigenciaHasta} />
+              </Campo>
+            </div>
+          )
+        )}
       </DialogoFormulario>
       {creando && (
         <FormularioLocalidad
