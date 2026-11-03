@@ -1,6 +1,6 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, StarIcon, XIcon } from "lucide-react";
 import type * as React from "react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -15,6 +15,7 @@ import {
   SelectorLocalidad,
   useLocalidades,
 } from "@/components/SelectorLocalidad";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
@@ -38,12 +39,16 @@ const OPERACION = { PROPIA: "Propia", SUBCONTRATADA: "Subcontratada", MIXTA: "Mi
 export function PestanaRutas({ editable }: { editable: boolean }) {
   const rutas = useQuery({ queryKey: ["rutas"], queryFn: () => api.get<Ruta[]>("/rutas") });
   const [edicion, setEdicion] = useState<Ruta | "nueva" | null>(null);
+  const preferir = useAccion((id: number) => api.post(`/rutas/${id}/preferida`));
+  // Rutas que unen el mismo origen y destino: entre ellas se elige la preferida.
+  const hermanas = (r: Ruta) =>
+    (rutas.data ?? []).filter((x) => x.origenId === r.origenId && x.destinoId === r.destinoId);
 
   return (
     <div className="flex flex-col gap-6">
       <Seccion
         titulo="Rutas autorizadas"
-        descripcion="Solo las rutas activas aparecen precargadas en la cotización"
+        descripcion="Solo las activas aparecen en la cotización. Si hay varias entre las mismas ciudades, se sugiere la preferida (★)"
         acciones={
           editable && (
             <Button size="sm" variant="outline" onClick={() => setEdicion("nueva")}>
@@ -59,6 +64,11 @@ export function PestanaRutas({ editable }: { editable: boolean }) {
           </div>
         )}
         {rutas.data && !rutas.data.length && <Vacio>No hay rutas registradas.</Vacio>}
+        {preferir.error && (
+          <div className="p-4">
+            <Aviso tono="no">{preferir.error}</Aviso>
+          </div>
+        )}
         {rutas.data && rutas.data.length > 0 && (
           <Table>
             <thead>
@@ -79,6 +89,15 @@ export function PestanaRutas({ editable }: { editable: boolean }) {
                 <tr key={r.id} className={r.activo ? undefined : "text-muted-foreground"}>
                   <Td className="font-medium">
                     {r.nombre}
+                    {r.preferida && hermanas(r).length > 1 && (
+                      <Badge
+                        variant="info"
+                        className="ml-2 align-middle"
+                        title="Es la que se sugiere en la solicitud y la cotización entre estas ciudades"
+                      >
+                        Preferida
+                      </Badge>
+                    )}
                     <div className="text-xs font-normal text-muted-foreground">
                       Operación {OPERACION[r.operacion].toLowerCase()}
                     </div>
@@ -94,6 +113,13 @@ export function PestanaRutas({ editable }: { editable: boolean }) {
                   </Td>
                   {editable && (
                     <Td className="text-right whitespace-nowrap">
+                      {r.activo && !r.preferida && hermanas(r).some((x) => x.activo && x.id !== r.id) && (
+                        <BotonIcono
+                          icono={StarIcon}
+                          etiqueta={`Marcar ${r.nombre} como preferida`}
+                          onClick={() => preferir.ejecutar(r.id)}
+                        />
+                      )}
                       <BotonIcono icono={PencilIcon} etiqueta={`Editar ${r.nombre}`} onClick={() => setEdicion(r)} />
                       <BotonEstado ruta={`/rutas/${r.id}/estado`} activo={r.activo} nombre={`la ruta ${r.nombre}`} />
                     </Td>

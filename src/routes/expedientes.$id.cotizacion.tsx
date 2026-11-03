@@ -2,8 +2,15 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckIcon, PlusIcon, PrinterIcon, SendIcon, Trash2Icon, UploadIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { api, mensajeDeError } from "@/api/cliente";
-import type { CalculoCotizacion, Expediente, Ruta, TipoVehiculo, UltimasCondiciones } from "@/api/tipos";
+import { api, ErrorApi, mensajeDeError } from "@/api/cliente";
+import type {
+  CalculoCotizacion,
+  Expediente,
+  Ruta,
+  RutaAlternativa,
+  TipoVehiculo,
+  UltimasCondiciones,
+} from "@/api/tipos";
 import { Aviso, Campo, Cargando, Dato, Mono } from "@/components/comunes";
 import { nombreLocalidad, SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalidad";
 import { Badge } from "@/components/ui/badge";
@@ -246,6 +253,22 @@ function PasoCotizacion() {
     onError: (e) => setError(mensajeDeError(e)),
   });
 
+  // Varias rutas autorizadas entre el origen y el destino de la solicitud: se comparan lado a lado.
+  const { origenId, destinoId } = exp.solicitud;
+  const alternativas = useQuery({
+    queryKey: ["rutas-alternativas", origenId, destinoId, b.tipoVehiculoId],
+    queryFn: () =>
+      api.get<RutaAlternativa[]>(
+        `/rutas/alternativas?origenId=${origenId}&destinoId=${destinoId}` +
+          (b.tipoVehiculoId ? `&tipoVehiculoId=${b.tipoVehiculoId}` : ""),
+      ),
+    enabled: editable && origenId != null && destinoId != null,
+    placeholderData: (previo) => previo,
+  });
+  const listaAlternativas = (alternativas.data ?? []).filter((x) => x.servicio === exp.solicitud.servicio);
+  const comparar = listaAlternativas.length > 1;
+  const esAlternativa = (id: number) => listaAlternativas.some((x) => x.id === id);
+
   // Lo que se le dio al cliente la última vez es la mejor pista para vigencia y forma de pago.
   const ultimas = useQuery({
     queryKey: ["ultimas-condiciones", exp.cliente.id, exp.id],
@@ -336,9 +359,32 @@ function PasoCotizacion() {
                   especial con aprobación de Gerencia, o elija otra ruta autorizada.
                 </Aviso>
               )}
+              {comparar && (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-2 text-sm">
+                    Hay {listaAlternativas.length} rutas autorizadas de {exp.solicitud.origen} a {exp.solicitud.destino}
+                    . Se sugiere la preferida; compare y elija.
+                  </legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {listaAlternativas.map((x) => (
+                      <OpcionAlternativa
+                        key={x.id}
+                        ruta={x}
+                        conTipo={b.tipoVehiculoId != null}
+                        activa={!b.especial && b.rutaId === x.id}
+                        onClick={() => cambiar({ rutaId: x.id, especial: false })}
+                      />
+                    ))}
+                  </div>
+                </fieldset>
+              )}
               <fieldset aria-label="Rutas autorizadas" className="flex flex-wrap items-center gap-2">
                 {rutasDelServicio
-                  .filter((x) => !exp.rutaSugerida || otraRuta || x.id === exp.rutaSugerida.id || x.id === b.rutaId)
+                  .filter((x) =>
+                    comparar
+                      ? !esAlternativa(x.id) && (otraRuta || x.id === b.rutaId)
+                      : !exp.rutaSugerida || otraRuta || x.id === exp.rutaSugerida.id || x.id === b.rutaId,
+                  )
                   .map((x) => (
                     <Opcion
                       key={x.id}
@@ -358,7 +404,7 @@ function PasoCotizacion() {
                 )}
                 {exp.rutaSugerida && !otraRuta && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => setOtraRuta(true)}>
-                    Cambiar ruta
+                    {comparar ? "Otras rutas del servicio" : "Cambiar ruta"}
                   </Button>
                 )}
               </fieldset>
@@ -686,6 +732,19 @@ function PasoCotizacion() {
       </div>
 
       <aside className="flex flex-col gap-4">
+        {editable && calculo.error && (
+          <Aviso tono="no">
+            {mensajeDeError(calculo.error)}
+            {calculo.error instanceof ErrorApi && calculo.error.codigo === "SERVICIO_DISTINTO" && (
+              <>
+                {" "}
+                <Link to="/expedientes/$id" params={{ id: String(exp.id) }} className="underline">
+                  Ir a la solicitud
+                </Link>
+              </>
+            )}
+          </Aviso>
+        )}
         {r?.faltantes.map((f) => (
           <Aviso key={f}>{f}</Aviso>
         ))}
@@ -785,6 +844,52 @@ function Opcion({
       <span className="font-medium">{titulo}</span>
       <span className={cn("text-xs", activa ? "text-white/70" : "text-muted-foreground")}>{detalle}</span>
       {nota && <span className={cn("text-xs", activa ? "text-accent" : "text-alerta-texto")}>{nota}</span>}
+    </button>
+  );
+}
+
+/** Una de las rutas entre el mismo origen y destino, con lo que sirve para compararla. */
+function OpcionAlternativa({
+  ruta,
+  conTipo,
+  activa,
+  onClick,
+}: {
+  ruta: RutaAlternativa;
+  conTipo: boolean;
+  activa: boolean;
+  onClick: () => void;
+}) {
+  const tenue = activa ? "text-white/70" : "text-muted-foreground";
+  return (
+    <button
+      type="button"
+      aria-pressed={activa}
+      onClick={onClick}
+      className={cn(
+        "flex flex-col items-start gap-1.5 rounded-md border px-3 py-2.5 text-left text-sm transition-colors",
+        activa ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary",
+      )}
+    >
+      <span className="flex flex-wrap items-center gap-2 font-medium">
+        {ruta.nombre}
+        {ruta.preferida && <Badge variant={activa ? "neutro" : "info"}>Preferida</Badge>}
+      </span>
+      <span className={cn("text-xs", tenue)}>{ruta.tramos.join(" · ")}</span>
+      <span className="grid w-full grid-cols-3 gap-2 text-xs">
+        <span>
+          <span className={cn("block", tenue)}>Tránsito</span>
+          {ruta.transitoDias != null ? `${ruta.transitoDias} días` : "—"}
+        </span>
+        <span>
+          <span className={cn("block", tenue)}>Distancia</span>
+          {ruta.distanciaKm != null ? `${ruta.distanciaKm} km` : "—"}
+        </span>
+        <span>
+          <span className={cn("block", tenue)}>Tarifa</span>
+          {!conTipo ? "Elija el tipo" : ruta.tarifa ? usd(ruta.tarifa.valor) : "Sin tarifa vigente"}
+        </span>
+      </span>
     </button>
   );
 }

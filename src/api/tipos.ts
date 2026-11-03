@@ -327,9 +327,14 @@ export type Ruta = {
   distanciaKm: number | null;
   transitoDias: number | null;
   paradas: number | null;
+  /** Entre el mismo origen y destino puede haber varias rutas; la preferida es la que se sugiere. */
+  preferida: boolean;
   activo: boolean;
   motivoEstado: string | null;
 };
+
+/** Ruta activa entre el origen y el destino de la solicitud, con la tarifa vigente del tipo elegido. */
+export type RutaAlternativa = Ruta & { tarifa: { valor: string; vigenciaHasta: string | null } | null };
 
 export type TipoVehiculo = {
   id: number;
