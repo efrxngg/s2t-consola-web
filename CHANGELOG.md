@@ -2,6 +2,12 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.24.1] - 2026-11-02
+
+### Cambiado
+
+- Cotización: «Forma de pago (obligatoria)» avisa mientras no se elija y «Enviar al cliente» queda deshabilitado hasta elegirla.
+
 ## [0.24.0] - 2026-11-02
 
 ### Añadido
