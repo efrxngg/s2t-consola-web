@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRightIcon, DownloadIcon, PaperclipIcon, PencilIcon } from "lucide-react";
 import { useState } from "react";
@@ -16,6 +16,7 @@ export const Route = createFileRoute("/expedientes/$id/")({ component: PasoSolic
 function PasoSolicitud() {
   const exp = useExpedienteActual();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [editando, setEditando] = useState(false);
 
   if (editando) {
@@ -25,6 +26,8 @@ function PasoSolicitud() {
         onCancelar={() => setEditando(false)}
         onGuardado={(e, siguiente) => {
           setEditando(false);
+          // El formulario guarda sin useMutation: se refrescan los datos para ver lo corregido.
+          void queryClient.invalidateQueries();
           if (siguiente === "cotizar") navigate({ to: "/expedientes/$id/cotizacion", params: { id: String(e.id) } });
         }}
       />
