@@ -52,15 +52,27 @@ export function hoyEcuador(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: ZONA }).format(new Date());
 }
 
+// Entero con puntos de millar bien formados: «3.100», «12.345», «1.000.000» (no «0.125» ni «1.83»).
+const MILES = /^[1-9]\d{0,2}(\.\d{3})+$/;
+
 /**
  * Lo que la persona escribe («1.830,00», «1830.5», «2 743,39») → «1830.00» para el BFF.
- * Devuelve null si está vacío y el texto tal cual si no es un número, para que la validación lo marque.
+ * Formato ecuatoriano: sin coma, «3.100» es 3100 (el punto agrupa de a tres); con coma, la coma es el
+ * decimal y los puntos del entero son millares. Los grupos mal formados («2.743.39», «1.83,00») se
+ * rechazan, no se adivinan. Devuelve null si está vacío y el texto tal cual si no es un número,
+ * para que la validación lo marque.
  */
 export function aDecimal(texto: string | null | undefined): string | null {
   const limpio = (texto ?? "").replace(/\s|USD|kg|m³|t/gi, "").trim();
   if (!limpio) return null;
-  const normal = limpio.includes(",") ? limpio.replace(/\./g, "").replace(",", ".") : limpio;
-  return /^\d+(\.\d+)?$/.test(normal) ? normal : limpio;
+  if (limpio.includes(",")) {
+    const partes = limpio.split(",");
+    const [entera, decimal] = partes;
+    const valido =
+      partes.length === 2 && /^\d+$/.test(decimal ?? "") && (/^\d+$/.test(entera ?? "") || MILES.test(entera ?? ""));
+    return valido ? `${(entera ?? "").replace(/\./g, "")}.${decimal}` : limpio;
+  }
+  return MILES.test(limpio) ? limpio.replace(/\./g, "") : limpio;
 }
 
 export const ESTADOS = {
