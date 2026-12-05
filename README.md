@@ -49,6 +49,7 @@ Usuarios de la semilla: Ing. Johann Benítez (Gerencia), Andrea Comercial (Comer
 | `bun run build` | `tsc --noEmit` y build de producción |
 | `bun test` | Pruebas unitarias de formato y exportación |
 | `bun run e2e` | Recorre el flujo completo contra el BFF levantado |
+| `bun run e2e:ui` | Playwright en Chromium: la solicitud de principio a fin, de la nueva solicitud a la aprobación o el rechazo (`e2e/solicitud.spec.ts`). Levanta su propio stack con una base nueva sembrada hoy (`e2e/pila.ts`, puertos 3102, 3101 y 5190; usa las carpetas hermanas de la API y el BFF). Con `WEB_URL` usa uno ya levantado. La primera vez: `bunx playwright install chromium` |
 | `bun run lint` · `bun run typecheck` | Biome y `tsc --noEmit` |
 
 ## Versionado
