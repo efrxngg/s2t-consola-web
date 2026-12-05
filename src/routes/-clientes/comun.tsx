@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { conLetras, correoObligatorio } from "@/lib/esquemas";
+import { esIdentificacionTributaria, esNombrePersona, esTelefono } from "@/lib/validaciones";
 import type { DatosCliente, EstadoCliente, EstadoDocumento } from "./tipos";
 
 export function EstadoClienteBadge({ estado }: { estado: EstadoCliente }) {
@@ -33,12 +35,27 @@ export function EstadoDocumentoBadge({ estado }: { estado: EstadoDocumento }) {
 
 const obligatorio = v.pipe(v.string(), v.trim(), v.minLength(1, "Obligatorio"));
 const EsquemaCliente = v.object({
-  razonSocial: obligatorio,
-  identificacion: v.pipe(obligatorio, v.maxLength(20, "Máximo 20 caracteres")),
-  direccion: v.pipe(v.string(), v.trim()),
-  contacto: obligatorio,
-  telefono: obligatorio,
-  correo: v.pipe(v.string(), v.trim(), v.email("Correo inválido")),
+  razonSocial: v.pipe(
+    obligatorio,
+    v.maxLength(160, "Máximo 160 caracteres"),
+    conLetras("La razón social debe contener letras"),
+  ),
+  identificacion: v.pipe(
+    obligatorio,
+    v.maxLength(20, "Máximo 20 caracteres"),
+    v.check(
+      esIdentificacionTributaria,
+      "Identificación inválida: use 5 a 20 letras, números o guiones; un RUC o cédula ecuatoriana debe ser válido",
+    ),
+  ),
+  direccion: v.pipe(v.string(), v.trim(), v.maxLength(200, "Máximo 200 caracteres")),
+  contacto: v.pipe(
+    obligatorio,
+    v.maxLength(160, "Máximo 160 caracteres"),
+    v.check(esNombrePersona, "Ingrese un nombre válido, sin números"),
+  ),
+  telefono: v.pipe(obligatorio, v.check(esTelefono, "Teléfono inválido: 7 a 15 dígitos")),
+  correo: correoObligatorio,
 });
 type Valores = v.InferOutput<typeof EsquemaCliente>;
 
@@ -60,7 +77,11 @@ export function DialogoCliente({
   inicial?: DatosCliente;
   onGuardar: (datos: Omit<DatosCliente, "direccion"> & { direccion: string | null }) => Promise<unknown>;
 }) {
-  const form = useForm<Valores>({ resolver: valibotResolver(EsquemaCliente), defaultValues: vacios });
+  const form = useForm<Valores>({
+    resolver: valibotResolver(EsquemaCliente),
+    criteriaMode: "all",
+    defaultValues: vacios,
+  });
   const { register, handleSubmit, formState, reset, setError } = form;
   const e = formState.errors;
 

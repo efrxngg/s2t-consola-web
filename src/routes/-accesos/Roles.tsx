@@ -11,8 +11,12 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input, Textarea } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { tieneLetras } from "@/lib/validaciones";
 import { BotonEstado, DialogoFormulario, EstadoActivo, useAccion } from "../-parametrizacion/comun";
 import { agruparPorModulo, type PermisoCatalogo, type RolAcceso, usePermisos, useRoles } from "./tipos";
+
+const errorNombreRol = (nombre: string) =>
+  nombre.trim() && !tieneLetras(nombre) ? "El nombre debe contener letras" : undefined;
 
 export function PestanaRoles({ puedeEditar }: { puedeEditar: boolean }) {
   const roles = useRoles();
@@ -126,15 +130,15 @@ function EditorRol({
           </CardDescription>
         </div>
         {puedeEditar && (
-          <Button onClick={() => guardar.mutate()} disabled={!cambiado || !nombre.trim() || guardar.isPending}>
+          <Button onClick={() => guardar.mutate()} disabled={!cambiado || !tieneLetras(nombre) || guardar.isPending}>
             {guardar.isPending ? "Guardando…" : "Guardar rol"}
           </Button>
         )}
       </CardHeader>
       {puedeEditar && (
         <div className="mb-5 grid gap-3 md:grid-cols-[240px_1fr]">
-          <Campo etiqueta="Nombre">
-            <Input value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          <Campo etiqueta="Nombre" error={errorNombreRol(nombre)}>
+            <Input value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} />
           </Campo>
           <Campo etiqueta="Descripción">
             <Input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
@@ -206,8 +210,8 @@ function NuevoRol({ alTerminar }: { alTerminar: (id: number | null) => void }) {
         crear.mutate();
       }}
     >
-      <Campo etiqueta="Nombre">
-        <Input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+      <Campo etiqueta="Nombre" error={errorNombreRol(nombre)}>
+        <Input value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} required />
       </Campo>
       <Campo etiqueta="Descripción">
         <Textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
@@ -217,7 +221,7 @@ function NuevoRol({ alTerminar }: { alTerminar: (id: number | null) => void }) {
         <Button type="button" variant="outline" onClick={() => alTerminar(null)}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={!nombre.trim() || crear.isPending}>
+        <Button type="submit" disabled={!tieneLetras(nombre) || crear.isPending}>
           Crear rol
         </Button>
       </div>

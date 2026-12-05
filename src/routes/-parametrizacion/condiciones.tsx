@@ -8,6 +8,7 @@ import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
+import { errorNumero } from "@/lib/esquemas";
 import { aDecimal } from "@/lib/formato";
 import { BotonEstado, DialogoFormulario, EstadoActivo, Seccion, Subpestanas, useAccion, Vacio } from "./comun";
 
@@ -122,6 +123,8 @@ function FormularioCondicion({ condicion, alCerrar }: { condicion: CondicionPago
   const [recargo, setRecargo] = useState(condicion?.recargoPorcentaje?.replace(".", ",") ?? "");
   const [codigoSri, setCodigoSri] = useState(condicion?.codigoSri ?? "20");
   const [error, setError] = useState<string | null>(null);
+  const errorRecargo = errorNumero(recargo, { min: 0, max: 100 }, "El recargo");
+  const errorSri = codigoSri.trim() && !/^\d{2}$/.test(codigoSri.trim()) ? "Dos dígitos" : undefined;
   const accion = useAccion(
     (cuerpo: Record<string, unknown>) =>
       condicion ? api.put(`/condiciones-pago/${condicion.id}`, cuerpo) : api.post("/condiciones-pago", cuerpo),
@@ -140,6 +143,7 @@ function FormularioCondicion({ condicion, alCerrar }: { condicion: CondicionPago
         if (!nombre.trim()) return setError("Escriba el nombre");
         if (!/^\d+$/.test(dias.trim())) return setError("Los días de plazo son un número entero desde 0");
         setError(null);
+        if (errorRecargo || errorSri) return;
         accion.ejecutar({
           nombre: nombre.trim(),
           dias: Number(dias),
@@ -160,11 +164,22 @@ function FormularioCondicion({ condicion, alCerrar }: { condicion: CondicionPago
         <Campo etiqueta="Días de crédito" ayuda="0 = contado o anticipo">
           <Input inputMode="numeric" value={dias} onChange={(e) => setDias(e.target.value)} />
         </Campo>
-        <Campo etiqueta="Recargo financiero (%)" ayuda="Opcional, sobre el subtotal">
-          <Input inputMode="decimal" value={recargo} onChange={(e) => setRecargo(e.target.value)} />
+        <Campo etiqueta="Recargo financiero (%)" ayuda="Opcional, sobre el subtotal" error={errorRecargo}>
+          <Input
+            inputMode="decimal"
+            value={recargo}
+            onChange={(e) => setRecargo(e.target.value)}
+            aria-invalid={!!errorRecargo}
+          />
         </Campo>
-        <Campo etiqueta="Código SRI" ayuda="Forma de pago en la factura">
-          <Input value={codigoSri} onChange={(e) => setCodigoSri(e.target.value)} maxLength={4} />
+        <Campo etiqueta="Código SRI" ayuda="Forma de pago en la factura" error={errorSri}>
+          <Input
+            inputMode="numeric"
+            value={codigoSri}
+            onChange={(e) => setCodigoSri(e.target.value)}
+            maxLength={2}
+            aria-invalid={!!errorSri}
+          />
         </Campo>
       </div>
     </DialogoFormulario>
@@ -185,6 +200,15 @@ function VigenciaOfertas({ editable }: { editable: boolean }) {
       setMaxima(String(ajustes.data.vigenciaMaxima));
     }
   }, [ajustes.data]);
+  const errorDefecto =
+    errorNumero(porDefecto, { min: 1, entero: true }, "La vigencia") ?? (porDefecto.trim() ? undefined : "Obligatorio");
+  const errorMaxima =
+    errorNumero(maxima, { min: 1, entero: true }, "La vigencia") ??
+    (maxima.trim()
+      ? !errorDefecto && Number(porDefecto) > Number(maxima)
+        ? "La vigencia sugerida no puede superar la máxima"
+        : undefined
+      : "Obligatorio");
   const guardar = useAccion(
     (d: AjustesOferta) => api.put("/ofertas/vigencia", d),
     () => setAviso("Vigencia guardada."),
@@ -196,12 +220,13 @@ function VigenciaOfertas({ editable }: { editable: boolean }) {
         onSubmit={(e) => {
           e.preventDefault();
           setAviso(null);
+          if (errorDefecto || errorMaxima) return;
           guardar.ejecutar({ vigenciaPorDefecto: Number(porDefecto), vigenciaMaxima: Number(maxima) });
         }}
       >
         {ajustes.isLoading && <Cargando />}
         <div className="grid max-w-xl gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Sugerida (días)" ayuda="La que se propone en una cotización nueva">
+          <Campo etiqueta="Sugerida (días)" ayuda="La que se propone en una cotización nueva" error={errorDefecto}>
             <Input
               inputMode="numeric"
               disabled={!editable}
@@ -209,7 +234,7 @@ function VigenciaOfertas({ editable }: { editable: boolean }) {
               onChange={(e) => setPorDefecto(e.target.value)}
             />
           </Campo>
-          <Campo etiqueta="Máxima (días)" ayuda="Comercial no puede ofrecer más">
+          <Campo etiqueta="Máxima (días)" ayuda="Comercial no puede ofrecer más" error={errorMaxima}>
             <Input
               inputMode="numeric"
               disabled={!editable}

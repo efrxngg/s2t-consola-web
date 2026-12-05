@@ -9,6 +9,8 @@ import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
+import { conLetras, errorMotivo } from "@/lib/esquemas";
+import { esIdentificacionTributaria } from "@/lib/validaciones";
 import {
   BotonDocumentos,
   BotonEstado,
@@ -156,13 +158,23 @@ export function PestanaTransportistas({ editable }: { editable: boolean }) {
 const Esquema = v.pipe(
   v.object({
     tipo: v.picklist(["PROPIO", "TERCERO"]),
-    razonSocial: obligatorio(160),
-    ruc: opcional(20),
+    razonSocial: v.pipe(obligatorio(160), conLetras("La razón social debe contener letras")),
+    ruc: v.pipe(
+      opcional(20),
+      v.check(
+        (s) => s === "" || esIdentificacionTributaria(s),
+        "Identificación inválida: use 5 a 20 letras, números o guiones; un RUC o cédula ecuatoriana debe ser válido",
+      ),
+    ),
     permisoOperacion: opcional(60),
     poliza: opcional(60),
   }),
   v.forward(
-    v.check((d) => d.tipo === "PROPIO" || d.ruc.trim().length > 0, "El RUC del tercero es obligatorio"),
+    v.partialCheck(
+      [["tipo"], ["ruc"]],
+      (d) => d.tipo === "PROPIO" || d.ruc.trim().length > 0,
+      "El RUC del tercero es obligatorio",
+    ),
     ["ruc"],
   ),
 );
@@ -177,6 +189,7 @@ function FormularioTransportista({
 }) {
   const form = useForm<Datos>({
     resolver: valibotResolver(Esquema),
+    criteriaMode: "all",
     defaultValues: {
       tipo: transportista?.tipo ?? "TERCERO",
       razonSocial: transportista?.razonSocial ?? "",
@@ -249,7 +262,7 @@ function DialogoCalificacion({ transportista, alCerrar }: { transportista: Trans
       textoGuardar="Guardar calificación"
       onSubmit={(ev) => {
         ev.preventDefault();
-        if (motivo.trim()) accion.ejecutar(undefined);
+        if (!errorMotivo(motivo)) accion.ejecutar(undefined);
       }}
     >
       <Campo etiqueta="Estado" className="max-w-xs">
@@ -261,7 +274,7 @@ function DialogoCalificacion({ transportista, alCerrar }: { transportista: Trans
           ))}
         </Select>
       </Campo>
-      <Campo etiqueta="Motivo" error={motivo.trim() ? undefined : "El motivo es obligatorio"}>
+      <Campo etiqueta="Motivo" error={errorMotivo(motivo)}>
         <Textarea value={motivo} onChange={(ev) => setMotivo(ev.target.value)} />
       </Campo>
     </DialogoFormulario>

@@ -1,7 +1,7 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftRightIcon, HistoryIcon, PaperclipIcon, SearchIcon } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as v from "valibot";
 import { api, ErrorApi, mensajeDeError } from "@/api/cliente";
@@ -20,8 +20,18 @@ import { SelectorLocalidad, useLocalidades } from "@/components/SelectorLocalida
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { rango } from "@/lib/esquemas";
 import { aDecimal, CANALES, hoyEcuador } from "@/lib/formato";
 import { cn } from "@/lib/utils";
+import {
+  esFechaReal,
+  esIdentificacionTributaria,
+  esNombrePersona,
+  esTelefono,
+  normalizarTexto,
+  sumarDias,
+  tieneLetras,
+} from "@/lib/validaciones";
 
 const obligatorio = (msg = "Obligatorio") => v.pipe(v.string(), v.trim(), v.minLength(1, msg));
 const numeroPositivo = (msg: string) =>
@@ -41,74 +51,177 @@ const numeroOpcional = v.pipe(
 );
 
 // R03: no se guarda sin tipo de carga, tonelaje, volumen, origen, destino y fecha.
-const Esquema = v.pipe(
-  v.object({
-    tipoCliente: v.picklist(["registrado", "nuevo"]),
-    clienteId: v.nullable(v.number()),
-    razonSocial: v.string(),
-    identificacion: v.string(),
-    contacto: v.string(),
-    telefono: v.string(),
-    correo: v.string(),
-    direccion: v.string(),
-    canal: v.picklist(["CORREO", "TELEFONO", "WHATSAPP", "PORTAL"]),
-    // Nulo hasta que se elija, si no sale de los países de origen y destino.
-    servicio: v.nullable(v.picklist(["NACIONAL", "INTERNACIONAL"])),
-    // Origen y destino: localidad del catálogo (id) o ciudad escrita que no está en él (id null).
-    origenId: v.nullable(v.number()),
-    origen: v.string(),
-    destinoId: v.nullable(v.number()),
-    destino: v.string(),
-    // Punto elegido en el mapa para una ciudad que no está en el catálogo.
-    origenPunto: v.nullable(v.object({ latitud: v.number(), longitud: v.number() })),
-    destinoPunto: v.nullable(v.object({ latitud: v.number(), longitud: v.number() })),
-    exportador: v.string(),
-    direccionCargue: v.string(),
-    direccionEntrega: v.string(),
-    fechaCargue: v.pipe(v.string(), v.isoDate("Indique la fecha estimada de cargue")),
-    tipoCarga: obligatorio("Describa el tipo de carga"),
-    claseCarga: obligatorio("Elija la clase de carga"),
-    pesoKg: numeroPositivo("Indique el tonelaje en kg"),
-    volumenM3: numeroPositivo("Indique el volumen en m³"),
-    bultos: v.string(),
-    valorMercancia: numeroOpcional,
-    requiereCustodia: v.boolean(),
-    condiciones: v.string(),
-  }),
-  v.forward(
-    v.check((d) => d.origenId != null || d.origen.trim() !== "", "Indique el origen"),
-    ["origen"],
+const EsquemaBase = v.object({
+  tipoCliente: v.picklist(["registrado", "nuevo"]),
+  clienteId: v.nullable(v.number()),
+  razonSocial: v.string(),
+  identificacion: v.string(),
+  contacto: v.string(),
+  telefono: v.string(),
+  correo: v.string(),
+  direccion: v.string(),
+  canal: v.picklist(["CORREO", "TELEFONO", "WHATSAPP", "PORTAL"]),
+  // Nulo hasta que se elija, si no sale de los países de origen y destino.
+  servicio: v.nullable(v.picklist(["NACIONAL", "INTERNACIONAL"])),
+  // Origen y destino: localidad del catálogo (id) o ciudad escrita que no está en él (id null).
+  origenId: v.nullable(v.number()),
+  origen: v.string(),
+  destinoId: v.nullable(v.number()),
+  destino: v.string(),
+  // Punto elegido en el mapa para una ciudad que no está en el catálogo.
+  origenPunto: v.nullable(v.object({ latitud: v.number(), longitud: v.number() })),
+  destinoPunto: v.nullable(v.object({ latitud: v.number(), longitud: v.number() })),
+  exportador: v.string(),
+  direccionCargue: v.string(),
+  direccionEntrega: v.string(),
+  fechaCargue: v.pipe(
+    v.string(),
+    v.minLength(1, "Indique la fecha estimada de cargue"),
+    v.check(esFechaReal, "Fecha de cargue inválida"),
   ),
-  v.forward(
-    v.check((d) => d.destinoId != null || d.destino.trim() !== "", "Indique el destino"),
-    ["destino"],
+  tipoCarga: v.pipe(
+    obligatorio("Describa el tipo de carga"),
+    v.maxLength(160, "Máximo 160 caracteres"),
+    v.check(tieneLetras, "El tipo de carga debe contener letras"),
   ),
-  v.forward(
-    v.check((d) => d.tipoCliente === "nuevo" || d.clienteId != null, "Busque y elija un cliente registrado"),
-    ["clienteId"],
-  ),
-  v.forward(
-    v.check((d) => d.tipoCliente === "registrado" || d.razonSocial.trim() !== "", "Obligatorio"),
-    ["razonSocial"],
-  ),
-  v.forward(
-    v.check((d) => d.tipoCliente === "registrado" || d.identificacion.trim() !== "", "Obligatorio"),
-    ["identificacion"],
-  ),
-  v.forward(
-    v.check((d) => d.tipoCliente === "registrado" || d.contacto.trim() !== "", "Obligatorio"),
-    ["contacto"],
-  ),
-  v.forward(
-    v.check((d) => d.tipoCliente === "registrado" || d.telefono.trim() !== "", "Obligatorio"),
-    ["telefono"],
-  ),
-  v.forward(
-    v.check((d) => d.tipoCliente === "registrado" || /^\S+@\S+\.\S+$/.test(d.correo.trim()), "Correo inválido"),
-    ["correo"],
-  ),
-);
-type Valores = v.InferOutput<typeof Esquema>;
+  claseCarga: obligatorio("Elija la clase de carga"),
+  pesoKg: v.pipe(numeroPositivo("Indique el tonelaje en kg"), rango({ mayorQue: 0, max: 100000 }, "El peso")),
+  volumenM3: v.pipe(numeroPositivo("Indique el volumen en m³"), rango({ mayorQue: 0, max: 500 }, "El volumen")),
+  bultos: v.string(),
+  valorMercancia: v.pipe(numeroOpcional, rango({ mayorQue: 0 }, "El valor")),
+  requiereCustodia: v.boolean(),
+  condiciones: v.string(),
+});
+
+const esquemaSolicitud = (fechaOriginal?: string) =>
+  v.pipe(
+    EsquemaBase,
+    v.forward(
+      v.partialCheck(
+        [["origenId"], ["origen"]],
+        (d) => d.origenId != null || d.origen.trim() !== "",
+        "Indique el origen",
+      ),
+      ["origen"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["destinoId"], ["destino"]],
+        (d) => d.destinoId != null || d.destino.trim() !== "",
+        "Indique el destino",
+      ),
+      ["destino"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["tipoCliente"], ["clienteId"]],
+        (d) => d.tipoCliente === "nuevo" || d.clienteId != null,
+        "Busque y elija un cliente registrado",
+      ),
+      ["clienteId"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["tipoCliente"], ["razonSocial"]],
+        (d) => d.tipoCliente === "registrado" || d.razonSocial.trim() !== "",
+        "Obligatorio",
+      ),
+      ["razonSocial"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["tipoCliente"], ["razonSocial"]],
+        (d) => d.tipoCliente === "registrado" || tieneLetras(d.razonSocial),
+        "La razón social debe contener letras",
+      ),
+      ["razonSocial"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["tipoCliente"], ["identificacion"]],
+        (d) => d.tipoCliente === "registrado" || d.identificacion.trim() !== "",
+        "Obligatorio",
+      ),
+      ["identificacion"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["tipoCliente"], ["identificacion"]],
+        (d) => d.tipoCliente === "registrado" || esIdentificacionTributaria(d.identificacion.trim()),
+        "Identificación inválida: use 5 a 20 letras, números o guiones; un RUC o cédula ecuatoriana debe ser válido",
+      ),
+      ["identificacion"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["tipoCliente"], ["contacto"]],
+        (d) => d.tipoCliente === "registrado" || d.contacto.trim() !== "",
+        "Obligatorio",
+      ),
+      ["contacto"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["tipoCliente"], ["contacto"]],
+        (d) => d.tipoCliente === "registrado" || esNombrePersona(d.contacto.trim()),
+        "Ingrese un nombre válido, sin números",
+      ),
+      ["contacto"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["tipoCliente"], ["telefono"]],
+        (d) => d.tipoCliente === "registrado" || d.telefono.trim() !== "",
+        "Obligatorio",
+      ),
+      ["telefono"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["tipoCliente"], ["telefono"]],
+        (d) => d.tipoCliente === "registrado" || esTelefono(d.telefono.trim()),
+        "Teléfono inválido: 7 a 15 dígitos",
+      ),
+      ["telefono"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["tipoCliente"], ["correo"]],
+        (d) => d.tipoCliente === "registrado" || /^\S+@\S+\.\S+$/.test(d.correo.trim()),
+        "Correo inválido",
+      ),
+      ["correo"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["origenId"], ["origen"], ["destinoId"], ["destino"]],
+        (d) => !mismoLugar(d),
+        "El origen y el destino no pueden ser el mismo",
+      ),
+      ["destino"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["fechaCargue"]],
+        (d) => d.fechaCargue === fechaOriginal || d.fechaCargue >= hoyEcuador(),
+        "La fecha de cargue no puede estar en el pasado",
+      ),
+      ["fechaCargue"],
+    ),
+    v.forward(
+      v.partialCheck(
+        [["fechaCargue"]],
+        (d) => d.fechaCargue === fechaOriginal || d.fechaCargue <= sumarDias(hoyEcuador(), 365),
+        "La fecha de cargue no puede superar un año desde hoy",
+      ),
+      ["fechaCargue"],
+    ),
+  );
+type Valores = v.InferOutput<ReturnType<typeof esquemaSolicitud>>;
+
+const mismoLugar = (d: { origenId: number | null; origen: string; destinoId: number | null; destino: string }) =>
+  (d.origenId != null && d.origenId === d.destinoId) ||
+  (normalizarTexto(d.origen) !== "" && normalizarTexto(d.origen) === normalizarTexto(d.destino));
 
 const vacio = (x: string) => (x.trim() ? x.trim() : null);
 
@@ -229,7 +342,12 @@ export function FormularioSolicitud({
   onGuardado: (exp: Expediente, siguiente: "guardar" | "cotizar") => void;
   onCancelar: () => void;
 }) {
-  const form = useForm<Valores>({ resolver: valibotResolver(Esquema), defaultValues: valoresIniciales(expediente) });
+  const esquema = useMemo(() => esquemaSolicitud(expediente?.solicitud.fechaCargue), [expediente]);
+  const form = useForm<Valores>({
+    resolver: valibotResolver(esquema),
+    criteriaMode: "all",
+    defaultValues: valoresIniciales(expediente),
+  });
   const { register, handleSubmit, watch, setValue, formState, setError } = form;
   const errores = formState.errors;
   const [clienteElegido, setClienteElegido] = useState<Cliente | null>(expediente?.cliente ?? null);
@@ -587,6 +705,7 @@ export function FormularioSolicitud({
                 <Input
                   type="date"
                   min={hoyEcuador()}
+                  max={sumarDias(hoyEcuador(), 365)}
                   {...register("fechaCargue")}
                   aria-invalid={!!errores.fechaCargue}
                 />

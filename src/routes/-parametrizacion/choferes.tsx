@@ -11,7 +11,9 @@ import { Aviso, Campo, Cargando, Mono } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
-import { fecha } from "@/lib/formato";
+import { correoOpcional, fechaOpcional, rango } from "@/lib/esquemas";
+import { fecha, hoyEcuador } from "@/lib/formato";
+import { edadEn, esCedulaEcuatoriana, esNombrePersona, esTelefono } from "@/lib/validaciones";
 import {
   BotonDocumentos,
   BotonEstado,
@@ -147,25 +149,84 @@ function TablaChoferes({ editable }: { editable: boolean }) {
   );
 }
 
-const EsquemaChofer = v.object({
-  nombre: obligatorio(160),
+const CATEGORIAS_LICENCIA = ["C", "C1", "D", "D1", "E", "E1"];
+
+const documentoValido = (tipo: string, documento: string) =>
+  tipo === "CEDULA"
+    ? esCedulaEcuatoriana(documento)
+    : tipo === "PASAPORTE"
+      ? /^[A-Za-z0-9]{5,20}$/.test(documento)
+      : /^[A-Za-z0-9-]{3,20}$/.test(documento);
+
+const MENSAJE_DOCUMENTO = {
+  CEDULA: "Cédula ecuatoriana inválida",
+  PASAPORTE: "Pasaporte inválido: 5 a 20 letras o números",
+  OTRO: "Documento inválido: 3 a 20 letras, números o guiones",
+} as const;
+
+const EsquemaChoferBase = v.object({
+  nombre: v.pipe(obligatorio(160), v.check(esNombrePersona, "Ingrese un nombre válido, sin números")),
   tipoDocumento: v.picklist(["CEDULA", "PASAPORTE", "OTRO"]),
   documento: obligatorio(20),
   nacionalidad: opcional(40),
-  fechaNacimiento: v.pipe(v.string(), v.regex(/^(\d{4}-\d{2}-\d{2})?$/, "Fecha inválida")),
+  fechaNacimiento: fechaOpcional,
   direccion: opcional(200),
-  telefono: opcional(30),
-  correo: v.pipe(
-    v.string(),
-    v.trim(),
-    v.check((s) => s === "" || /^\S+@\S+\.\S+$/.test(s), "Correo inválido"),
+  telefono: v.pipe(
+    opcional(30),
+    v.check((s) => s === "" || esTelefono(s), "Teléfono inválido: 7 a 15 dígitos"),
   ),
+  correo: correoOpcional,
   licenciaNumero: opcional(30),
-  licenciaCategoria: v.string(),
+  licenciaCategoria: v.pipe(
+    v.string(),
+    v.check((s) => s === "" || CATEGORIAS_LICENCIA.includes(s), "Categoría de licencia inválida"),
+  ),
   licenciaPais: opcional(40),
-  experienciaAnios: enteroOpcional,
+  experienciaAnios: v.pipe(enteroOpcional, rango({ min: 0, max: 60, entero: true }, "La experiencia")),
   transportistaId: v.pipe(v.string(), v.minLength(1, "Elija el transportista")),
 });
+const EsquemaChofer = v.pipe(
+  EsquemaChoferBase,
+  v.forward(
+    v.partialCheck(
+      [["tipoDocumento"], ["documento"]],
+      (d) => documentoValido(d.tipoDocumento, d.documento),
+      (i) => MENSAJE_DOCUMENTO[i.input.tipoDocumento],
+    ),
+    ["documento"],
+  ),
+  v.forward(
+    v.partialCheck(
+      [["fechaNacimiento"]],
+      (d) => d.fechaNacimiento === "" || d.fechaNacimiento < hoyEcuador(),
+      "La fecha de nacimiento debe estar en el pasado",
+    ),
+    ["fechaNacimiento"],
+  ),
+  v.forward(
+    v.partialCheck(
+      [["fechaNacimiento"]],
+      (d) => {
+        if (d.fechaNacimiento === "" || d.fechaNacimiento >= hoyEcuador()) return true;
+        const edad = edadEn(d.fechaNacimiento, hoyEcuador());
+        return edad >= 18 && edad <= 80;
+      },
+      "El chofer debe tener entre 18 y 80 años",
+    ),
+    ["fechaNacimiento"],
+  ),
+  v.forward(
+    v.partialCheck(
+      [["experienciaAnios"], ["fechaNacimiento"]],
+      (d) => {
+        if (d.experienciaAnios === "" || d.fechaNacimiento === "" || d.fechaNacimiento >= hoyEcuador()) return true;
+        return Number(d.experienciaAnios) <= edadEn(d.fechaNacimiento, hoyEcuador()) - 18;
+      },
+      "La experiencia no puede superar los años cumplidos desde los 18",
+    ),
+    ["experienciaAnios"],
+  ),
+);
 type DatosChofer = v.InferOutput<typeof EsquemaChofer>;
 
 const TIPOS_DOCUMENTO = { CEDULA: "Cédula", PASAPORTE: "Pasaporte", OTRO: "Otro" } as const;
@@ -176,6 +237,7 @@ function FormularioChofer({ chofer, alCerrar }: { chofer: Chofer | null; alCerra
   const licencias = useLicencias();
   const form = useForm<DatosChofer>({
     resolver: valibotResolver(EsquemaChofer),
+    criteriaMode: "all",
     defaultValues: {
       nombre: chofer?.nombre ?? "",
       tipoDocumento: chofer?.tipoDocumento ?? "CEDULA",
@@ -242,19 +304,24 @@ function FormularioChofer({ chofer, alCerrar }: { chofer: Chofer | null; alCerra
             </Select>
           </Campo>
           <Campo etiqueta="Número de documento" error={e.documento?.message}>
-            <Input className="font-mono" {...form.register("documento")} aria-invalid={!!e.documento} />
+            <Input className="font-mono" maxLength={20} {...form.register("documento")} aria-invalid={!!e.documento} />
           </Campo>
           <Campo etiqueta="Nacionalidad" error={e.nacionalidad?.message}>
             <Input {...form.register("nacionalidad")} />
           </Campo>
           <Campo etiqueta="Fecha de nacimiento" error={e.fechaNacimiento?.message}>
-            <Input type="date" {...form.register("fechaNacimiento")} aria-invalid={!!e.fechaNacimiento} />
+            <Input
+              type="date"
+              max={hoyEcuador()}
+              {...form.register("fechaNacimiento")}
+              aria-invalid={!!e.fechaNacimiento}
+            />
           </Campo>
           <Campo etiqueta="Dirección" error={e.direccion?.message} className="sm:col-span-2">
             <Input {...form.register("direccion")} />
           </Campo>
           <Campo etiqueta="Teléfono" error={e.telefono?.message}>
-            <Input type="tel" {...form.register("telefono")} />
+            <Input type="tel" {...form.register("telefono")} aria-invalid={!!e.telefono} />
           </Campo>
           <Campo etiqueta="Correo electrónico" error={e.correo?.message}>
             <Input type="email" {...form.register("correo")} aria-invalid={!!e.correo} />
@@ -384,9 +451,9 @@ const EsquemaRegla = v.object({
   tipoVehiculoId: v.string(),
   claseCarga: v.string(),
   licenciaMinima: v.pipe(v.string(), v.minLength(1, "Elija la licencia mínima")),
-  experienciaMinimaAnios: enteroOpcional,
+  experienciaMinimaAnios: v.pipe(enteroOpcional, rango({ min: 0, max: 60, entero: true }, "La experiencia")),
   documentosRequeridos: v.array(v.string()),
-  auxiliarDesdeHoras: enteroOpcional,
+  auxiliarDesdeHoras: v.pipe(enteroOpcional, rango({ min: 1, max: 168, entero: true }, "Las horas")),
 });
 type DatosRegla = v.InferOutput<typeof EsquemaRegla>;
 
@@ -397,6 +464,7 @@ function FormularioRegla({ regla, alCerrar }: { regla: Regla | null; alCerrar: (
   const tiposDoc = useTiposDocumento();
   const form = useForm<DatosRegla>({
     resolver: valibotResolver(EsquemaRegla),
+    criteriaMode: "all",
     defaultValues: {
       tipoVehiculoId: regla?.tipoVehiculoId?.toString() ?? "",
       claseCarga: regla?.claseCarga ?? "",

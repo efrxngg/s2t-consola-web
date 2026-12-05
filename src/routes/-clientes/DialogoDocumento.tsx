@@ -4,6 +4,7 @@ import { Aviso, Campo } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { esFechaReal } from "@/lib/validaciones";
 import type { DocumentoCliente } from "./tipos";
 
 /** Número y vencimiento de un documento del cliente; el archivo se sube aparte desde la tabla. */
@@ -31,6 +32,7 @@ export function DialogoDocumento({
     e.preventDefault();
     if (!fila) return;
     if (fila.tipo.conVencimiento && !vence) return setError("Indique la fecha de vencimiento");
+    if (fila.tipo.conVencimiento && !esFechaReal(vence)) return setError("Fecha de vencimiento inválida");
     setGuardando(true);
     try {
       await onGuardar({
@@ -65,7 +67,7 @@ export function DialogoDocumento({
                 type="date"
                 value={vence}
                 onChange={(e) => setVence(e.target.value)}
-                aria-invalid={!!error && !vence}
+                aria-invalid={!!error && !esFechaReal(vence)}
               />
             </Campo>
           )}

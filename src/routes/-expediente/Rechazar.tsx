@@ -5,6 +5,7 @@ import { Aviso, Campo } from "@/components/comunes";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/input";
+import { errorMotivo } from "@/lib/esquemas";
 
 /** Rechazo de la solicitud: el motivo es obligatorio y queda con usuario y fecha (R11). */
 export function Rechazar({ expedienteId, texto = "Rechazar solicitud" }: { expedienteId: number; texto?: string }) {
@@ -12,7 +13,7 @@ export function Rechazar({ expedienteId, texto = "Rechazar solicitud" }: { exped
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const rechazar = useMutation({
-    mutationFn: () => api.post(`/expedientes/${expedienteId}/rechazo`, { motivo }),
+    mutationFn: () => api.post(`/expedientes/${expedienteId}/rechazo`, { motivo: motivo.trim() }),
     onSuccess: () => setAbierto(false),
     onError: (e) => setError(mensajeDeError(e)),
   });
@@ -29,14 +30,18 @@ export function Rechazar({ expedienteId, texto = "Rechazar solicitud" }: { exped
           className="mt-4 flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!motivo.trim()) return setError("Escriba el motivo del rechazo");
-            rechazar.mutate();
+            const problema = errorMotivo(motivo);
+            setError(problema ?? null);
+            if (!problema) rechazar.mutate();
           }}
         >
           <Campo etiqueta="Motivo" error={error ?? undefined}>
             <Textarea
               value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
+              onChange={(e) => {
+                setMotivo(e.target.value);
+                setError(null);
+              }}
               placeholder="No hay unidad con habilitación CAN disponible para la fecha"
               aria-invalid={!!error}
             />

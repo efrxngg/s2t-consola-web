@@ -11,13 +11,26 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
+import { correoObligatorio, errorMotivo } from "@/lib/esquemas";
 import { fechaHora } from "@/lib/formato";
+import { esCedulaEcuatoriana, esNombrePersona } from "@/lib/validaciones";
 import { type RolAcceso, type UsuarioAcceso, useRoles, useUsuarios } from "./tipos";
 
 const EsquemaUsuario = v.object({
-  nombre: v.pipe(v.string(), v.trim(), v.minLength(1, "Ingrese el nombre completo")),
-  cedula: v.pipe(v.string(), v.trim(), v.minLength(1, "Ingrese la cédula")),
-  correo: v.pipe(v.string(), v.trim(), v.email("Correo inválido")),
+  nombre: v.pipe(
+    v.string(),
+    v.trim(),
+    v.minLength(1, "Ingrese el nombre completo"),
+    v.maxLength(160, "Máximo 160 caracteres"),
+    v.check(esNombrePersona, "Ingrese un nombre válido, sin números"),
+  ),
+  cedula: v.pipe(
+    v.string(),
+    v.trim(),
+    v.minLength(1, "Ingrese la cédula"),
+    v.check(esCedulaEcuatoriana, "Cédula ecuatoriana inválida"),
+  ),
+  correo: correoObligatorio,
   cargo: v.pipe(v.string(), v.trim()),
   roles: v.array(v.string()),
 });
@@ -132,6 +145,7 @@ function NuevoUsuario({ roles }: { roles: RolAcceso[] }) {
   const [creado, setCreado] = useState<string | null>(null);
   const form = useForm<DatosUsuario>({
     resolver: valibotResolver(EsquemaUsuario),
+    criteriaMode: "all",
     defaultValues: { nombre: "", cedula: "", correo: "", cargo: "", roles: [] },
   });
   const crear = useMutation({
@@ -153,7 +167,7 @@ function NuevoUsuario({ roles }: { roles: RolAcceso[] }) {
           <Input {...form.register("nombre")} aria-invalid={!!e.nombre} />
         </Campo>
         <Campo etiqueta="Cédula" error={e.cedula?.message}>
-          <Input {...form.register("cedula")} aria-invalid={!!e.cedula} inputMode="numeric" />
+          <Input {...form.register("cedula")} aria-invalid={!!e.cedula} inputMode="numeric" maxLength={10} />
         </Campo>
         <Campo etiqueta="Correo" error={e.correo?.message}>
           <Input
@@ -194,6 +208,7 @@ type DatosEdicion = v.InferOutput<typeof EsquemaEdicion>;
 function EditarUsuario({ usuario, alTerminar }: { usuario: UsuarioAcceso; alTerminar: () => void }) {
   const form = useForm<DatosEdicion>({
     resolver: valibotResolver(EsquemaEdicion),
+    criteriaMode: "all",
     defaultValues: { nombre: usuario.nombre, cedula: usuario.cedula, correo: usuario.correo, cargo: usuario.cargo },
   });
   const guardar = useMutation({
@@ -207,7 +222,7 @@ function EditarUsuario({ usuario, alTerminar }: { usuario: UsuarioAcceso; alTerm
         <Input {...form.register("nombre")} aria-invalid={!!e.nombre} />
       </Campo>
       <Campo etiqueta="Cédula" error={e.cedula?.message}>
-        <Input {...form.register("cedula")} aria-invalid={!!e.cedula} />
+        <Input {...form.register("cedula")} aria-invalid={!!e.cedula} inputMode="numeric" maxLength={10} />
       </Campo>
       <Campo etiqueta="Correo" error={e.correo?.message}>
         <Input type="email" {...form.register("correo")} aria-invalid={!!e.correo} />
@@ -231,7 +246,8 @@ function EditarUsuario({ usuario, alTerminar }: { usuario: UsuarioAcceso; alTerm
 function CambiarEstado({ usuario, alTerminar }: { usuario: UsuarioAcceso; alTerminar: () => void }) {
   const [motivo, setMotivo] = useState("");
   const cambiar = useMutation({
-    mutationFn: () => api.post(`/accesos/usuarios/${usuario.id}/estado`, { activo: !usuario.activo, motivo }),
+    mutationFn: () =>
+      api.post(`/accesos/usuarios/${usuario.id}/estado`, { activo: !usuario.activo, motivo: motivo.trim() }),
     onSuccess: alTerminar,
   });
   return (
@@ -242,7 +258,7 @@ function CambiarEstado({ usuario, alTerminar }: { usuario: UsuarioAcceso; alTerm
         cambiar.mutate();
       }}
     >
-      <Campo etiqueta="Motivo" error={motivo.trim() ? undefined : "El motivo es obligatorio"}>
+      <Campo etiqueta="Motivo" error={errorMotivo(motivo)}>
         <Textarea value={motivo} onChange={(ev) => setMotivo(ev.target.value)} required />
       </Campo>
       {cambiar.error && <Aviso tono="no">{mensajeDeError(cambiar.error)}</Aviso>}
@@ -253,7 +269,7 @@ function CambiarEstado({ usuario, alTerminar }: { usuario: UsuarioAcceso; alTerm
         <Button
           type="submit"
           variant={usuario.activo ? "destructive" : "default"}
-          disabled={!motivo.trim() || cambiar.isPending}
+          disabled={!!errorMotivo(motivo) || cambiar.isPending}
         >
           {usuario.activo ? "Desactivar" : "Activar"}
         </Button>

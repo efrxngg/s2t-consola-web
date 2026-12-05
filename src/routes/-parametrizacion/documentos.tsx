@@ -99,7 +99,12 @@ const Esquema = v.object({
   obligatorio: v.boolean(),
   soloInternacional: v.boolean(),
   conVencimiento: v.boolean(),
-  diasAlerta: v.pipe(v.string(), v.trim(), v.regex(/^\d+$/, "Días enteros, 0 o más")),
+  diasAlerta: v.pipe(
+    v.string(),
+    v.trim(),
+    v.regex(/^\d+$/, "Días enteros, 0 o más"),
+    v.check((s) => Number(s) <= 365, "Máximo 365 días"),
+  ),
 });
 type Datos = v.InferOutput<typeof Esquema>;
 
@@ -114,6 +119,7 @@ function FormularioTipoDocumento({
 }) {
   const form = useForm<Datos>({
     resolver: valibotResolver(Esquema),
+    criteriaMode: "all",
     defaultValues: {
       nombre: tipo?.nombre ?? "",
       obligatorio: tipo?.obligatorio ?? true,

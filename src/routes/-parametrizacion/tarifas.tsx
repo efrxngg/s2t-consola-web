@@ -10,7 +10,9 @@ import { Aviso, Campo, Cargando } from "@/components/comunes";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
+import { fechaOpcional } from "@/lib/esquemas";
 import { aDecimal, fecha, fechaHora, hoyEcuador, monto, SERVICIOS, usd } from "@/lib/formato";
+import { esFechaReal } from "@/lib/validaciones";
 import { DialogoFormulario, Seccion, Subpestanas, useAccion } from "./comun";
 import type { CambioTarifa, Impuesto, MatrizTarifas, Tarifa } from "./tipos";
 
@@ -127,12 +129,17 @@ const EsquemaTarifa = v.pipe(
         const n = aDecimal(s);
         return n != null && /^\d+(\.\d{1,2})?$/.test(n) && Number(n) > 0;
       }, "Valor mayor que cero, con hasta dos decimales"),
+      v.check((s) => Number(aDecimal(s)) <= 1000000, "El valor no puede superar 1.000.000"),
     ),
-    vigenciaDesde: v.pipe(v.string(), v.isoDate("Fecha obligatoria")),
-    vigenciaHasta: v.string(),
+    vigenciaDesde: v.pipe(v.string(), v.minLength(1, "Fecha obligatoria"), v.check(esFechaReal, "Fecha inválida")),
+    vigenciaHasta: fechaOpcional,
   }),
   v.forward(
-    v.check((d) => !d.vigenciaHasta || d.vigenciaHasta >= d.vigenciaDesde, "Termina antes de empezar"),
+    v.partialCheck(
+      [["vigenciaHasta"], ["vigenciaDesde"]],
+      (d) => !d.vigenciaHasta || d.vigenciaHasta >= d.vigenciaDesde,
+      "Termina antes de empezar",
+    ),
     ["vigenciaHasta"],
   ),
 );
@@ -141,6 +148,7 @@ type DatosTarifa = v.InferOutput<typeof EsquemaTarifa>;
 function DialogoTarifa({ celda, editable, alCerrar }: { celda: Celda; editable: boolean; alCerrar: () => void }) {
   const form = useForm<DatosTarifa>({
     resolver: valibotResolver(EsquemaTarifa),
+    criteriaMode: "all",
     defaultValues: {
       valor: celda.tarifa ? monto(celda.tarifa.valor) : "",
       vigenciaDesde: celda.tarifa?.vigenciaDesde ?? hoyEcuador(),

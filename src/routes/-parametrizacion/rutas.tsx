@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
+import { fechaOpcional, rango } from "@/lib/esquemas";
 import { aDecimal, cantidad, fecha, hoyEcuador, SERVICIOS } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import {
@@ -199,43 +200,60 @@ const Esquema = v.pipe(
     destino: v.string(),
     servicio: v.nullable(v.picklist(["NACIONAL", "INTERNACIONAL"])),
     operacion: v.picklist(["PROPIA", "SUBCONTRATADA", "MIXTA"]),
-    distanciaKm: enteroOpcional,
-    transitoDias: enteroOpcional,
-    paradas: enteroOpcional,
+    distanciaKm: v.pipe(enteroOpcional, rango({ min: 1, max: 10000, entero: true }, "La distancia")),
+    transitoDias: v.pipe(enteroOpcional, rango({ min: 0, max: 60, entero: true }, "El tránsito")),
+    paradas: v.pipe(enteroOpcional, rango({ min: 0, max: 50, entero: true }, "Las paradas")),
     uso: v.picklist(["UNICO", "VIGENCIA", "PERMANENTE"]),
-    vigenciaDesde: v.string(),
-    vigenciaHasta: v.string(),
+    vigenciaDesde: fechaOpcional,
+    vigenciaHasta: fechaOpcional,
     // Solo al proponer el recorrido de una ruta especial: el equipo y el flete.
     proponiendo: v.boolean(),
     tipoVehiculoId: v.string(),
     valorFlete: v.string(),
   }),
   v.forward(
-    v.check((d) => !d.proponiendo || !!d.tipoVehiculoId, "Elija el equipo"),
+    v.partialCheck(
+      [["proponiendo"], ["tipoVehiculoId"]],
+      (d) => !d.proponiendo || !!d.tipoVehiculoId,
+      "Elija el equipo",
+    ),
     ["tipoVehiculoId"],
   ),
   v.forward(
-    v.check((d) => !d.proponiendo || Number(aDecimal(d.valorFlete) ?? 0) > 0, "Indique el flete en dólares"),
+    v.partialCheck(
+      [["proponiendo"], ["valorFlete"]],
+      (d) => !d.proponiendo || Number(aDecimal(d.valorFlete) ?? 0) > 0,
+      "Indique el flete en dólares",
+    ),
     ["valorFlete"],
   ),
   v.forward(
-    v.check((d) => d.origenId != null, "Elija el origen de la lista de localidades"),
+    v.partialCheck([["origenId"]], (d) => d.origenId != null, "Elija el origen de la lista de localidades"),
     ["origen"],
   ),
   v.forward(
-    v.check((d) => d.destinoId != null, "Elija el destino de la lista de localidades"),
+    v.partialCheck([["destinoId"]], (d) => d.destinoId != null, "Elija el destino de la lista de localidades"),
     ["destino"],
   ),
   v.forward(
-    v.check((d) => d.origenId == null || d.origenId !== d.destinoId, "El destino debe ser otra ciudad"),
+    v.partialCheck(
+      [["origenId"], ["destinoId"]],
+      (d) => d.origenId == null || d.origenId !== d.destinoId,
+      "El origen y el destino no pueden ser el mismo",
+    ),
     ["destino"],
   ),
   v.forward(
-    v.check((d) => d.uso !== "VIGENCIA" || !!d.vigenciaHasta, "Indique hasta cuándo vale"),
+    v.partialCheck(
+      [["uso"], ["vigenciaHasta"]],
+      (d) => d.uso !== "VIGENCIA" || !!d.vigenciaHasta,
+      "Indique hasta cuándo vale",
+    ),
     ["vigenciaHasta"],
   ),
   v.forward(
-    v.check(
+    v.partialCheck(
+      [["vigenciaDesde"], ["vigenciaHasta"]],
       (d) => !d.vigenciaDesde || !d.vigenciaHasta || d.vigenciaDesde <= d.vigenciaHasta,
       "Termina antes de empezar",
     ),
@@ -309,6 +327,7 @@ export function FormularioRuta({
   const d0 = proponer ? (porId(previa?.destinoId) ?? delCatalogo(lista, proponer.destino.texto)) : undefined;
   const form = useForm<Datos>({
     resolver: valibotResolver(Esquema),
+    criteriaMode: "all",
     defaultValues: proponer
       ? {
           origenId: o0?.id ?? null,

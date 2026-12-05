@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
+import { conLetras } from "@/lib/esquemas";
 import { cn } from "@/lib/utils";
 import { BotonEstado, DialogoFormulario, EstadoActivo, obligatorio, Seccion, useAccion, Vacio } from "./comun";
 
@@ -281,15 +282,19 @@ const aNumero = (x: string) => (x.trim() ? Number(x.trim().replace(",", ".")) : 
 
 const Esquema = v.pipe(
   v.object({
-    ciudad: obligatorio(80),
-    provincia: obligatorio(80),
-    pais: obligatorio(60),
+    ciudad: v.pipe(obligatorio(80), conLetras("La ciudad debe contener letras")),
+    provincia: v.pipe(obligatorio(80), conLetras("La provincia debe contener letras")),
+    pais: v.pipe(obligatorio(60), conLetras("El país debe contener letras")),
     tipo: v.picklist(["CIUDAD", "FRONTERA"]),
     latitud: coordenada(-90, 90, "Latitud"),
     longitud: coordenada(-180, 180, "Longitud"),
   }),
   v.forward(
-    v.check((d) => !d.latitud.trim() === !d.longitud.trim(), "Indique latitud y longitud, o ninguna"),
+    v.partialCheck(
+      [["latitud"], ["longitud"]],
+      (d) => !d.latitud.trim() === !d.longitud.trim(),
+      "Indique latitud y longitud juntas",
+    ),
     ["longitud"],
   ),
 );
@@ -315,6 +320,7 @@ export function FormularioLocalidad({
 }) {
   const form = useForm<Datos>({
     resolver: valibotResolver(Esquema),
+    criteriaMode: "all",
     defaultValues: {
       ciudad: localidad?.ciudad ?? "",
       provincia: localidad?.provincia ?? "",

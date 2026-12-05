@@ -116,8 +116,10 @@ export function TablaAuditoria({
 
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries({ dominio, entidad, usuarioId, desde, hasta })) if (v) params.set(k, v);
+  const errorRango = desde && hasta && desde > hasta ? "«Desde» no puede ser posterior a «Hasta»" : undefined;
   const consulta = useQuery({
     queryKey: ["auditoria", ruta, params.toString()],
+    enabled: !errorRango,
     queryFn: () => api.get<FilaAuditoria[]>(`${ruta}${params.size ? `?${params}` : ""}`),
     placeholderData: (previo) => previo,
   });
@@ -165,8 +167,14 @@ export function TablaAuditoria({
           <Campo etiqueta="Desde">
             <Input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} />
           </Campo>
-          <Campo etiqueta="Hasta">
-            <Input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} />
+          <Campo etiqueta="Hasta" error={errorRango}>
+            <Input
+              type="date"
+              value={hasta}
+              min={desde || undefined}
+              onChange={(e) => setHasta(e.target.value)}
+              aria-invalid={!!errorRango}
+            />
           </Campo>
         </div>
       </div>

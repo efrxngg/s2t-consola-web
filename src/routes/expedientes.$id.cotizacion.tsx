@@ -22,8 +22,10 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
+import { errorMotivo, errorNumero, MENSAJE_MOTIVO } from "@/lib/esquemas";
 import { aDecimal, cantidad, fecha, fechaHora, hoyEcuador, monto, SERVICIOS, toneladas, usd } from "@/lib/formato";
 import { cn } from "@/lib/utils";
+import { esFechaReal, normalizarTexto, tieneLetras } from "@/lib/validaciones";
 import { useExpedienteActual } from "./-expediente/datos";
 import { VistaImprimible } from "./-expediente/VistaImprimible";
 import { FormularioRuta } from "./-parametrizacion/rutas";
@@ -183,6 +185,46 @@ function aCuerpo(b: Borrador, servicio: Expediente["solicitud"]["servicio"]) {
   };
 }
 
+type ErroresBorrador = {
+  valorAjustado?: string;
+  vigenciaDias?: string;
+  destinoEspecial?: string;
+  lineas: Record<number, { descripcion?: string; cantidad?: string; valorUnitario?: string }>;
+  hay: boolean;
+};
+
+/** Un rubro sin valor unitario es solo una guía y no se valida; con valor, todo el rubro debe ser coherente. */
+function validarBorrador(b: Borrador): ErroresBorrador {
+  const errores: ErroresBorrador = { lineas: {}, hay: false };
+  if (b.valorAjustado.trim()) errores.valorAjustado = errorNumero(b.valorAjustado, { mayorQue: 0 }, "El valor");
+  if (b.vigenciaDias.trim() && !(/^[0-9]+$/.test(b.vigenciaDias.trim()) && Number(b.vigenciaDias) >= 1)) {
+    errores.vigenciaDias = "Indique un número entero de días, 1 o más";
+  }
+  if (
+    b.especial &&
+    b.especialOrigen.trim() &&
+    normalizarTexto(b.especialOrigen) === normalizarTexto(b.especialDestino)
+  ) {
+    errores.destinoEspecial = "El origen y el destino no pueden ser el mismo";
+  }
+  for (const l of b.lineas) {
+    if (!l.valorUnitario.trim()) continue;
+    const e: ErroresBorrador["lineas"][number] = {
+      descripcion: tieneLetras(l.descripcion) ? undefined : "Describa el rubro",
+      cantidad: l.cantidad.trim() ? errorNumero(l.cantidad, { mayorQue: 0 }, "La cantidad") : "Indique la cantidad",
+      valorUnitario: errorNumero(l.valorUnitario, { min: 0 }, "El valor"),
+    };
+    if (e.descripcion || e.cantidad || e.valorUnitario) errores.lineas[l.clave] = e;
+  }
+  errores.hay = !!(
+    errores.valorAjustado ||
+    errores.vigenciaDias ||
+    errores.destinoEspecial ||
+    Object.keys(errores.lineas).length
+  );
+  return errores;
+}
+
 function useDiferido<T>(valor: T, ms = 350) {
   const [diferido, setDiferido] = useState(valor);
   useEffect(() => {
@@ -190,6 +232,14 @@ function useDiferido<T>(valor: T, ms = 350) {
     return () => clearTimeout(t);
   }, [valor, ms]);
   return diferido;
+}
+
+function ErrorCampo({ texto }: { texto?: string }) {
+  return texto ? (
+    <p role="alert" className="mt-1 text-left text-xs text-destructive">
+      {texto}
+    </p>
+  ) : null;
 }
 
 function PasoCotizacion() {
@@ -203,6 +253,8 @@ function PasoCotizacion() {
   // Con la ruta de la solicitud a la vista, las demás se muestran solo al pedir «Cambiar ruta».
   const [otraRuta, setOtraRuta] = useState(false);
   const cambiar = (parcial: Partial<Borrador>) => setB((x) => ({ ...x, ...parcial }));
+  const errores = validarBorrador(b);
+  const hayErrores = editable && errores.hay;
 
   // Las que se cotizan hoy, más el recorrido de un solo uso de este expediente si lo tiene.
   const rutas = useQuery({
@@ -253,7 +305,7 @@ function PasoCotizacion() {
   const calculo = useQuery({
     queryKey: ["calculo", exp.id, cuerpo],
     queryFn: () => api.post<CalculoCotizacion>(`/expedientes/${exp.id}/cotizacion/calculo`, diferido),
-    enabled: editable && !!diferidoListo,
+    enabled: editable && !!diferidoListo && !errores.hay,
     placeholderData: (previo) => previo,
   });
 
@@ -461,6 +513,7 @@ function PasoCotizacion() {
                     localidades={listaLocalidades}
                     permitirTexto
                     elegirEnMapa
+                    error={errores.destinoEspecial}
                   />
                   {exp.solicitud.servicio === "INTERNACIONAL" && (
                     <SelectorLocalidad
@@ -611,10 +664,12 @@ function PasoCotizacion() {
                       placeholder={r?.valorPropuesto ? local(r.valorPropuesto) : "[valor]"}
                       value={b.valorAjustado}
                       onChange={(e) => cambiar({ valorAjustado: e.target.value })}
+                      aria-invalid={!!errores.valorAjustado}
                     />
                   ) : (
                     monto(total?.flete)
                   )}
+                  <ErrorCampo texto={errores.valorAjustado} />
                 </Td>
                 <Td className="text-right font-medium">{monto(total?.flete)}</Td>
                 {editable && <Td />}
@@ -633,7 +688,9 @@ function PasoCotizacion() {
                               lineas: b.lineas.map((x) => (x === l ? { ...x, descripcion: e.target.value } : x)),
                             })
                           }
+                          aria-invalid={!!errores.lineas[l.clave]?.descripcion}
                         />
+                        <ErrorCampo texto={errores.lineas[l.clave]?.descripcion} />
                       </Td>
                       <Td>
                         <Input
@@ -644,7 +701,9 @@ function PasoCotizacion() {
                           onChange={(e) =>
                             cambiar({ lineas: b.lineas.map((x) => (x === l ? { ...x, cantidad: e.target.value } : x)) })
                           }
+                          aria-invalid={!!errores.lineas[l.clave]?.cantidad}
                         />
+                        <ErrorCampo texto={errores.lineas[l.clave]?.cantidad} />
                       </Td>
                       <Td>
                         <Input
@@ -657,7 +716,9 @@ function PasoCotizacion() {
                               lineas: b.lineas.map((x) => (x === l ? { ...x, valorUnitario: e.target.value } : x)),
                             })
                           }
+                          aria-invalid={!!errores.lineas[l.clave]?.valorUnitario}
                         />
+                        <ErrorCampo texto={errores.lineas[l.clave]?.valorUnitario} />
                       </Td>
                       <Td className="text-right">{monto(r?.calculo.lineas[i]?.total)}</Td>
                       <Td>
@@ -757,10 +818,12 @@ function PasoCotizacion() {
               <Campo
                 etiqueta="Vigencia (días calendario)"
                 ayuda={editable && r ? `Hasta ${r.vigencia.maxima} días (${r.vigencia.motivo})` : undefined}
+                error={editable ? errores.vigenciaDias : undefined}
               >
                 <Input
                   inputMode="numeric"
                   disabled={!editable}
+                  aria-invalid={editable && !!errores.vigenciaDias}
                   value={editable ? b.vigenciaDias : (c?.vigenciaDias ?? "")}
                   onChange={(e) => cambiar({ vigenciaDias: e.target.value })}
                 />
@@ -847,13 +910,14 @@ function PasoCotizacion() {
 
         {editable && (
           <Card className="flex flex-col gap-2">
-            <Button disabled={!listo || guardar.isPending} onClick={() => guardar.mutate()}>
+            <Button disabled={!listo || hayErrores || guardar.isPending} onClick={() => guardar.mutate()}>
               {guardar.isPending ? "Guardando…" : c ? "Guardar cambios" : "Guardar cotización"}
             </Button>
             {exp.acciones.enviarCotizacion || (!c && exp.acciones.cotizar) ? (
               <Button
                 variant="accent"
                 disabled={
+                  hayErrores ||
                   b.condicionPagoId == null ||
                   (!c || sinCambiosGuardados ? !listo || enviar.isPending : enviar.isPending)
                 }
@@ -1080,6 +1144,18 @@ function DialogoAprobarRecorrido({ exp, nota, alCerrar }: { exp: Expediente; not
   const [desde, setDesde] = useState(hoyEcuador());
   const [hasta, setHasta] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const errorDesde = uso !== "VIGENCIA" || (desde && esFechaReal(desde)) ? undefined : "Indique una fecha válida";
+  const errorHasta =
+    uso !== "VIGENCIA"
+      ? undefined
+      : !hasta
+        ? "Indique hasta cuándo vale el recorrido"
+        : !esFechaReal(hasta)
+          ? "Indique una fecha válida"
+          : desde && esFechaReal(desde) && hasta < desde
+            ? "La fecha final no puede ser anterior a la inicial"
+            : undefined;
+  const errorVigencia = errorDesde ?? errorHasta;
   const aprobar = useMutation({
     mutationFn: () =>
       api.post(`/expedientes/${exp.id}/cotizacion/valor-manual`, {
@@ -1125,8 +1201,8 @@ function DialogoAprobarRecorrido({ exp, nota, alCerrar }: { exp: Expediente; not
           className="mt-5 flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (uso === "VIGENCIA" && !hasta) {
-              setError("Indique hasta cuándo vale el recorrido");
+            if (errorVigencia) {
+              setError(errorVigencia);
               return;
             }
             aprobar.mutate();
@@ -1160,11 +1236,22 @@ function DialogoAprobarRecorrido({ exp, nota, alCerrar }: { exp: Expediente; not
           </fieldset>
           {uso === "VIGENCIA" && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo etiqueta="Vigente desde">
-                <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
+              <Campo etiqueta="Vigente desde" error={errorDesde}>
+                <Input
+                  type="date"
+                  value={desde}
+                  onChange={(e) => setDesde(e.target.value)}
+                  aria-invalid={!!errorDesde}
+                />
               </Campo>
-              <Campo etiqueta="Vigente hasta">
-                <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+              <Campo etiqueta="Vigente hasta" error={hasta ? errorHasta : undefined}>
+                <Input
+                  type="date"
+                  value={hasta}
+                  min={desde || undefined}
+                  onChange={(e) => setHasta(e.target.value)}
+                  aria-invalid={!!errorHasta}
+                />
               </Campo>
             </div>
           )}
@@ -1188,7 +1275,7 @@ function AprobacionManual({ exp, requiere }: { exp: Expediente; requiere: boolea
   const [nota, setNota] = useState("");
   const [aprobando, setAprobando] = useState(false);
   const devolver = useMutation({
-    mutationFn: () => api.post(`/expedientes/${exp.id}/cotizacion/recorrido/devolucion`, { motivo: nota }),
+    mutationFn: () => api.post(`/expedientes/${exp.id}/cotizacion/recorrido/devolucion`, { motivo: nota.trim() }),
     onError: (e) => setError(mensajeDeError(e)),
     onSuccess: () => {
       setError(null);
@@ -1196,9 +1283,13 @@ function AprobacionManual({ exp, requiere }: { exp: Expediente; requiere: boolea
     },
   });
   const [error, setError] = useState<string | null>(null);
+  const exigirNota = (accion: () => void, que: string) => {
+    if (errorMotivo(nota)) return setError(`${que}: ${MENSAJE_MOTIVO.toLowerCase()}`);
+    accion();
+  };
   const decidir = useMutation({
     mutationFn: (aprobado: boolean) =>
-      api.post(`/expedientes/${exp.id}/cotizacion/valor-manual`, { aprobado, nota: nota || null }),
+      api.post(`/expedientes/${exp.id}/cotizacion/valor-manual`, { aprobado, nota: nota.trim() || null }),
     onError: (e) => setError(mensajeDeError(e)),
     onSuccess: () => setError(null),
   });
@@ -1258,15 +1349,18 @@ function AprobacionManual({ exp, requiere }: { exp: Expediente; requiere: boolea
                 size="sm"
                 variant="outline"
                 title="Devuelve el recorrido a Operaciones con la nota"
-                onClick={() =>
-                  nota.trim() ? devolver.mutate() : setError("Escriba en la nota qué debe corregir Operaciones")
-                }
+                onClick={() => exigirNota(() => devolver.mutate(), "Nota para Operaciones")}
                 disabled={devolver.isPending}
               >
                 Devolver
               </Button>
             )}
-            <Button size="sm" variant="outline" onClick={() => decidir.mutate(false)} disabled={decidir.isPending}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => exigirNota(() => decidir.mutate(false), "Nota del rechazo")}
+              disabled={decidir.isPending}
+            >
               <XIcon aria-hidden /> Rechazar
             </Button>
           </div>

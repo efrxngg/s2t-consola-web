@@ -14,7 +14,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input, Textarea } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { errorMotivo } from "@/lib/esquemas";
 import { aDecimal, fecha, hoyEcuador } from "@/lib/formato";
+import { esFechaReal } from "@/lib/validaciones";
 import type { DocumentoDelTitular, EstadoCalificacion, EstadoDocumento, ResumenDocumentos } from "./tipos";
 
 // ---------- Validación de formularios (todo llega como texto y se convierte al enviar) ----------
@@ -260,10 +262,10 @@ export function BotonEstado({ ruta, activo, nombre }: { ruta: string; activo: bo
         textoGuardar={activo ? "Desactivar" : "Activar"}
         onSubmit={(e) => {
           e.preventDefault();
-          if (motivo.trim()) accion.ejecutar(motivo.trim());
+          if (!errorMotivo(motivo)) accion.ejecutar(motivo.trim());
         }}
       >
-        <Campo etiqueta="Motivo" error={motivo.trim() ? undefined : "El motivo es obligatorio"}>
+        <Campo etiqueta="Motivo" error={errorMotivo(motivo)}>
           <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} autoFocus />
         </Campo>
       </DialogoFormulario>
@@ -426,7 +428,14 @@ function FilaEdicionDocumento({
       }),
     alTerminar,
   );
-  const faltaFecha = doc.tipo.conVencimiento && !vence;
+  const errorFecha = !doc.tipo.conVencimiento
+    ? undefined
+    : !vence
+      ? "Indique la fecha"
+      : esFechaReal(vence)
+        ? undefined
+        : "Fecha inválida";
+  const faltaFecha = !!errorFecha;
   return (
     <tr className="bg-muted/60">
       <Td>{doc.tipo.nombre}</Td>
@@ -440,15 +449,18 @@ function FilaEdicionDocumento({
       </Td>
       <Td>
         {doc.tipo.conVencimiento ? (
-          <Input
-            type="date"
-            aria-label={`Vencimiento de ${doc.tipo.nombre}`}
-            min={hoyEcuador()}
-            value={vence}
-            onChange={(e) => setVence(e.target.value)}
-            aria-invalid={faltaFecha}
-            className="h-9"
-          />
+          <>
+            <Input
+              type="date"
+              aria-label={`Vencimiento de ${doc.tipo.nombre}`}
+              min={hoyEcuador()}
+              value={vence}
+              onChange={(e) => setVence(e.target.value)}
+              aria-invalid={faltaFecha}
+              className="h-9"
+            />
+            {errorFecha && <p className="mt-1 text-xs text-destructive">{errorFecha}</p>}
+          </>
         ) : (
           "No vence"
         )}

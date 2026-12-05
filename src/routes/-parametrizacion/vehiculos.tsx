@@ -12,7 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
+import { rango } from "@/lib/esquemas";
 import { aDecimal, cantidad, fechaHora, toneladas } from "@/lib/formato";
+import { esAnioVehiculo, esNumeroContenedor, esPlaca, esVin, tieneLetras } from "@/lib/validaciones";
 import {
   BotonDocumentos,
   BotonEstado,
@@ -140,10 +142,10 @@ function TablaTipos({ editable }: { editable: boolean }) {
 }
 
 const EsquemaTipo = v.object({
-  nombre: obligatorio(120),
-  carroceria: obligatorio(80),
-  capacidadKg: medidaOpcional,
-  volumenM3: medidaOpcional,
+  nombre: v.pipe(obligatorio(120), v.check(tieneLetras, "El nombre debe contener letras")),
+  carroceria: v.pipe(obligatorio(80), v.check(tieneLetras, "La carrocería debe contener letras")),
+  capacidadKg: v.pipe(medidaOpcional, rango({ mayorQue: 0, max: 100000 }, "La capacidad")),
+  volumenM3: v.pipe(medidaOpcional, rango({ mayorQue: 0, max: 200 }, "El volumen")),
   clasesPermitidas: v.pipe(v.array(v.string()), v.minLength(1, "Elija al menos una clase de carga")),
   habilitableInternacional: v.boolean(),
 });
@@ -160,6 +162,7 @@ function FormularioTipo({
 }) {
   const form = useForm<DatosTipo>({
     resolver: valibotResolver(EsquemaTipo),
+    criteriaMode: "all",
     defaultValues: {
       nombre: tipo?.nombre ?? "",
       carroceria: tipo?.carroceria ?? "",
@@ -322,38 +325,80 @@ function TablaUnidades({ editable }: { editable: boolean }) {
   );
 }
 
-const anioOpcional = v.pipe(v.string(), v.trim(), v.regex(/^(\d{4})?$/, "Año de 4 dígitos"));
+const anioOpcional = v.pipe(
+  v.string(),
+  v.trim(),
+  v.regex(/^(\d{4})?$/, "Año de 4 dígitos"),
+  v.check((s) => s === "" || esAnioVehiculo(s), `Año entre 1950 y ${new Date().getFullYear() + 1}`),
+);
 
-const EsquemaUnidad = v.object({
+const MENSAJE_PLACA =
+  "Placa inválida: tres letras y 3 o 4 dígitos (ABC-1234); si es de otro país, 4 a 10 caracteres con algún dígito";
+
+const EsquemaUnidadBase = v.object({
   // Tracto camión
-  placaTracto: obligatorio(12),
+  placaTracto: v.pipe(obligatorio(12), v.toUpperCase()),
   marca: opcional(80),
   modelo: opcional(80),
   anio: anioOpcional,
   color: opcional(40),
-  vin: opcional(30),
+  vin: v.pipe(
+    opcional(30),
+    v.toUpperCase(),
+    v.check((s) => s === "" || esVin(s), "VIN inválido: 17 caracteres (letras y números, sin I, O ni Q)"),
+  ),
   paisMatricula: opcional(40),
   // Remolque o semirremolque
-  placaRemolque: opcional(12),
+  placaRemolque: v.pipe(opcional(12), v.toUpperCase()),
   remolqueMarca: opcional(80),
   remolqueTipo: opcional(80),
   remolqueAnio: anioOpcional,
   remolquePais: opcional(40),
   remolqueHabilitacion: opcional(40),
   // Contenedor, si aplica
-  contenedorNumero: opcional(20),
+  contenedorNumero: v.pipe(
+    opcional(20),
+    v.toUpperCase(),
+    v.check(
+      (s) => s === "" || esNumeroContenedor(s),
+      "Contenedor inválido: 4 letras (la cuarta U, J o Z) y 7 dígitos, p. ej. MSKU1234567",
+    ),
+  ),
   contenedorTipo: opcional(40),
-  contenedorTaraKg: medidaOpcional,
+  contenedorTaraKg: v.pipe(medidaOpcional, rango({ mayorQue: 0, max: 40000 }, "La tara")),
   contenedorCapacidad: opcional(40),
   contenedorSello: opcional(40),
   // Datos para la verificación
   tipoVehiculoId: v.string(),
   transportistaId: v.pipe(v.string(), v.minLength(1, "Elija el transportista")),
-  capacidadKg: medidaOpcional,
-  volumenM3: medidaOpcional,
+  capacidadKg: v.pipe(medidaOpcional, rango({ mayorQue: 0, max: 100000 }, "La capacidad")),
+  volumenM3: v.pipe(medidaOpcional, rango({ mayorQue: 0, max: 200 }, "El volumen")),
   habilitacionCan: opcional(40),
   gps: v.picklist(["", "ACTIVO", "INACTIVO"]),
 });
+const EsquemaUnidad = v.pipe(
+  EsquemaUnidadBase,
+  v.forward(
+    v.partialCheck([["placaTracto"], ["paisMatricula"]], (d) => esPlaca(d.placaTracto, d.paisMatricula), MENSAJE_PLACA),
+    ["placaTracto"],
+  ),
+  v.forward(
+    v.partialCheck(
+      [["placaRemolque"], ["remolquePais"]],
+      (d) => d.placaRemolque === "" || esPlaca(d.placaRemolque, d.remolquePais),
+      MENSAJE_PLACA,
+    ),
+    ["placaRemolque"],
+  ),
+  v.forward(
+    v.partialCheck(
+      [["placaRemolque"], ["placaTracto"]],
+      (d) => d.placaRemolque === "" || d.placaRemolque.replace(/-/g, "") !== d.placaTracto.replace(/-/g, ""),
+      "El remolque no puede tener la misma placa que el tracto",
+    ),
+    ["placaRemolque"],
+  ),
+);
 type DatosUnidad = v.InferOutput<typeof EsquemaUnidad>;
 
 const TEXTOS_UNIDAD = [
@@ -386,6 +431,7 @@ function FormularioUnidad({ unidad, alCerrar }: { unidad: Unidad | null; alCerra
   const transportistas = useTransportistas();
   const form = useForm<DatosUnidad>({
     resolver: valibotResolver(EsquemaUnidad),
+    criteriaMode: "all",
     defaultValues: {
       ...Object.fromEntries(TEXTOS_UNIDAD.map((k) => [k, unidad?.[k] ?? ""])),
       tipoVehiculoId: unidad?.tipoVehiculoId?.toString() ?? "",
