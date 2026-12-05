@@ -57,13 +57,13 @@ const DEL_RECORRIDO = new Set(["origen", "destino", "parada", "frontera"]);
 /** Mapa de OpenStreetMap con Leaflet. Se carga diferido desde ./index (MapaDiferido). */
 export default function Mapa({ puntos, recorrido, alElegir, alElegirPunto, leyenda, etiqueta, className }: PropsMapa) {
   return (
-    <div className={cn("relative h-80 w-full", className)}>
+    // MapContainer solo reenvía className, id y style: la etiqueta accesible va en el contenedor (section con nombre = región).
+    <section aria-label={etiqueta} className={cn("relative h-80 w-full", className)}>
       <MapContainer
         center={CENTRO_INICIAL}
         zoom={6}
         scrollWheelZoom
         className={cn("size-full rounded-md border", alElegir && "cursor-crosshair")}
-        aria-label={etiqueta}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -109,7 +109,7 @@ export default function Mapa({ puntos, recorrido, alElegir, alElegirPunto, leyen
         {alElegir && <Clics alElegir={alElegir} />}
       </MapContainer>
       {leyenda && <Leyenda puntos={puntos} />}
-    </div>
+    </section>
   );
 }
 
