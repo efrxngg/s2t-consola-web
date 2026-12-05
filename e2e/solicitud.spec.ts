@@ -157,6 +157,22 @@ test.describe("Nueva solicitud · validaciones", () => {
     await expect(page).toHaveURL(/\/solicitudes\/nueva$/);
   });
 
+  test("los campos numéricos no dejan escribir letras", async ({ page }) => {
+    const peso = page.getByLabel("Tonelaje (peso bruto, kg)");
+    await peso.pressSequentially("1a2.b500,c5");
+    await expect(peso).toHaveValue("12.500,5");
+
+    // Lo pegado se limpia y queda solo lo que corresponde.
+    const volumen = page.getByLabel("Volumen (m³)");
+    await volumen.fill("cuarenta 42 m³");
+    await expect(volumen).toHaveValue("42");
+
+    await page.getByRole("button", { name: "Nuevo", exact: true }).click();
+    const telefono = page.getByRole("textbox", { name: "Teléfono" });
+    await telefono.pressSequentially("+593 (99) abc123-4567");
+    await expect(telefono).toHaveValue("+593 (99) 123-4567");
+  });
+
   test("valida los datos del cliente nuevo", async ({ page }) => {
     await page.getByRole("button", { name: "Nuevo", exact: true }).click();
     await page.getByLabel("Razón social").fill("12345");

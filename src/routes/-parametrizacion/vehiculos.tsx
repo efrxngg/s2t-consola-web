@@ -480,11 +480,13 @@ function FormularioUnidad({ unidad, alCerrar }: { unidad: Unidad | null; alCerra
   const texto = (
     campo: (typeof TEXTOS_UNIDAD)[number],
     etiqueta: string,
-    extra: { mono?: boolean; ayuda?: string } = {},
+    extra: { mono?: boolean; ayuda?: string; modo?: "numeric" | "decimal"; largo?: number } = {},
   ) => (
     <Campo etiqueta={etiqueta} error={e[campo]?.message} ayuda={extra.ayuda}>
       <Input
         className={extra.mono ? "font-mono uppercase" : undefined}
+        inputMode={extra.modo}
+        maxLength={extra.largo}
         {...form.register(campo)}
         aria-invalid={!!e[campo]}
       />
@@ -507,7 +509,7 @@ function FormularioUnidad({ unidad, alCerrar }: { unidad: Unidad | null; alCerra
           {texto("placaTracto", "Placa", { mono: true })}
           {texto("marca", "Marca")}
           {texto("modelo", "Modelo")}
-          {texto("anio", "Año")}
+          {texto("anio", "Año", { modo: "numeric", largo: 4 })}
           {texto("color", "Color")}
           {texto("vin", "Número VIN", { mono: true })}
           {texto("paisMatricula", "País de matrícula")}
@@ -519,7 +521,7 @@ function FormularioUnidad({ unidad, alCerrar }: { unidad: Unidad | null; alCerra
           {texto("placaRemolque", "Placa", { mono: true })}
           {texto("remolqueMarca", "Marca")}
           {texto("remolqueTipo", "Tipo")}
-          {texto("remolqueAnio", "Año")}
+          {texto("remolqueAnio", "Año", { modo: "numeric", largo: 4 })}
           {texto("remolquePais", "País de matrícula")}
           {texto("remolqueHabilitacion", "Número de habilitación", { mono: true })}
         </div>
@@ -529,7 +531,7 @@ function FormularioUnidad({ unidad, alCerrar }: { unidad: Unidad | null; alCerra
         <div className="grid gap-4 sm:grid-cols-3">
           {texto("contenedorNumero", "Número de contenedor", { mono: true })}
           {texto("contenedorTipo", "Tipo")}
-          {texto("contenedorTaraKg", "Tara (kg)")}
+          {texto("contenedorTaraKg", "Tara (kg)", { modo: "decimal" })}
           {texto("contenedorCapacidad", "Capacidad")}
           {texto("contenedorSello", "Sello de seguridad N.º", { mono: true })}
         </div>
@@ -561,8 +563,8 @@ function FormularioUnidad({ unidad, alCerrar }: { unidad: Unidad | null; alCerra
                 ))}
             </Select>
           </Campo>
-          {texto("capacidadKg", "Capacidad real (kg)")}
-          {texto("volumenM3", "Volumen (m³)", { ayuda: "Vacío = el del tipo" })}
+          {texto("capacidadKg", "Capacidad real (kg)", { modo: "decimal" })}
+          {texto("volumenM3", "Volumen (m³)", { ayuda: "Vacío = el del tipo", modo: "decimal" })}
           {texto("habilitacionCan", "Habilitación CAN (CHEC / CRU)", { mono: true })}
           <Campo etiqueta="GPS">
             <Select {...form.register("gps")}>

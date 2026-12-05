@@ -506,11 +506,18 @@ export function FormularioLocalidad({
         />
         <div className="grid items-start gap-3 sm:grid-cols-[1fr_1fr_auto]">
           <Campo etiqueta="Latitud" error={e.latitud?.message}>
-            <Input inputMode="decimal" {...form.register("latitud")} placeholder="-0,9677" aria-invalid={!!e.latitud} />
+            <Input
+              inputMode="decimal"
+              negativo
+              {...form.register("latitud")}
+              placeholder="-0,9677"
+              aria-invalid={!!e.latitud}
+            />
           </Campo>
           <Campo etiqueta="Longitud" error={e.longitud?.message}>
             <Input
               inputMode="decimal"
+              negativo
               {...form.register("longitud")}
               placeholder="-80,7089"
               aria-invalid={!!e.longitud}
