@@ -2,6 +2,13 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.25.1] - 2026-12-05
+
+### Corregido
+
+- Los campos numéricos no dejan escribir letras: las cantidades enteras admiten solo dígitos; montos y medidas, dígitos, punto y coma (latitud y longitud, también el signo menos); los teléfonos, dígitos, espacio y + - ( ). Lo pegado se limpia.
+- Ficha de la unidad: año, tara del contenedor, capacidad y volumen se tratan como números (los años, hasta 4 cifras).
+
 ## [0.25.0] - 2026-12-05
 
 ### Añadido
