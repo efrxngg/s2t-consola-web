@@ -2,6 +2,24 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.25.0] - 2026-12-05
+
+### Añadido
+
+- Validaciones lógicas en todos los formularios, con los mismos mensajes que la API: cédula ecuatoriana con dígito verificador, RUC e identificación tributaria, teléfono, nombres sin números, fechas reales, placa según el país, año, VIN y contenedor, edad y experiencia del chofer, rangos de cantidades y porcentajes, motivos con al menos 5 caracteres.
+- Nueva solicitud: origen y destino distintos; la fecha de cargue no puede estar en el pasado ni a más de un año (al editar, solo si se cambia).
+- Pruebas en el navegador con Playwright (`bun run e2e:ui`): la solicitud de principio a fin, desde la nueva solicitud hasta la aprobación o el rechazo, con su propio stack y una base nueva.
+
+### Cambiado
+
+- Los formularios muestran todos los errores a la vez, no solo el primero.
+
+### Corregido
+
+- «3.100» se lee como 3100 (punto de millar); los números mal agrupados («2.743.39», «1,830.00») se rechazan en lugar de adivinarse.
+- Al guardar la edición de una solicitud, el expediente muestra los datos corregidos sin recargar.
+- El mapa lleva su etiqueta accesible («Mapa de …»).
+
 ## [0.24.1] - 2026-11-02
 
 ### Cambiado
