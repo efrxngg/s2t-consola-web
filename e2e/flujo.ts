@@ -1,6 +1,6 @@
 // Recorre el flujo del MVP contra el stack levantado (API + BFF), como lo haría la consola:
 // Comercial registra y cotiza, Operaciones verifica y aprueba, y se prueban los bloqueos.
-// Uso: bun run e2e   (BFF_URL=http://localhost:3001 por defecto; la API debe tener la semilla)
+// Uso: bun e2e/flujo.ts   (BFF_URL=http://localhost:3001 por defecto; la API debe tener la semilla)
 
 const BFF = `${process.env.BFF_URL ?? "http://localhost:3001"}/api`;
 const COMERCIAL = { usuario: 2, rol: "COMERCIAL" };

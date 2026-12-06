@@ -1,53 +1,27 @@
-import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { type APIRequestContext, expect, test } from "@playwright/test";
+import {
+  ANDREA,
+  combo,
+  elegirCliente,
+  elegirLocalidad,
+  enDias,
+  entrar,
+  error,
+  guardar,
+  guardarYLeer,
+  JOHANN,
+  llamar,
+  llenarCarga,
+  MARCO,
+} from "./ayudantes";
 
 // La solicitud de cotización en el navegador, de principio a fin: la pantalla de nueva solicitud
 // (R03), su edición y el recorrido del expediente hasta la aprobación o el rechazo.
-// Uso: bun run e2e:ui
+// Uso: bun run e2e (o e2e:ui para el modo UI)
 // playwright.config.ts levanta un stack aparte con una base nueva; con WEB_URL usa uno ya levantado.
-
-const ANDREA = { nombre: "Andrea Comercial", id: 2, rol: "COMERCIAL", boton: "Comercial" };
-const MARCO = { nombre: "Marco Coordinador", id: 3, rol: "OPERACIONES", boton: "Operaciones" };
-const JOHANN = { nombre: "Ing. Johann Benítez", id: 1, rol: "GERENCIA", boton: "Gerencia" };
-type Usuario = typeof ANDREA;
-
-/** Fecha AAAA-MM-DD en Ecuador, `dias` después de hoy. */
-function enDias(dias: number) {
-  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
-  const d = new Date(`${hoy}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
-}
 
 /** RUC de sociedad privada que no existe todavía: provincia 17, tercer dígito 9, establecimiento 001. */
 const rucNuevo = () => `179${Date.now().toString().slice(-7)}001`;
-
-async function entrar(page: Page, u: Usuario) {
-  await page.goto("/ingreso");
-  await page
-    .getByRole("listitem")
-    .filter({ hasText: u.nombre })
-    .getByRole("button", { name: u.boton, exact: true })
-    .click();
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).not.toHaveURL(/\/ingreso/);
-}
-
-/** Llamada directa al BFF (por el proxy de la web) para preparar datos. */
-async function llamar(
-  request: APIRequestContext,
-  u: Usuario,
-  metodo: "GET" | "POST" | "PUT",
-  ruta: string,
-  cuerpo?: unknown,
-) {
-  const res = await request.fetch(`/api${ruta}`, {
-    method: metodo,
-    headers: { "X-User": String(u.id), "X-Role": u.rol },
-    data: cuerpo,
-  });
-  expect(res.ok(), `${metodo} ${ruta}: ${await res.text()}`).toBe(true);
-  return res.json();
-}
 
 /** Solicitud de Novopan Manta → Cali creada por Andrea por el BFF y, si se pide, cotizada y enviada. */
 async function crearCotizada(request: APIRequestContext, { cotizar = true } = {}) {
@@ -77,49 +51,9 @@ async function crearCotizada(request: APIRequestContext, { cotizar = true } = {}
   return exp;
 }
 
-const combo = (page: Page, campo: "Origen" | "Destino") => page.getByRole("combobox", { name: campo });
-
-async function elegirLocalidad(page: Page, campo: "Origen" | "Destino", ciudad: string) {
-  await combo(page, campo).fill(ciudad);
-  await page.getByRole("listbox", { name: campo }).getByRole("option", { name: ciudad }).first().click();
-  await expect(combo(page, campo)).toHaveValue(new RegExp(`^${ciudad},`));
-}
-
-async function elegirCliente(page: Page, nombre: string) {
-  await page.getByPlaceholder("Razón social o identificación").fill(nombre);
-  await page.getByRole("button", { name: new RegExp(nombre) }).click();
-  await expect(page.getByText(new RegExp(nombre)).first()).toBeVisible();
-}
-
-/** Los datos de carga obligatorios, válidos. */
-async function llenarCarga(
-  page: Page,
-  datos: { fecha?: string; tipo?: string; clase?: string; peso?: string; volumen?: string } = {},
-) {
-  await page.getByLabel("Fecha estimada de cargue").fill(datos.fecha ?? enDias(10));
-  await page.getByLabel("Tipo de carga").fill(datos.tipo ?? "Pegamentos varios");
-  await page.getByLabel("Clase de carga").selectOption(datos.clase ?? "FRAGIL");
-  await page.getByLabel("Tonelaje (peso bruto, kg)").fill(datos.peso ?? "2.743,39");
-  await page.getByLabel("Volumen (m³)").fill(datos.volumen ?? "42");
-}
-
 /** Un PNG de 1×1 píxel: hace de mosaico del mapa sin salir a internet. */
 const PNG_1X1_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-
-const guardar = (page: Page) => page.getByRole("button", { name: "Guardar", exact: true });
-const error = (page: Page, texto: string) => page.getByRole("alert").filter({ hasText: texto });
-const esCrear = (r: { request(): { method(): string }; url(): string }) =>
-  r.request().method() === "POST" && r.url().endsWith("/api/expedientes");
-
-/** Guarda con el botón dado y devuelve el expediente que respondió la API. */
-async function guardarYLeer(page: Page, boton = guardar(page)) {
-  const respuesta = page.waitForResponse(esCrear);
-  await boton.click();
-  const r = await respuesta;
-  expect(r.status(), await r.text()).toBe(201);
-  return r.json();
-}
 
 test.beforeEach(async ({ page }) => {
   // Sin mosaicos de OpenStreetMap: las pruebas no dependen de internet.
@@ -515,55 +449,6 @@ test.describe("Editar solicitud con fecha de cargue vencida", () => {
 });
 
 test.describe("Recorrido del expediente", () => {
-  test("Comercial registra y cotiza, Operaciones verifica y aprueba", async ({ page, request }) => {
-    // 1. Comercial registra la solicitud y pasa a la cotización.
-    await entrar(page, ANDREA);
-    await page.goto("/solicitudes/nueva");
-    await elegirCliente(page, "Novopan del Ecuador");
-    await elegirLocalidad(page, "Origen", "Manta");
-    await elegirLocalidad(page, "Destino", "Cali");
-    await llenarCarga(page, { fecha: enDias(20) });
-    const exp = await guardarYLeer(page, page.getByRole("button", { name: "Guardar y cotizar" }));
-    await expect(page).toHaveURL(new RegExp(`/expedientes/${exp.id}/cotizacion$`));
-
-    // 2. Arma la cotización con la ruta sugerida, el tipo de vehículo y la forma de pago, y la envía.
-    await page.getByRole("button", { name: /Tractocamión \+ furgón cerrado/ }).click();
-    await page.getByLabel("Forma de pago (obligatoria)").selectOption({ label: "Crédito 30 días" });
-    const guardada = page.waitForResponse(
-      (r) => r.request().method() === "PUT" && r.url().endsWith(`/api/expedientes/${exp.id}/cotizacion`),
-    );
-    await page.getByRole("button", { name: "Guardar cotización" }).click();
-    expect((await guardada).ok(), "guarda la cotización").toBe(true);
-    await expect(page.getByText("Borrador", { exact: true })).toBeVisible();
-    const enviada = page.waitForResponse(
-      (r) => r.request().method() === "POST" && r.url().endsWith("/cotizacion/envio"),
-    );
-    await page.getByRole("button", { name: "Enviar al cliente" }).click();
-    const envio = await enviada;
-    expect(envio.ok(), await envio.text()).toBe(true);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Cotizado");
-
-    // 3. Operaciones elige una unidad y un chofer que cumplen y guarda la verificación.
-    await entrar(page, MARCO);
-    await page.goto(`/expedientes/${exp.id}/verificacion`);
-    const ver = await llamar(request, MARCO, "GET", `/expedientes/${exp.id}/verificacion`);
-    const unidad = ver.unidades.find((u: { resultado: string }) => u.resultado === "CUMPLE");
-    const chofer = ver.choferes.find((c: { resultado: string }) => c.resultado === "CUMPLE");
-    expect(unidad && chofer, "la semilla trae una unidad y un chofer que cumplen").toBeTruthy();
-    await page.getByRole("button", { name: `Seleccionar ${unidad.placaTracto}` }).click();
-    await page.getByRole("button", { name: `Seleccionar ${chofer.nombre}`, exact: true }).click();
-    const asignada = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/asignacion"));
-    await page.getByRole("button", { name: "Guardar verificación" }).click();
-    expect((await asignada).ok()).toBe(true);
-
-    // 4. Aprueba: el expediente queda Aprobado.
-    await page.goto(`/expedientes/${exp.id}/aprobacion`);
-    await page.getByRole("button", { name: "Aprobar solicitud" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Aprobado");
-    const final = await llamar(request, MARCO, "GET", `/expedientes/${exp.id}`);
-    expect(final.estado).toBe("APROBADO");
-  });
-
   test("Gerencia rechaza una solicitud cotizada con un motivo válido", async ({ page, request }) => {
     const exp = await crearCotizada(request);
 

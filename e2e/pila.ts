@@ -8,11 +8,12 @@ import { mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const PUERTOS = { api: 3102, bff: 3101, web: 5190 };
+// Los fija playwright.config.ts (E2E_PUERTO_API y E2E_PUERTO_BFF) para poder correr dos a la vez.
+const PUERTOS = { api: Number(process.env.E2E_PUERTO_API ?? 3102), bff: Number(process.env.E2E_PUERTO_BFF ?? 3101) };
 
 const cual = process.argv[2];
 const raiz = resolve(import.meta.dir, "..", "..");
-const datos = join(tmpdir(), "s2t-e2e");
+const datos = join(tmpdir(), `s2t-e2e-${PUERTOS.api}`);
 
 /** Fecha AAAA-MM-DD en Ecuador, `n` días antes de hoy. */
 function haceDias(n: number) {

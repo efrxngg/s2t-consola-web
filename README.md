@@ -48,8 +48,8 @@ Usuarios de la semilla: Ing. Johann Benítez (Gerencia), Andrea Comercial (Comer
 | `bun run dev` | Vite con recarga |
 | `bun run build` | `tsc --noEmit` y build de producción |
 | `bun test` | Pruebas unitarias de formato y exportación |
-| `bun run e2e` | Recorre el flujo completo contra el BFF levantado |
-| `bun run e2e:ui` | Playwright en Chromium: la solicitud de principio a fin, de la nueva solicitud a la aprobación o el rechazo (`e2e/solicitud.spec.ts`). Levanta su propio stack con una base nueva sembrada hoy (`e2e/pila.ts`, puertos 3102, 3101 y 5190; usa las carpetas hermanas de la API y el BFF). Con `WEB_URL` usa uno ya levantado. La primera vez: `bunx playwright install chromium` |
+| `bun run e2e` | Playwright en Chromium: el expediente completo con los tres roles, de la nueva solicitud a la cotización, la aceptación del cliente, la verificación y la aprobación (`e2e/flujo-completo.spec.ts`); la solicitud de principio a fin, de la nueva solicitud a la aprobación o el rechazo (`e2e/solicitud.spec.ts`), y la cotización completa: con tarifa, con valor manual que aprueba Gerencia y con ruta especial, hasta el envío y la aceptación del cliente (`e2e/cotizacion.spec.ts`). Levanta su propio stack con una base nueva sembrada hoy (`e2e/pila.ts`, puertos 3102, 3101 y 5190; usa las carpetas hermanas de la API y el BFF). `E2E_PUERTO_API`, `E2E_PUERTO_BFF` y `E2E_PUERTO_WEB` cambian los puertos, p. ej. para correr `bun run e2e` con el modo UI abierto. Para mirar una prueba en el navegador y despacio: `E2E_LENTO=600 bunx playwright test e2e/flujo-completo.spec.ts --headed`. Corren en paralelo: los workers salen de la máquina (la mitad de los núcleos, uno por cada 700 MB libres); `bun run e2e -- --workers=1` los fija. Con `WEB_URL` usa uno ya levantado. La primera vez: `bunx playwright install chromium` |
+| `bun run e2e:ui` | Las mismas pruebas en el modo UI de Playwright: se eligen, se miran paso a paso y se vuelven a correr al guardar |
 | `bun run lint` · `bun run typecheck` | Biome y `tsc --noEmit` |
 
 ## Versionado
