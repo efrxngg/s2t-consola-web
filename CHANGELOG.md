@@ -2,6 +2,19 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.25.2] - 2026-12-05
+
+### Añadido
+
+- Pruebas en el navegador del expediente completo (`e2e/flujo-completo.spec.ts`): Comercial registra la solicitud, la cotiza, la envía y adjunta la aceptación; Operaciones verifica la unidad y el chofer; Gerencia aprueba.
+- Pruebas de la cotización (`e2e/cotizacion.spec.ts`): rubros, recargo de la forma de pago, vigencia, vista previa, envío y aceptación; valor manual que aprueba Gerencia; ruta especial que propone Operaciones.
+- `bun run e2e` corre las pruebas de Playwright y `bun run e2e:ui` abre su modo UI.
+- Las pruebas corren en paralelo con los workers que admite la máquina; `E2E_PUERTO_API`, `E2E_PUERTO_BFF` y `E2E_PUERTO_WEB` cambian los puertos del stack de pruebas y `E2E_LENTO` las ejecuta despacio para mirarlas.
+
+### Cambiado
+
+- `bun run e2e` ya no ejecuta `e2e/flujo.ts` (sigue disponible con `bun e2e/flujo.ts`).
+
 ## [0.25.1] - 2026-12-05
 
 ### Corregido
