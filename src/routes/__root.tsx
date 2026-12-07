@@ -1,12 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { guardarIngreso, ingresoGuardado } from "@/api/cliente";
+import { guardarTokens, haySesion } from "@/api/cliente";
 import { Encabezado } from "@/components/Encabezado";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: ({ location }) => {
-    if (location.pathname !== "/ingreso" && !ingresoGuardado()) {
+    if (location.pathname !== "/ingreso" && !haySesion()) {
       throw redirect({ to: "/ingreso", search: { volver: location.href } });
     }
   },
@@ -18,10 +18,10 @@ function Raiz() {
   const navigate = useNavigate();
   const enIngreso = useRouterState({ select: (s) => s.location.pathname === "/ingreso" });
 
-  // Si el BFF ya no reconoce el usuario (desactivado o sin cabeceras), se vuelve a elegir.
+  // Si la sesión terminó (el refresco venció o el usuario se desactivó), se vuelve a la pantalla de ingreso.
   useEffect(() => {
     const salir = () => {
-      guardarIngreso(null);
+      guardarTokens(null);
       navigate({ to: "/ingreso" });
     };
     window.addEventListener("s2t:sin-usuario", salir);
@@ -30,10 +30,16 @@ function Raiz() {
 
   return (
     <div className="min-h-screen">
-      {!enIngreso && <Encabezado />}
-      <main className="mx-auto max-w-[1400px] px-6 py-8">
+      {enIngreso ? (
         <Outlet />
-      </main>
+      ) : (
+        <>
+          <Encabezado />
+          <main className="mx-auto max-w-[1400px] px-6 py-8">
+            <Outlet />
+          </main>
+        </>
+      )}
     </div>
   );
 }

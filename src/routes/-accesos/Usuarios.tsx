@@ -13,7 +13,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Table, Td, Th } from "@/components/ui/table";
 import { correoObligatorio, errorMotivo } from "@/lib/esquemas";
 import { fechaHora } from "@/lib/formato";
-import { esCedulaEcuatoriana, esNombrePersona } from "@/lib/validaciones";
+import { esCedulaEcuatoriana, esClaveValida, esNombrePersona, MENSAJE_CLAVE } from "@/lib/validaciones";
 import { type RolAcceso, type UsuarioAcceso, useRoles, useUsuarios } from "./tipos";
 
 const EsquemaUsuario = v.object({
@@ -33,6 +33,7 @@ const EsquemaUsuario = v.object({
   correo: correoObligatorio,
   cargo: v.pipe(v.string(), v.trim()),
   roles: v.array(v.string()),
+  clave: v.pipe(v.string(), v.check(esClaveValida, MENSAJE_CLAVE)),
 });
 type DatosUsuario = v.InferOutput<typeof EsquemaUsuario>;
 
@@ -41,6 +42,7 @@ export function PestanaUsuarios({ puedeEditar }: { puedeEditar: boolean }) {
   const roles = useRoles();
   const [editando, setEditando] = useState<UsuarioAcceso | null>(null);
   const [cambiandoEstado, setCambiandoEstado] = useState<UsuarioAcceso | null>(null);
+  const [restableciendo, setRestableciendo] = useState<UsuarioAcceso | null>(null);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -101,6 +103,9 @@ export function PestanaUsuarios({ puedeEditar }: { puedeEditar: boolean }) {
                         <Button size="sm" variant="outline" onClick={() => setEditando(u)}>
                           Editar
                         </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setRestableciendo(u)}>
+                          Restablecer contraseña
+                        </Button>
                         <Button size="sm" variant="ghost" onClick={() => setCambiandoEstado(u)}>
                           {u.activo ? "Desactivar" : "Activar"}
                         </Button>
@@ -121,6 +126,16 @@ export function PestanaUsuarios({ puedeEditar }: { puedeEditar: boolean }) {
           <DialogTitle>Editar usuario</DialogTitle>
           <DialogDescription>Los roles se cambian en la pestaña Asignación.</DialogDescription>
           {editando && <EditarUsuario usuario={editando} alTerminar={() => setEditando(null)} />}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={restableciendo != null} onOpenChange={(abierto) => !abierto && setRestableciendo(null)}>
+        <DialogContent>
+          <DialogTitle>Restablecer la contraseña de {restableciendo?.nombre}</DialogTitle>
+          <DialogDescription>
+            Escriba una contraseña temporal y entréguela a la persona. Sus sesiones abiertas se cierran.
+          </DialogDescription>
+          {restableciendo && <RestablecerClave usuario={restableciendo} alTerminar={() => setRestableciendo(null)} />}
         </DialogContent>
       </Dialog>
 
@@ -146,7 +161,7 @@ function NuevoUsuario({ roles }: { roles: RolAcceso[] }) {
   const form = useForm<DatosUsuario>({
     resolver: valibotResolver(EsquemaUsuario),
     criteriaMode: "all",
-    defaultValues: { nombre: "", cedula: "", correo: "", cargo: "", roles: [] },
+    defaultValues: { nombre: "", cedula: "", correo: "", cargo: "", roles: [], clave: "" },
   });
   const crear = useMutation({
     mutationFn: (d: DatosUsuario) => api.post<UsuarioAcceso>("/accesos/usuarios", { ...d, roles: d.roles.map(Number) }),
@@ -189,9 +204,9 @@ function NuevoUsuario({ roles }: { roles: RolAcceso[] }) {
             </label>
           ))}
         </fieldset>
-        <p className="text-xs text-muted-foreground">
-          Acceso de demostración: el usuario entra eligiéndose en la pantalla de ingreso, sin contraseña.
-        </p>
+        <Campo etiqueta="Contraseña temporal" error={e.clave?.message} ayuda="Se la entrega a la persona.">
+          <Input type="password" autoComplete="new-password" {...form.register("clave")} aria-invalid={!!e.clave} />
+        </Campo>
         {crear.error && <Aviso tono="no">{mensajeDeError(crear.error)}</Aviso>}
         {creado && !crear.error && <Aviso tono="ok">Se creó el usuario {creado}.</Aviso>}
         <Button type="submit" disabled={crear.isPending}>
@@ -202,7 +217,7 @@ function NuevoUsuario({ roles }: { roles: RolAcceso[] }) {
   );
 }
 
-const EsquemaEdicion = v.omit(EsquemaUsuario, ["roles"]);
+const EsquemaEdicion = v.omit(EsquemaUsuario, ["roles", "clave"]);
 type DatosEdicion = v.InferOutput<typeof EsquemaEdicion>;
 
 function EditarUsuario({ usuario, alTerminar }: { usuario: UsuarioAcceso; alTerminar: () => void }) {
@@ -272,6 +287,37 @@ function CambiarEstado({ usuario, alTerminar }: { usuario: UsuarioAcceso; alTerm
           disabled={!!errorMotivo(motivo) || cambiar.isPending}
         >
           {usuario.activo ? "Desactivar" : "Activar"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+const EsquemaClave = v.object({ clave: v.pipe(v.string(), v.check(esClaveValida, MENSAJE_CLAVE)) });
+
+function RestablecerClave({ usuario, alTerminar }: { usuario: UsuarioAcceso; alTerminar: () => void }) {
+  const form = useForm<v.InferOutput<typeof EsquemaClave>>({
+    resolver: valibotResolver(EsquemaClave),
+    criteriaMode: "all",
+    defaultValues: { clave: "" },
+  });
+  const restablecer = useMutation({
+    mutationFn: (d: v.InferOutput<typeof EsquemaClave>) => api.put(`/accesos/usuarios/${usuario.id}/clave`, d),
+    onSuccess: alTerminar,
+  });
+  const e = form.formState.errors;
+  return (
+    <form className="mt-4 flex flex-col gap-3" onSubmit={form.handleSubmit((d) => restablecer.mutate(d))} noValidate>
+      <Campo etiqueta="Contraseña temporal" error={e.clave?.message}>
+        <Input type="password" autoComplete="new-password" {...form.register("clave")} aria-invalid={!!e.clave} />
+      </Campo>
+      {restablecer.error && <Aviso tono="no">{mensajeDeError(restablecer.error)}</Aviso>}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={alTerminar}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={restablecer.isPending}>
+          Restablecer
         </Button>
       </div>
     </form>

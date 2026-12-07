@@ -2,9 +2,26 @@ import { type APIRequestContext, expect, type Page } from "@playwright/test";
 
 // Ayudantes comunes de las pruebas de Playwright (solicitud y cotización).
 
-export const ANDREA = { nombre: "Andrea Comercial", id: 2, rol: "COMERCIAL", boton: "Comercial" };
-export const MARCO = { nombre: "Marco Coordinador", id: 3, rol: "OPERACIONES", boton: "Operaciones" };
-export const JOHANN = { nombre: "Ing. Johann Benítez", id: 1, rol: "GERENCIA", boton: "Gerencia" };
+// Los usuarios y la contraseña son los de la semilla de la API (e2e/pila.ts la corre con una base nueva).
+export const CLAVE = process.env.SEED_CLAVE ?? "Transporte2026";
+export const ANDREA = {
+  nombre: "Andrea Comercial",
+  id: 2,
+  rol: "COMERCIAL",
+  correo: "comercial@transbolivariana.test",
+};
+export const MARCO = {
+  nombre: "Marco Coordinador",
+  id: 3,
+  rol: "OPERACIONES",
+  correo: "operaciones@transbolivariana.test",
+};
+export const JOHANN = {
+  nombre: "Ing. Johann Benítez",
+  id: 1,
+  rol: "GERENCIA",
+  correo: "gerencia@transbolivariana.test",
+};
 export type Usuario = typeof ANDREA;
 
 /** Fecha AAAA-MM-DD en Ecuador, `dias` después de hoy. */
@@ -15,15 +32,31 @@ export function enDias(dias: number) {
   return d.toISOString().slice(0, 10);
 }
 
-export async function entrar(page: Page, u: Usuario) {
+/** Inicia sesión por la pantalla de ingreso con el correo y la contraseña del usuario. */
+export async function entrar(page: Page, u: Usuario, clave = CLAVE) {
   await page.goto("/ingreso");
-  await page
-    .getByRole("listitem")
-    .filter({ hasText: u.nombre })
-    .getByRole("button", { name: u.boton, exact: true })
-    .click();
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByLabel("Correo electrónico").fill(u.correo);
+  await page.getByLabel("Contraseña", { exact: true }).fill(clave);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page).not.toHaveURL(/\/ingreso/);
+}
+
+const tokens = new WeakMap<APIRequestContext, Map<string, string>>();
+
+/** Token de acceso de OAuth 2.0 del usuario, pedido una vez por prueba. */
+export async function tokenDe(request: APIRequestContext, u: Usuario) {
+  const porUsuario = tokens.get(request) ?? new Map<string, string>();
+  tokens.set(request, porUsuario);
+  let token = porUsuario.get(u.correo);
+  if (!token) {
+    const res = await request.post("/api/oauth/token", {
+      data: { grant_type: "password", username: u.correo, password: CLAVE, scope: `rol:${u.rol}` },
+    });
+    expect(res.ok(), `Iniciar sesión como ${u.correo}: ${await res.text()}`).toBe(true);
+    token = (await res.json()).access_token as string;
+    porUsuario.set(u.correo, token);
+  }
+  return token;
 }
 
 /** Llamada directa al BFF (por el proxy de la web) para preparar datos. */
@@ -36,7 +69,7 @@ export async function llamar(
 ) {
   const res = await request.fetch(`/api${ruta}`, {
     method: metodo,
-    headers: { "X-User": String(u.id), "X-Role": u.rol },
+    headers: { Authorization: `Bearer ${await tokenDe(request, u)}` },
     data: cuerpo,
   });
   expect(res.ok(), `${metodo} ${ruta}: ${await res.text()}`).toBe(true);

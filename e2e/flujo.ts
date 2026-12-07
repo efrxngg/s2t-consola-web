@@ -3,20 +3,44 @@
 // Uso: bun e2e/flujo.ts   (BFF_URL=http://localhost:3001 por defecto; la API debe tener la semilla)
 
 const BFF = `${process.env.BFF_URL ?? "http://localhost:3001"}/api`;
-const COMERCIAL = { usuario: 2, rol: "COMERCIAL" };
-const OPERACIONES = { usuario: 3, rol: "OPERACIONES" };
-const ASISTENTE_OPERACIONES = { usuario: 4, rol: "OPERACIONES" };
-const GERENCIA = { usuario: 1, rol: "GERENCIA" };
+// Los usuarios y la contraseña son los de la semilla de la API.
+const CLAVE = process.env.SEED_CLAVE ?? "Transporte2026";
+const COMERCIAL = { correo: "comercial@transbolivariana.test", rol: "COMERCIAL" };
+const OPERACIONES = { correo: "operaciones@transbolivariana.test", rol: "OPERACIONES" };
+const ASISTENTE_OPERACIONES = { correo: "asistente@transbolivariana.test", rol: "OPERACIONES" };
+const ASISTENTE_COMERCIAL = { correo: "asistente@transbolivariana.test", rol: "COMERCIAL" };
+const GERENCIA = { correo: "gerencia@transbolivariana.test", rol: "GERENCIA" };
 
-type Quien = { usuario: number; rol: string };
+type Quien = { correo: string; rol: string };
 let fallos = 0;
+
+const tokens = new Map<string, string>();
+
+/** Token de acceso de OAuth 2.0 (grant password) de ese usuario con ese rol. */
+async function tokenDe(quien: Quien) {
+  const llave = `${quien.correo}|${quien.rol}`;
+  let token = tokens.get(llave);
+  if (!token) {
+    const res = await fetch(`${BFF}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        grant_type: "password",
+        username: quien.correo,
+        password: CLAVE,
+        scope: `rol:${quien.rol}`,
+      }),
+    });
+    if (!res.ok) throw new Error(`No se pudo iniciar sesión como ${quien.correo}: ${await res.text()}`);
+    token = ((await res.json()) as { access_token: string }).access_token;
+    tokens.set(llave, token);
+  }
+  return token;
+}
 
 async function llamar(quien: Quien | null, metodo: string, ruta: string, cuerpo?: unknown) {
   const headers: Record<string, string> = {};
-  if (quien) {
-    headers["X-User"] = String(quien.usuario);
-    headers["X-Role"] = quien.rol;
-  }
+  if (quien) headers.Authorization = `Bearer ${await tokenDe(quien)}`;
   if (cuerpo !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(`${BFF}${ruta}`, {
     method: metodo,
@@ -69,7 +93,7 @@ const cotizacion = {
   formaPago: "Crédito 30 días",
 };
 
-comprobar("Sin X-User/X-Role el BFF rechaza", (await llamar(null, "GET", "/tablero")).status === 401);
+comprobar("Sin token de acceso el BFF rechaza", (await llamar(null, "GET", "/tablero")).status === 401);
 
 const exp = await llamar(COMERCIAL, "POST", "/expedientes", solicitud);
 comprobar("Comercial registra la solicitud y abre el expediente", exp.status === 201, exp.json);
@@ -105,12 +129,12 @@ if (unidad && chofer) {
 }
 
 // Separación de funciones: Lucía crea como Comercial y no puede aprobar como Operaciones.
-const propio = await llamar({ usuario: 4, rol: "COMERCIAL" }, "POST", "/expedientes", {
+const propio = await llamar(ASISTENTE_COMERCIAL, "POST", "/expedientes", {
   ...solicitud,
   fechaCargue: enDias(40),
 });
-await llamar({ usuario: 4, rol: "COMERCIAL" }, "PUT", `/expedientes/${propio.json?.id}/cotizacion`, cotizacion);
-await llamar({ usuario: 4, rol: "COMERCIAL" }, "POST", `/expedientes/${propio.json?.id}/cotizacion/envio`);
+await llamar(ASISTENTE_COMERCIAL, "PUT", `/expedientes/${propio.json?.id}/cotizacion`, cotizacion);
+await llamar(ASISTENTE_COMERCIAL, "POST", `/expedientes/${propio.json?.id}/cotizacion/envio`);
 const vista = await llamar(ASISTENTE_OPERACIONES, "GET", `/expedientes/${propio.json?.id}`);
 comprobar(
   "La vista marca el bloqueo por separación de funciones",

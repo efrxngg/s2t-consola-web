@@ -38,6 +38,13 @@ export function esIdentificacionTributaria(s: string): boolean {
   return true;
 }
 
+export const MENSAJE_CLAVE = "La contraseña debe tener entre 8 y 100 caracteres, con al menos una letra y un número";
+
+/** Misma regla que la API: 8 a 100 caracteres, con una letra y un número. */
+export function esClaveValida(s: string): boolean {
+  return s.length >= 8 && s.length <= 100 && /\p{L}/u.test(s) && /\d/.test(s);
+}
+
 export function esTelefono(s: string): boolean {
   if (!/^\+?[0-9 ()-]*$/.test(s)) return false;
   const digitos = s.replace(/\D/g, "").length;

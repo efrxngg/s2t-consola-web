@@ -13,6 +13,7 @@ export type UsuarioAcceso = {
   creadoEn: string;
   activo: boolean;
   motivoEstado: string | null;
+  tieneClave: boolean;
   roles: RolRef[];
   permisosEfectivos: { codigo: string; modulo: string; accion: string; origen: string[] }[];
   conflictoFunciones: boolean;

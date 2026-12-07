@@ -1,13 +1,13 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { LogOutIcon } from "lucide-react";
-import { useCambiarIngreso, useSesion } from "@/hooks/sesion";
+import { useCerrarSesion, useSesion } from "@/hooks/sesion";
 
 const enlace =
   "rounded px-3 py-2 text-sm text-white/75 hover:bg-white/10 hover:text-white data-[status=active]:bg-white/10 data-[status=active]:text-white";
 
 export function Encabezado() {
   const { sesion, puede } = useSesion();
-  const cambiar = useCambiarIngreso();
+  const cerrar = useCerrarSesion();
   const navigate = useNavigate();
 
   return (
@@ -55,12 +55,12 @@ export function Encabezado() {
               type="button"
               className="flex items-center gap-1.5 rounded px-2 py-1.5 text-white/75 hover:bg-white/10 hover:text-white"
               onClick={async () => {
-                await cambiar(null);
+                await cerrar();
                 navigate({ to: "/ingreso" });
               }}
             >
               <LogOutIcon className="size-4" aria-hidden />
-              Cambiar usuario
+              Cerrar sesión
             </button>
           </div>
         )}

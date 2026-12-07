@@ -1,13 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, guardarIngreso, type Ingreso, ingresoGuardado } from "@/api/cliente";
-import type { Sesion, UsuarioIngreso } from "@/api/tipos";
+import { api, cerrarSesion, haySesion, iniciarSesion } from "@/api/cliente";
+import type { Sesion } from "@/api/tipos";
 
 export function useSesion() {
-  const ingreso = ingresoGuardado();
   const consulta = useQuery({
-    queryKey: ["sesion", ingreso?.usuarioId, ingreso?.rol],
+    queryKey: ["sesion"],
     queryFn: () => api.get<Sesion>("/sesion"),
-    enabled: ingreso != null,
+    enabled: haySesion(),
     staleTime: 60_000,
   });
   const permisos = new Set(consulta.data?.permisos ?? []);
@@ -20,16 +19,20 @@ export function useSesion() {
   };
 }
 
-export function useUsuariosDeIngreso() {
-  return useQuery({ queryKey: ["ingreso", "usuarios"], queryFn: () => api.get<UsuarioIngreso[]>("/ingreso/usuarios") });
+/** Inicia sesión con correo y contraseña (y el rol, si el usuario tiene varios). */
+export function useIniciarSesion() {
+  const qc = useQueryClient();
+  return async (correo: string, clave: string, rol?: string) => {
+    await iniciarSesion(correo, clave, rol);
+    qc.clear();
+  };
 }
 
-/** Entra como el usuario y rol elegidos (seguridad simulada) o sale si recibe null. */
-export function useCambiarIngreso() {
+/** Cierra la sesión y descarta lo que había en memoria. */
+export function useCerrarSesion() {
   const qc = useQueryClient();
-  return async (ingreso: Ingreso | null) => {
-    guardarIngreso(ingreso);
+  return async () => {
+    await cerrarSesion();
     qc.clear();
-    if (ingreso) await api.post<Sesion>("/ingreso");
   };
 }

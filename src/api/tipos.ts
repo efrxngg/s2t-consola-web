@@ -11,13 +11,6 @@ export type Sesion = {
   permisos: string[];
 };
 
-export type UsuarioIngreso = {
-  id: number;
-  nombre: string;
-  cargo: string;
-  roles: { id: number; codigo: string; nombre: string }[];
-};
-
 export type Cliente = {
   id: number;
   razonSocial: string;

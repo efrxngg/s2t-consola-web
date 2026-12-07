@@ -3,6 +3,7 @@ import {
   edadEn,
   esAnioVehiculo,
   esCedulaEcuatoriana,
+  esClaveValida,
   esFechaReal,
   esIdentificacionTributaria,
   esNombrePersona,
@@ -202,5 +203,16 @@ describe("sumarDias y normalizarTexto", () => {
     expect(normalizarTexto("  Ibarra  ")).toBe(normalizarTexto("IBARRA"));
     expect(normalizarTexto("Cúcuta")).toBe("cucuta");
     expect(normalizarTexto("Santo  Domingo")).toBe("santo domingo");
+  });
+});
+
+describe("esClaveValida", () => {
+  test("pide 8 a 100 caracteres con una letra y un número", () => {
+    expect(esClaveValida("Transporte2026")).toBe(true);
+    expect(esClaveValida("contraseña1")).toBe(true);
+    expect(esClaveValida("corta1")).toBe(false);
+    expect(esClaveValida("sinnumeros")).toBe(false);
+    expect(esClaveValida("1234567890")).toBe(false);
+    expect(esClaveValida(`a1${"x".repeat(99)}`)).toBe(false);
   });
 });

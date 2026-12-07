@@ -13,6 +13,7 @@ import {
   llamar,
   llenarCarga,
   MARCO,
+  tokenDe,
 } from "./ayudantes";
 
 // La solicitud de cotización en el navegador, de principio a fin: la pantalla de nueva solicitud
@@ -426,7 +427,7 @@ test.describe("Editar solicitud con fecha de cargue vencida", () => {
     const s = ejemplo.solicitud;
     const res = await request.fetch("/api/expedientes/1/solicitud", {
       method: "PUT",
-      headers: { "X-User": String(ANDREA.id), "X-Role": ANDREA.rol },
+      headers: { Authorization: `Bearer ${await tokenDe(request, ANDREA)}` },
       data: {
         cliente: { id: ejemplo.cliente.id },
         canal: s.canal,

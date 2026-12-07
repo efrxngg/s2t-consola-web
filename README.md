@@ -10,7 +10,7 @@ Consola del personal interno (Comercial, Operaciones y Gerencia) del MVP del Mó
 
 | Ruta | Pantalla | Requisitos |
 | --- | --- | --- |
-| `/ingreso` | Elegir usuario y rol (seguridad simulada) | — |
+| `/ingreso` | Iniciar sesión con correo y contraseña (OAuth 2.0) | — |
 | `/` | Tablero: conteo por estado, búsqueda, «Requiere atención», documentos por vencer, exportar a Excel | R01, R02, R21 |
 | `/solicitudes/nueva` | Solicitud de cotización con cliente registrado o prospecto y respaldo PDF/.eml | R03, R04, R05 |
 | `/expedientes/:id` | Paso 1 · solicitud, cliente y respaldos | R03–R05 |
@@ -21,9 +21,9 @@ Consola del personal interno (Comercial, Operaciones y Gerencia) del MVP del Mó
 | `/clientes`, `/clientes/:id` | Clientes: alta como prospecto, ficha con los 9 documentos del formato 4 y paso a Registrado | R30, R31 |
 | `/accesos` | Usuarios, roles, permisos, asignación y auditoría | R16, R22 |
 
-## Seguridad simulada
+## Inicio de sesión
 
-No hay contraseñas, JWT ni sesiones. En `/ingreso` se elige un usuario y uno de sus roles; la consola los guarda en `localStorage` y los manda en `X-User` y `X-Role`. El BFF aplica los permisos de ese rol y la API la separación de funciones. Sirve para validar el flujo, no para producción.
+`/ingreso` pide correo y contraseña y llama a `POST /api/oauth/token` (OAuth 2.0, grant `password`); si el usuario tiene varios roles, pide elegir uno. El token de acceso (JWT de 15 minutos) viaja en `Authorization: Bearer`; la consola lo renueva sola con el token de refresco, que rota en cada uso, y vuelve a `/ingreso` si la sesión terminó. Los tokens se guardan en `sessionStorage`: se pierden al cerrar la pestaña. «Cerrar sesión» revoca el refresco. Quien administra usuarios (Seguridad) pone la contraseña al crearlos y la restablece; no hay recuperación por correo. Usuarios de la semilla (solo desarrollo): `gerencia@`, `comercial@`, `operaciones@` y `asistente@transbolivariana.test`, contraseña `Transporte2026`.
 
 ## Arrancar
 
