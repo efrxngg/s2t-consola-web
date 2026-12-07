@@ -2,6 +2,21 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.26.0] - 2026-12-06
+
+### Añadido
+
+- Pantalla de inicio de sesión con OAuth 2.0 (correo, contraseña con Mostrar/Ocultar, selector de rol cuando el usuario tiene varios y aviso en «¿Olvidaste tu contraseña?»), con validación en el formulario.
+- Botón «Cerrar sesión», que revoca el refresco en el servidor.
+- Sesión con tokens en `sessionStorage`: se renueva 30 s antes de vencer y al recibir un 401, con una sola renovación a la vez; un fallo de red no cierra la sesión.
+- Contraseña temporal al crear usuarios y diálogo «Restablecer contraseña» en Seguridad.
+- Pruebas: `e2e/ingreso.spec.ts` (13 casos) y `src/api/cliente.test.ts`.
+
+### Cambiado
+
+- Las pruebas e2e entran por la pantalla de inicio de sesión o con tokens Bearer; el usuario de Gerencia es `gerencia@transbolivariana.test`.
+- Se elimina el selector de usuarios simulado.
+
 ## [0.25.2] - 2026-12-05
 
 ### Añadido
